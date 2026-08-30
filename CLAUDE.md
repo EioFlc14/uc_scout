@@ -9,8 +9,8 @@ ecuatoriana, 3.º–4.º presupuesto del país.
 **Estado:** auditoría de datos hecha sobre las muestras de `data/` · catálogo de
 criterios **cerrado y ponderado** (`criterios_finales.xlsx`, 91 criterios) ·
 definición propia criterio → métricas adoptada, ahora **por proveedor** y
-revisable · cobertura de proveedores confirmada por el club · sin código de
-pipeline todavía
+revisable · cobertura de proveedores confirmada por el club · **`config/` en YAML
+generado y verificado** · repositorio bajo git · sin código de pipeline todavía
 **Última actualización:** 2026-08-30
 
 ---
@@ -199,7 +199,7 @@ PDF** (`FB_016`, `WG_013`, `WG_014`).
 | Cobertura | Criterios | Lectura |
 |---|---|---|
 | Excelente | 33 | medible con datos, sin reservas |
-| Buena | 38 | medible, con contexto |
+| Buena | 37 | medible, con contexto |
 | Parcial | 20 | los datos aproximan, no miden |
 | Cualitativa | 1 | `GK_007` comunicación/liderazgo: solo vídeo |
 
@@ -363,13 +363,6 @@ Mismo jugador, mismo partido (Londoño, Libertad-UC, 55 minutos):
 
 ### 4.7 Qué cubre cada proveedor por separado
 
-> **Todo §4.7, §4.8 y §4.9 está calculado sobre el catálogo de 92 criterios.**
-> El catálogo vigente tiene 91 (§3.2). El único cambio es la baja de `WG_004`,
-> que estaba en el **bloque 4** (con reservas): ese bloque pasa de 40 a 39 y el
-> total de 92 a 91. Ningún otro número de estas tres secciones se mueve. Los tres
-> Excel de `analysis/` **hay que regenerarlos** con el catálogo y los nombres
-> nuevos; hasta entonces siguen siendo la versión de 92.
-
 → **`analysis/Cobertura_Wyscout_vs_SICS.xlsx`**, generado por
 `analysis/gen_cobertura.py` (volver a correrlo cuando cambie el catálogo o los
 diccionarios). Mismo formato que el Excel del club: una hoja por puesto en el
@@ -380,19 +373,19 @@ aparecen en 171 combinaciones evento-tag distintas.
 
 Método: cada métrica que el mapeo cita se verificó **contra las columnas reales
 de los exports**, no contra el menú de la plataforma. `Completa` = todas las
-métricas citadas existen; `Parcial` = algunas; `Nula` = ninguna. Los 92
-criterios son los del PDF.
+métricas citadas existen; `Parcial` = algunas; `Nula` = ninguna. Los 91
+criterios son los de `criterios_finales.xlsx`.
 
 | Fuente | Completa | Parcial | Nula |
 |---|---|---|---|
-| Wyscout | 84 | 6 | 2 |
-| SICS (CSV + JSON) | 79 | 12 | 1 |
+| Wyscout | 83 | 6 | 2 |
+| SICS (CSV + JSON) | 78 | 12 | 1 |
 
-Ventaja por criterio: **Wyscout 12 · SICS 7 · empate 72 · ninguna 1**.
+Ventaja por criterio: **Wyscout 12 · SICS 7 · empate 71 · ninguna 1**.
 
 ### Qué se resuelve SOLO con datos (hoja `Solo datos`)
 
-Sin vídeo y sin ojeador. Los 92 criterios están todos, ordenados por bloque:
+Sin vídeo y sin ojeador. Los 91 criterios están todos, ordenados por bloque:
 `A` = medible sin reservas y con todas sus métricas disponibles en ese
 proveedor · `B` = medible pero el mapeo pide contexto, o al proveedor le falta
 alguna métrica · `C` = el mapeo lo manda a vídeo, el dato solo aproxima, o no
@@ -403,7 +396,7 @@ hay métricas.
 | 1 · Completo con datos en **ambas** fuentes | **21** |
 | 2 · Completo con datos **solo con Wyscout** | 2 |
 | 3 · Completo con datos **solo con SICS** | 8 |
-| 4 · Con datos, con reservas | 40 |
+| 4 · Con datos, con reservas | **39** |
 | 5 · No lo resuelve ninguna fuente | 21 |
 
 > **Corrección de método (2026-08-18).** La primera versión de este análisis
@@ -428,7 +421,7 @@ Lecturas que salen de ahí:
   (`SH_008`, `TH_006`) y `ST_007` remate de cabeza.
 - El bloque 5 concentra lo esperable —coordinación de línea, retornos, jugar en
   el sitio, vigilancias, ambos perfiles— más los dos de velocidad. Es la agenda
-  del ojeador, y es sana: son 21 de 92, no la mitad.
+  del ojeador, y es sana: son 21 de 91, no la mitad.
 
 ### Qué exige coordenadas (hoja `Necesitan coordenadas`)
 
@@ -436,8 +429,8 @@ Las coordenadas XY existen **solo en el JSON de eventing de SICS**. Ni el export
 de Wyscout ni el CSV de SICS las traen: los dos entregan totales por partido.
 
 Pero "el mapeo menciona coordenadas" no es lo mismo que "hacen falta
-coordenadas": 64 de 92 criterios mencionan algo espacial, y en la mayoría el
-proveedor ya hizo el filtro de zona y entrega la columna agregada
+coordenadas": la mayoría de los criterios menciona algo espacial, y en casi todos
+el proveedor ya hizo el filtro de zona y entrega la columna agregada
 (`Toques en el área de penalti` de Wyscout **ya es** un filtro espacial). Lo que
 queda cuando se descuenta eso:
 
@@ -525,7 +518,7 @@ Seis de los ocho son por **zona o tipo de remate**: el export de Wyscout entrega
 - `ST_003` · Delantero · Juego asociativo — WY B / SICS A: exige paredes y red de pases
 - `ST_007` · Delantero · Remate de cabeza — WY C / SICS A: exige remates de cabeza identificados
 
-#### Bloque 4 · Con datos, pero con reservas (40)
+#### Bloque 4 · Con datos, pero con reservas (39)
 
 El dato existe y se puede calcular; lo que se advierte es que el número solo no
 alcanza para juzgar el comportamiento, o que es un proxy. Se calculan y se
@@ -561,7 +554,6 @@ entregan, marcados.
 - `TH_011` · 3 altura · Presión tras pérdida, evitar progresión
 - `TH_013` · 3 altura · Continuidad en el juego
 - `WG_003` · Extremo · Juego interior (capacidad de asociarse por dentro)
-- `WG_004` · Extremo · Juego al espacio, verticalidad
 - `WG_007` · Extremo · Llegada a área desde lado contrario (intención, ubicación y continuidad)
 - `WG_009` · Extremo · Presión tras pérdida, evitar progresión
 - `WG_012` · Extremo · Continuidad en el juego
@@ -611,24 +603,23 @@ que dice si coincide o en qué se aparta.
 
 **El generador valida y falla si algo no cuadra**: cada columna de Wyscout debe
 existir en el export, cada columna de SICS en el CSV, cada `ev:` y `tag:` en el
-vocabulario real del JSON. Hoy: 303 métricas de Wyscout, 349 del CSV de SICS y
-307 referencias al eventing, todas verificadas.
+vocabulario real del JSON. Hoy: 300 métricas de Wyscout, 346 del CSV de SICS y
+304 referencias al eventing, todas verificadas.
 
-Fidelidad por fuente, sobre los 92 criterios del catálogo anterior (con el
-catálogo de 91, la baja de `WG_004` resta un `mide` a Wyscout y un `aproxima` a
-SICS: Wyscout 25 / 30 / 36, SICS 34 / 39 / 18):
+Fidelidad por fuente, sobre los 91 criterios:
 
 | | mide | aproxima | no mide |
 |---|---|---|---|
-| Wyscout | 26 | 30 | **36** |
-| SICS | 34 | 40 | 18 |
+| Wyscout | 25 | 30 | **36** |
+| SICS | 34 | 39 | 18 |
 
 Los 18 que SICS no mide son exactamente los que **ninguna fuente** resuelve
 (§4.7, bloque 5). Los 36 de Wyscout son esos 18 más otros 18 que SICS sí puede.
+Wyscout pierde un `mide` respecto de la versión de 92 criterios: era `WG_004`.
 
 **Solo un criterio queda sin definición: `GK_007`** (ahora, tras el renombre del
-club, "Comunicación" a secas — §3.2).
-Los otros 91 tienen entrada, incluidos los 18 que ninguna fuente mide: en esos,
+club, "Comunicación" a secas — §3.2). Los otros 90 tienen entrada, incluidos los
+18 que ninguna fuente mide: en esos,
 la entrada es un `deriv:` que **nombra la causa** —`requiere tracking`,
 `no genera evento`, `no está en el dato`— y el KPI dice explícitamente que no hay
 métrica. Es un nulo documentado, no un hueco.
@@ -683,9 +674,9 @@ las citas del club: 64 nombres de Wyscout y 88 de SICS, ninguno sin resolver.
 
 | | Club | Propia |
 |---|---|---|
-| Wyscout · referencias | 285 | 303 |
+| Wyscout · referencias | 282 | 300 |
 | Wyscout · columnas distintas | 53 | 63 |
-| SICS · referencias | 306 | 349 |
+| SICS · referencias | 303 | 346 |
 | SICS · columnas distintas | 89 | 106 |
 
 **El desacuerdo no es sobre qué columnas sirven, sino sobre a qué criterio
@@ -711,8 +702,7 @@ Wyscout (`Duelos defensivos en campo propio`, `Pases en profundidad recibidos
 como contexto` y similares), que no existen porque el export no desglosa por
 zona.
 
-Grado de coincidencia sobre los 92 criterios del catálogo anterior: **10
-idénticos · 59 alta (≥60 %) ·
+Grado de coincidencia sobre los 91 criterios: **9 idénticos · 58 alta (≥60 %) ·
 17 media · 16 baja (<30 %)**. Por puesto, el solapamiento medio va del 71 % en
 Mediocentro al **43 % en Extremo**, coherente con que es el puesto donde el
 catálogo cambió de forma (§3.2) y el de menor cobertura por datos.
@@ -1168,10 +1158,10 @@ de esa decisión.
 
 ### 7.2 Empezar sin esperar respuesta
 
-7. **`git init`, ya.** Hay 2.569 líneas de análisis validado y tres Excel
-   generados sin ningún control de versiones. §5.7 y §5.15 exigen configuración
-   versionada y trazabilidad de qué versión generó cada informe; hoy no hay
-   versiones de nada. Es media hora y quita un riesgo que solo crece.
+7. ~~**`git init`.**~~ **Hecho el 2026-08-30.** Repositorio local + copia privada
+   en `github.com/EioFlc14/uc_scout`. Los insumos de `data/` están versionados
+   ahí: si en algún momento entra un colaborador que no deba ver los datos crudos
+   de los proveedores, hay que separarlos antes de darle acceso.
 
 8. **Descargar partidos desde ya.** Hoy hay uno. Con ~45 JSON por semana de
    margen, empezar por **todos los partidos de la Cato de la temporada**: son a la
@@ -1184,23 +1174,24 @@ de esa decisión.
    tiempo), `idGroup`. Con el filtro de espejos por equipo para no doblar conteos
    (§4.1). Es la base de todo lo demás y no depende de ninguna decisión pendiente.
 
-10. **Migrar catálogo, pesos y mapeo a `config/`.** Es el paso que el resto de
-    decisiones nuevas vuelve urgente, y ya no es solo "normalizar":
+10. ~~**Migrar catálogo, pesos y mapeo a `config/`.**~~ **Hecho el 2026-08-30**,
+    con `analysis/gen_config.py`, que es reproducible y verifica lo que emite:
 
-    - `config/criterios.yaml` — los **91** criterios con los **nombres finales** de
-      `criterios_finales.xlsx` y **sus pesos** por puesto.
-    - `config/mapeo_<proveedor>.yaml` — **uno por proveedor** (§5.1), con
-      `criterio_id` como llave, editable para mover una métrica de criterio o
-      sacarla (§5.17).
-    - `config/diccionario_<proveedor>.yaml` — nombre citado → columna real,
-      incluidas las cuatro traducciones nuevas de §4.11.
+    | Archivo | Qué lleva |
+    |---|---|
+    | `config/criterios.yaml` | los 91 criterios con nombre final y **peso**; los 8 puestos suman 1.00 (verificado) |
+    | `config/mapeo_wyscout.yaml` | criterio → columnas de Wyscout, con su fidelidad |
+    | `config/mapeo_sics.yaml` | criterio → columnas del CSV y referencias al eventing |
+    | `config/diccionario_*.yaml` | nombre citado por el club → columna real, por proveedor |
+    | `config/pesos_contexto.yaml` | plantilla vacía: factores por liga y equipo, los define el club |
+    | `config/filtros.yaml` | filtros a demanda (§5.9), apagados por defecto |
 
-    El contenido está hecho y validado en `analysis/catalogo.py` y
-    `analysis/metricas_por_criterio.py`; hay que **actualizarlo a 91 criterios y a
-    los nombres nuevos**, y partir el mapeo por proveedor.
+    **Un mapeo por proveedor**, como exige §5.1. Mover una métrica de criterio o
+    sacarla de todos es editar el YAML (§5.17). Falta añadir el proveedor que
+    entre después —SkillCorner, Opta— como un `mapeo_<proveedor>.yaml` más.
 
-11. **Regenerar los tres Excel de `analysis/`** con el catálogo de 91 y los
-    nombres finales. Hoy son la versión de 92 (§4.7).
+11. ~~**Regenerar los tres Excel de `analysis/`.**~~ **Hecho el 2026-08-30**: los
+    tres corren sobre el catálogo de 91 y los nombres finales.
 
 12. **Tabla maestra de jugadores**: SICS id ↔ nombre Wyscout ↔ Transfermarkt id,
     resuelta por nombre + año de nacimiento + club (§4.6). Con más proveedores en
@@ -1230,9 +1221,10 @@ de esa decisión.
 
 ## 8. Estructura del repositorio
 
-**Estado real hoy:** solo existen `CLAUDE.md`, `data/` (con los insumos sueltos,
-sin subcarpetas) y `analysis/`. Todo lo demás es plano. **El repositorio no está
-bajo git** (§7.2, punto 7).
+**Estado real hoy:** existen `CLAUDE.md`, `data/` (con los insumos sueltos, sin
+subcarpetas), `analysis/` y `config/`. Falta todo `src/` y `notebooks/`. El
+repositorio está bajo git desde el 2026-08-30, con copia privada en
+`github.com/EioFlc14/uc_scout`.
 
 ```
 uc_scout/
@@ -1248,6 +1240,7 @@ uc_scout/
 │   ├── gen_metricas.py                  → Metricas_por_criterio.xlsx; valida
 │   │                                      que toda métrica exista de verdad
 │   ├── gen_comparacion.py               → Comparacion_mapeos.xlsx (§4.9)
+│   ├── gen_config.py                    → config/*.yaml; verifica lo que emite
 │   ├── Cobertura_Wyscout_vs_SICS.xlsx   qué cubre cada fuente (§4.7)
 │   ├── Metricas_por_criterio.xlsx       qué métricas miden cada criterio (§4.8)
 │   └── Comparacion_mapeos.xlsx          las dos opciones de mapeo, comparadas
@@ -1290,6 +1283,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-08-30 | **Catálogo, mapeos y Excel migrados a 91 criterios, y `config/` creado.** `analysis/catalogo.py` se regeneró desde `criterios_finales.xlsx` y ahora lleva también **los pesos** (los 8 puestos suman 1.00, verificado) y la trazabilidad de los renombres; `WG_004` sale del mapeo y queda comentado con el motivo. Los tres Excel regenerados: **Wyscout 83 completa / 6 parcial / 2 nula, SICS 78 / 12 / 1**, ventaja WY 12 · SICS 7 · empate 71; fidelidad **WY 25/30/36, SICS 34/39/18**; bloque 4 pasa de 40 a 39 criterios; coincidencia entre mapeos 9 idénticos / 58 alta / 17 media / 16 baja. Nuevo `analysis/gen_config.py` → `config/` con **un mapeo por proveedor** (§5.1), los dos diccionarios y las plantillas de contexto y filtros. Repositorio bajo git, copia privada en `github.com/EioFlc14/uc_scout`. |
 | 2026-08-30 | **Un modelo por proveedor, no un proveedor elegido.** El club confirma que **SICS y Wyscout tienen cobertura internacional global**, no solo LigaPro (SICS suma Copa Ecuador, Wyscout suma divisiones bajas de Argentina y Panamá) → §4.12. Eso desmonta la premisa de la política de dos capas —"solo Wyscout llega fuera de Ecuador"— y se sustituye por **un sistema completo por proveedor**, mostrados en paralelo y nunca fusionados → §5.1. Entran como posibilidad **SkillCorner** (tracking: el único que puede medir los criterios que el eventing no mide) y **Opta**. La ingesta se rediseña sobre dos ejes, proveedor × medio; hoy todo por archivo, API cuando exista → §5.8. Y el mapeo criterio → métricas pasa a ser **revisable con el gerente deportivo**: una métrica puede cambiar de criterio o salir de todos, así que vive en configuración versionada, una por proveedor → §5.17. |
 | 2026-08-30 | **Catálogo definitivo y ponderado: `criterios_finales.xlsx`.** Manda sobre el PDF. Quedan **91 criterios**: baja `WG_004` (Extremo · Juego al espacio, verticalidad), id quemado, y **empeora la cobertura del extremo** porque era de los que sí tenían dato. Siete renombres, dos de fondo: "relación con la línea" pasa de `GK_007` a `GK_006`, y `SH_002` se llama ahora "Continuidad en el juego" (sin reabrir `SH_011`) → §3.2. **Los ocho puestos vienen ponderados y cada uno suma 100 %**, no solo los tres priorizados. La parte 2 del encargo —marcar métricas destacadas— quedó en blanco → §4.11. |
 | 2026-08-30 | **Cobertura recalculada en peso, no en número de criterios** → §4.10. Es un cambio de lectura, no de dato: contar criterios escondía el tamaño del problema. Con los pesos del club, SICS deja sin dato el **42 % del perfil del extremo** —y el pedazo mayor es `WG_014` Desequilibrio por velocidad, al que el club le puso **15 %**, que necesita tracking— frente al 5 % del delantero. Wyscout deja sin dato el 62 % del extremo, el 54 % del 2 altura y el 49 % del 3 altura; lo único que aporta y SICS no son 2 % de despejes en central y lateral. La conclusión de §4.9 de que mezclar fuentes "solo suma 2 criterios" era cierta contando y engañosa pesando: los criterios que solo SICS resuelve son justo los que el club pondera alto. |

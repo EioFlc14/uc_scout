@@ -1,7 +1,7 @@
 """
 Definición propia criterio → métricas, construida desde los datos.
 
-Método: para cada uno de los 92 criterios del PDF se partió del TEXTO del
+Método: para cada uno de los 91 criterios del catálogo se partió del TEXTO del
 criterio y del inventario real de columnas de cada fuente —72 de Wyscout, 142
 del CSV de SICS, 46 eventos y 171 tags del JSON— y se eligieron las métricas que
 efectivamente lo miden. No es una traducción del mapeo del club: se construyó de
@@ -127,13 +127,17 @@ d('GK_006',
   'acciones fuera del área/90 · altura media de intervención · distancia media a portería',
   'aproxima', 'mide',
   'SICS tiene la columna exacta: toques del portero fuera del área. Wyscout solo tiene `Salidas`, '
-  'que no distingue dentro y fuera. Con el JSON se calcula la altura media real.')
+  'que no distingue dentro y fuera. Con el JSON se calcula la altura media real. '
+  'OJO (2026-08-30): criterios_finales.xlsx le añadió "relación con la línea", que antes '
+  'pertenecía a GK_007 y no es medible con eventos. Las métricas de aquí cubren el dominio '
+  'del espacio, no la relación con la línea. Pendiente de validar con el club.')
 
 d('GK_007', [], [], [],
   'sin métrica: lo resuelve el ojeador',
   'no mide', 'no mide',
   'Comunicación y liderazgo no generan evento. Es el único criterio del catálogo sin ninguna '
-  'traducción posible a dato.')
+  'traducción posible a dato. Desde 2026-08-30 el club lo dejó como "Comunicación" a secas: '
+  '"relación con la línea" pasó a GK_006.')
 
 # =========================== CENTRAL ===========================
 d('CB_001',
@@ -680,12 +684,16 @@ d('WG_003',
   'El carril es una zona; ningún agregado la delimita. SICS tiene `One-Two`, que es la forma '
   'más característica de asociarse por dentro, y el JSON permite delimitar el medio espacio.')
 
-d('WG_004',
-  ['Carreras en profundidad', 'Pases en profundidad', 'Toques en el área de penalti'],
-  ['Passes Received in the Box', 'Touches in the offensive third', 'xT'],
-  ['ev:Pass', 'tag:Verticalization', 'ev:Ball Carry'],
-  'recepciones profundas/90 · entradas al área/90',
-  'mide', 'aproxima')
+# WG_004 · Extremo · "Juego al espacio, verticalidad" — RETIRADO el 2026-08-30:
+# no aparece en criterios_finales.xlsx. Se conserva comentado porque era uno de los
+# criterios del extremo que SÍ tenían dato (mide en Wyscout, aproxima en SICS), así
+# que su baja empeora la cobertura del puesto. Ver CLAUDE.md §3.2.
+# d('WG_004',
+#   ['Carreras en profundidad', 'Pases en profundidad', 'Toques en el área de penalti'],
+#   ['Passes Received in the Box', 'Touches in the offensive third', 'xT'],
+#   ['ev:Pass', 'tag:Verticalization', 'ev:Ball Carry'],
+#   'recepciones profundas/90 · entradas al área/90',
+#   'mide', 'aproxima')
 
 d('WG_013',
   ['Regates', 'Regates logrados', 'Duelos ofensivos', 'Duelos ofensivos ganados'],

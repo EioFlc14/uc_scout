@@ -1,0 +1,330 @@
+# CATÁLOGO DE CRITERIOS Y PESOS DEL CLUB
+# Generado por analysis/gen_config.py el 2026-08-30. No editar a mano
+# salvo que se sepa lo que se hace: hay un generador que lo sobrescribe.
+# Fuente: data/criterios_finales.xlsx via analysis/catalogo.py
+#
+# Los pesos los fija el club y cambian con el tiempo (§5.7). Cada puesto suma 1.00; el generador lo verifica.
+
+version: '2026-08-30'
+fuente: data/criterios_finales.xlsx (hoja 1.Criterios)
+total: 91
+puestos:
+  Arquero:
+    n: 7
+    suma_pesos: 1.0
+    criterios:
+    - id: GK_001
+      nombre: Blocaje, desvio, despeje (calidad técnica)
+      peso: 0.25
+    - id: GK_002
+      nombre: Juego aéreo
+      peso: 0.2
+    - id: GK_003
+      nombre: 1X1
+      peso: 0.12
+    - id: GK_004
+      nombre: Juego de manos (saque, toma de decisión)
+      peso: 0.07
+    - id: GK_005
+      nombre: Juego de pies (golpeos, toma de decision)
+      peso: 0.12
+    - id: GK_006
+      nombre: Dominio del espacio,relación con la línea (ubicación)
+      peso: 0.15
+    - id: GK_007
+      nombre: Comunicación
+      peso: 0.09
+  Central:
+    n: 12
+    suma_pesos: 1.0
+    criterios:
+    - id: CB_001
+      nombre: Defensa de área
+      peso: 0.07
+    - id: CB_002
+      nombre: Juego aéreo
+      peso: 0.12
+    - id: CB_003
+      nombre: Coordinación con su línea, altura y distancia con su línea
+      peso: 0.1
+    - id: CB_004
+      nombre: Duelo Defensa en la posición, marcaje y anticipación
+      peso: 0.17
+    - id: CB_005
+      nombre: Duelo Defensa fuera de la posición, contundente y expeditivo en el corte
+      peso: 0.27
+    - id: CB_006
+      nombre: Despejes orientados (laterales y dentro del campo)
+      peso: 0.02
+    - id: CB_007
+      nombre: Vigilancias ofensivas (Concentración de los alejados)
+      peso: 0.07
+    - id: CB_008
+      nombre: Salida de balón (juego en corto)
+      peso: 0.07
+    - id: CB_009
+      nombre: Capacidad de desplazamiento de balón, jugar lejos (Precisión, calidad media y larga dist)
+      peso: 0.02
+    - id: CB_010
+      nombre: ABP ofensivo
+      peso: 0.02
+    - id: CB_011
+      nombre: ABP defensivo
+      peso: 0.05
+    - id: CB_012
+      nombre: Continuidad en el juego
+      peso: 0.02
+  Lateral:
+    n: 16
+    suma_pesos: 1.0
+    criterios:
+    - id: FB_001
+      nombre: Orientación en balones laterales como próximo
+      peso: 0.12
+    - id: FB_002
+      nombre: Orientacion en balones laterales como alejado
+      peso: 0.1
+    - id: FB_003
+      nombre: Coordinación con su línea
+      peso: 0.1
+    - id: FB_004
+      nombre: Defensa de área, orientacion y marcaje
+      peso: 0.07
+    - id: FB_005
+      nombre: 1x1 defensivo
+      peso: 0.12
+    - id: FB_006
+      nombre: Juego aereo
+      peso: 0.07
+    - id: FB_007
+      nombre: Relación con su extremo e interior
+      peso: 0.05
+    - id: FB_008
+      nombre: Despejes orientados (laterales y dentro del campo)
+      peso: 0.02
+    - id: FB_009
+      nombre: Defensa de pared
+      peso: 0.05
+    - id: FB_010
+      nombre: ABP Defensivo
+      peso: 0.05
+    - id: FB_011
+      nombre: Con recorrido (Jugar desde el sitio)
+      peso: 0.07
+    - id: FB_012
+      nombre: Calidad en los golpeos (Despl y centros)
+      peso: 0.05
+    - id: FB_013
+      nombre: Desequilibrio en estático
+      peso: 0.03
+    - id: FB_016
+      nombre: Desequilibrio por velocidad
+      peso: 0.03
+    - id: FB_014
+      nombre: Pase bajo presión
+      peso: 0.05
+    - id: FB_015
+      nombre: Continuidad en el juego
+      peso: 0.02
+  Mediocentro:
+    n: 9
+    suma_pesos: 1.0
+    criterios:
+    - id: DM_001
+      nombre: Equilibrio ataque defensa, abarcar campo (defensa amplitud)
+      peso: 0.12
+    - id: DM_002
+      nombre: Equilibrio defensa ataque (ajustes para equilibrar equipo ante posibles descompensaciones,
+        2ªs jugadas)
+      peso: 0.15
+    - id: DM_003
+      nombre: Dar continuidad al juego jugando hacia delante
+      peso: 0.25
+    - id: DM_004
+      nombre: Salida de balón en corto
+      peso: 0.15
+    - id: DM_005
+      nombre: Desplazamiento de balón (media larga distancia)
+      peso: 0.12
+    - id: DM_006
+      nombre: Tiro exterior
+      peso: 0.1
+    - id: DM_007
+      nombre: Llegada a área
+      peso: 0.02
+    - id: DM_008
+      nombre: Control del ritmo de juego
+      peso: 0.07
+    - id: DM_009
+      nombre: Continuidad en el juego
+      peso: 0.02
+  2 altura:
+    n: 10
+    suma_pesos: 1.0
+    criterios:
+    - id: SH_001
+      nombre: Presión tras pérdida, evitar progresión
+      peso: 0.07
+    - id: SH_003
+      nombre: Retorno
+      peso: 0.07
+    - id: SH_004
+      nombre: Ubicación sin balon, saber jugar entre líneas(Perfilarse para jugar hacia delante)
+      peso: 0.2
+    - id: SH_005
+      nombre: Juego al espacio (no solo al pie), verticalidad
+      peso: 0.15
+    - id: SH_006
+      nombre: Llegada a área (Entrada 2ª línea)
+      peso: 0.1
+    - id: SH_007
+      nombre: Tiro exterior
+      peso: 0.1
+    - id: SH_008
+      nombre: Capacidad de remate (dentro de área)
+      peso: 0.1
+    - id: SH_009
+      nombre: Calidad técnica; controles, pases, golpeos, tiros
+      peso: 0.12
+    - id: SH_010
+      nombre: Control del ritmo de juego
+      peso: 0.07
+    - id: SH_002
+      nombre: Continuidad en el juego
+      peso: 0.02
+  3 altura:
+    n: 13
+    suma_pesos: 1.0
+    criterios:
+    - id: TH_001
+      nombre: Ubicación sin balon en MCB, saber jugar entre líneas (perfilarse para jugar hacia delante)
+      peso: 0.15
+    - id: TH_002
+      nombre: Juego al espacio (no solo al pie), verticalidad
+      peso: 0.07
+    - id: TH_003
+      nombre: Jugar en el sitio
+      peso: 0.1
+    - id: TH_004
+      nombre: Llegada a área
+      peso: 0.08
+    - id: TH_005
+      nombre: Tiro exterior
+      peso: 0.12
+    - id: TH_006
+      nombre: Capacidad de remate (dentro de área)
+      peso: 0.07
+    - id: TH_007
+      nombre: Desborde
+      peso: 0.1
+    - id: TH_008
+      nombre: Ultimo pase, asistente
+      peso: 0.07
+    - id: TH_009
+      nombre: Calidad técnica; controles, pases, golpeos, tiros
+      peso: 0.07
+    - id: TH_010
+      nombre: Control del ritmo de juego, acelerar en metros finales
+      peso: 0.05
+    - id: TH_011
+      nombre: Presión tras pérdida, evitar progresión
+      peso: 0.05
+    - id: TH_012
+      nombre: Retorno
+      peso: 0.05
+    - id: TH_013
+      nombre: Continuidad en el juego
+      peso: 0.02
+  Extremo:
+    n: 12
+    suma_pesos: 1.0
+    criterios:
+    - id: WG_001
+      nombre: Saber jugar por ambos perfiles
+      peso: 0.05
+    - id: WG_002
+      nombre: Jugar en el sitio
+      peso: 0.05
+    - id: WG_003
+      nombre: Juego interior (capacidad de asociarse por dentro)
+      peso: 0.15
+    - id: WG_014
+      nombre: Desequilibrio por velocidad
+      peso: 0.15
+    - id: WG_013
+      nombre: Desequilibrio en estático
+      peso: 0.12
+    - id: WG_006
+      nombre: Calidad técnica, centro y tiro
+      peso: 0.1
+    - id: WG_007
+      nombre: Llegada a área desde lado contrario (intencion, ubicación y continuidad)
+      peso: 0.05
+    - id: WG_008
+      nombre: Conectado en fase defensiva siendo alejado
+      peso: 0.07
+    - id: WG_009
+      nombre: Presión tras pérdida, evitar progresión
+      peso: 0.1
+    - id: WG_010
+      nombre: Retornos
+      peso: 0.1
+    - id: WG_011
+      nombre: Duelo defensivo, dificil de superar
+      peso: 0.04
+    - id: WG_012
+      nombre: Continuidad en el juego
+      peso: 0.02
+  Delantero:
+    n: 12
+    suma_pesos: 1.0
+    criterios:
+    - id: ST_001
+      nombre: Dar salida, juego de espaldas
+      peso: 0.1
+    - id: ST_002
+      nombre: Juego aéreo
+      peso: 0.1
+    - id: ST_003
+      nombre: Juego asociativo
+      peso: 0.1
+    - id: ST_004
+      nombre: Juego al espacio
+      peso: 0.07
+    - id: ST_005
+      nombre: Toma de decisión en área
+      peso: 0.07
+    - id: ST_006
+      nombre: Calidad en la finalización
+      peso: 0.25
+    - id: ST_007
+      nombre: Remate de cabeza
+      peso: 0.07
+    - id: ST_008
+      nombre: Generar peligro de forma individual
+      peso: 0.1
+    - id: ST_009
+      nombre: Presencia defensiva
+      peso: 0.05
+    - id: ST_011
+      nombre: Retorno
+      peso: 0.05
+    - id: ST_012
+      nombre: Difícil de superar
+      peso: 0.02
+    - id: ST_013
+      nombre: Continuidad en el juego
+      peso: 0.02
+ids_retirados:
+  WG_005: Extremo · fusionaba WG_013 y WG_014 (retirado 2026-08-15).
+  SH_011: 2 altura · duplicaba SH_002 (retirado 2026-08-15).
+  ST_010: Delantero · duplicaba ST_009, consolidado en él (retirado 2026-08-15).
+  WG_004: 'Extremo · "Juego al espacio, verticalidad": no está en criterios_finales.xlsx (retirado 2026-08-30).'
+renombrados_desde_pdf:
+  GK_006: Dominio del espacio (ubicación)
+  GK_007: Comunicación, relación con la línea
+  DM_002: Equilibrio defens ataque (ajustes para equilibrar equipo ante posibles descompensaciones, 2ªs
+    jugadas)
+  SH_004: Ubicación sin balón, saber jugar entre líneas
+  SH_002: Continuidad, está conectado
+  WG_002: Jugar en el sitio, repetir acciones

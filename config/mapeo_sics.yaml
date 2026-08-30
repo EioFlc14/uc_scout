@@ -1,0 +1,1348 @@
+# MAPEO CRITERIO → MÉTRICAS · SICS
+# Generado por analysis/gen_config.py el 2026-08-30. No editar a mano
+# salvo que se sepa lo que se hace: hay un generador que lo sobrescribe.
+# Fuente: analysis/metricas_por_criterio.py
+#
+# Revisable con el gerente deportivo (§5.17): una métrica puede cambiar de criterio o salir de todos. Editar aquí, no en el código. fidelidad: mide | aproxima | no mide. 'no mide' = el dato de eventos no puede medirlo por construcción (§5.16), no es un hueco por llenar.
+
+version: '2026-08-30'
+proveedor: sics
+fidelidad_resumen:
+  mide: 34
+  aproxima: 39
+  no mide: 18
+criterios:
+  GK_001:
+    criterio: Blocaje, desvio, despeje (calidad técnica)
+    csv:
+    - Saves
+    - Hand Saves
+    - Foot Saves
+    - Shots on Target Suffered
+    - Shots on Target Saved
+    - Goals Suffered by Goalkeeper
+    - GK Goals Prevented
+    - Faced Expected Goals on Target
+    json:
+    - ev:GK Save
+    - ev:Shot Against
+    - tag:Held
+    - tag:Rejected
+    - tag:Hand
+    - tag:Blocked
+    kpi: '% paradas = Paradas / Remates en contra · goles evitados = xCG − Goles recibidos · reparto blocaje
+      vs. rechazo = tag Held / tag Rejected'
+    fidelidad: mide
+    nota: SICS distingue mano y pie y trae GK Goals Prevented ya calculado; el JSON separa blocaje (Held)
+      de rechazo (Rejected), que es justo el matiz del criterio. A SICS le faltan despejes.
+  GK_002:
+    criterio: Juego aéreo
+    csv:
+    - Claims
+    - Aerial Duels
+    - Aerial Duels Won
+    json:
+    - ev:GK Claim
+    - tag:High Claim
+    - ev:Side Balls Against
+    - deriv:altura de la intervención
+    kpi: claims/90 · % de claims retenidos (tag Held vs Not held) · claims por centro recibido
+    fidelidad: aproxima
+    nota: 'CORRECCIÓN AL MAPEO: decía "no existen claims/punches consistentes". Sí existen: `Claims` en
+      el CSV de SICS, y `GK Claim` + tags `High Claim` / `Held` / `Not held` en el eventing — que es justo
+      el matiz del criterio, salir no basta, hay que asegurarla. PERO EL VOLUMEN ES MÍNIMO: 2 claims en
+      todo el partido de muestra, los dos del arquero rival; el de la Cato tiene 0. A 1-2 por partido
+      hace falta una temporada entera para que el dato distinga arqueros. Usar solo como acumulado de
+      temporada, nunca por partido, y leerlo junto al volumen de centros recibidos: 3 claims con pocos
+      centros puede ser mejor que 10 con muchos. Por eso queda en "aproxima" y no en "mide". Wyscout solo
+      tiene `Salidas`, que mezcla la salida aérea con la salida al suelo.'
+  GK_003:
+    criterio: 1X1
+    csv:
+    - Saves
+    - Foot Saves
+    - GK Goals Prevented
+    - Faced Expected Goals on Target
+    json:
+    - ev:GK Save
+    - ev:Shot Against
+    - tag:From inside the Penalty Area
+    - deriv:remate de alto xG cercano
+    kpi: goles evitados en remates de alto valor · % paradas en remates dentro del área
+    fidelidad: aproxima
+    nota: Ninguna fuente etiqueta el mano a mano. El JSON permite aislar remates dentro del área con portero
+      como receptor, que es la mejor aproximación disponible, pero no es lo mismo.
+  GK_004:
+    criterio: Juego de manos (saque, toma de decisión)
+    csv:
+    - Throws
+    - Successful Throws
+    - Throwns by Hand
+    - Goalkeeper Passes
+    - Successful Goalkeeper Passes
+    json:
+    - ev:GK Play
+    - tag:Thrown by hand
+    - tag:Throw
+    - deriv:destino por zona
+    kpi: '% lanzamientos con la mano exitosos · reparto mano/pie · destino por zona'
+    fidelidad: mide
+    nota: 'Wyscout no separa la distribución con la mano: `Pases` incluye todo. SICS sí, con Throws /
+      Throwns by Hand, y el JSON lo confirma con el tag `Thrown by hand`.'
+  GK_005:
+    criterio: Juego de pies (golpeos, toma de decision)
+    csv:
+    - Goalkeeper Passes
+    - Successful Goalkeeper Passes
+    - Foot Kicks
+    - Lost Possessions in Defensive Half
+    - Passes
+    - Accurate Passes
+    json:
+    - ev:GK Play
+    - ev:Pass
+    - tag:Foot Kick
+    - tag:Goal Kick
+    - tag:Accurate
+    - tag:Short passes
+    kpi: '% pase · % pase largo · reparto corto/largo en saque de meta · pérdidas en salida por 100 pases'
+    fidelidad: mide
+    nota: 'Wyscout es mejor aquí: separa saque de meta corto y largo en columnas propias, que es la decisión
+      que el criterio quiere evaluar.'
+  GK_006:
+    criterio: Dominio del espacio,relación con la línea (ubicación)
+    csv:
+    - Goalkeeper touches outside the penalty box
+    - Saves
+    - Touches
+    json:
+    - deriv:coordenada de cada evento del arquero
+    - ev:GK Position
+    - ev:Defensive Action
+    kpi: acciones fuera del área/90 · altura media de intervención · distancia media a portería
+    fidelidad: mide
+    nota: 'SICS tiene la columna exacta: toques del portero fuera del área. Wyscout solo tiene `Salidas`,
+      que no distingue dentro y fuera. Con el JSON se calcula la altura media real. OJO (2026-08-30):
+      criterios_finales.xlsx le añadió "relación con la línea", que antes pertenecía a GK_007 y no es
+      medible con eventos. Las métricas de aquí cubren el dominio del espacio, no la relación con la línea.
+      Pendiente de validar con el club.'
+  GK_007:
+    criterio: Comunicación
+    csv: null
+    json: null
+    kpi: 'sin métrica: lo resuelve el ojeador'
+    fidelidad: no mide
+    nota: 'Comunicación y liderazgo no generan evento. Es el único criterio del catálogo sin ninguna traducción
+      posible a dato. Desde 2026-08-30 el club lo dejó como "Comunicación" a secas: "relación con la línea"
+      pasó a GK_006.'
+  CB_001:
+    criterio: Defensa de área
+    csv:
+    - Defensive Duels
+    - Defensive Duels Won
+    - Tackles
+    - Tackles Won
+    - Ball Recoveries
+    json:
+    - ev:Duel Won
+    - ev:Duel Lost
+    - tag:Defensive
+    - ev:Intercept
+    - tag:Tackle
+    - deriv:filtrar por coordenada dentro del área propia
+    kpi: acciones defensivas dentro del área propia/90 · % duelos ganados en área · despejes/90
+    fidelidad: aproxima
+    nota: 'El criterio dice "de área" y ningún agregado separa por zona defensiva: los totales incluyen
+      las acciones de todo el campo. Solo el JSON permite el filtro real, y a SICS le faltan despejes.'
+  CB_002:
+    criterio: Juego aéreo
+    csv:
+    - Aerial Duels
+    - Aerial Duels Won
+    json:
+    - ev:Duel Won
+    - ev:Duel Lost
+    - tag:Aerial
+    - tag:Defensive
+    kpi: '% duelos aéreos ganados · duelos aéreos/90 · despejes/90'
+    fidelidad: aproxima
+    nota: A SICS le faltan despejes, que es la mitad de lo que el criterio evalúa en un central.
+  CB_003:
+    criterio: Coordinación con su línea, altura y distancia con su línea
+    csv: null
+    json:
+    - deriv:coordenadas de la línea defensiva (requiere tracking)
+    kpi: 'sin métrica fiable: altura y distancia continuas necesitan tracking'
+    fidelidad: no mide
+    nota: El eventing solo da la posición cuando hay acción; la coordinación de línea es continua.
+  CB_004:
+    criterio: Duelo Defensa en la posición, marcaje y anticipación
+    csv:
+    - Defensive Duels
+    - Defensive Duels Won
+    - Defensive Duels Lost
+    - Tackles
+    - Tackles Won
+    - Suffered Dribbling
+    - Ball Recoveries
+    json:
+    - ev:Duel Won
+    - ev:Duel Lost
+    - tag:Defensive
+    - tag:Tackle
+    - ev:Intercept
+    - ev:Dribbling Suffered
+    kpi: '% duelos defensivos ganados · interceptaciones/90 · % entradas ganadas · veces superado/90'
+    fidelidad: mide
+    nota: SICS aporta `Suffered Dribbling`, que mide directamente lo contrario del criterio (cuántas veces
+      le ganaron el duelo). Wyscout no lo tiene.
+  CB_005:
+    criterio: Duelo Defensa fuera de la posición, contundente y expeditivo en el corte
+    csv:
+    - Defensive Duels
+    - Defensive Duels Won
+    - Tackles
+    - Aggression Index
+    - Decisive Actions Negative
+    - Yellow Cards
+    json:
+    - ev:Duel Won
+    - ev:Duel Lost
+    - ev:Intercept
+    - ev:Foul
+    - deriv:coordenada fuera de la zona habitual del jugador
+    kpi: '% duelos ganados fuera de su zona · cortes/90 · faltas por duelo'
+    fidelidad: aproxima
+    nota: '"Fuera de la posición" es una condición espacial que solo se puede inferir comparando la coordenada
+      con el mapa habitual del jugador. Los agregados no la separan.'
+  CB_006:
+    criterio: Despejes orientados (laterales y dentro del campo)
+    csv: null
+    json:
+    - deriv:punto final del despeje
+    - ev:Ball Line Out
+    kpi: despejes/90 · % de despejes al campo vs. a la banda · retención tras despeje
+    fidelidad: no mide
+    nota: 'Wyscout da el volumen pero no la dirección, que es lo que el criterio evalúa. SICS no tiene
+      despejes de ninguna forma: es su laguna estructural.'
+  CB_007:
+    criterio: Vigilancias ofensivas (Concentración de los alejados)
+    csv: null
+    json:
+    - deriv:posición sin balón durante la posesión propia (requiere tracking)
+    kpi: 'sin métrica: la vigilancia correcta no genera evento'
+    fidelidad: no mide
+  CB_008:
+    criterio: Salida de balón (juego en corto)
+    csv:
+    - Passes
+    - Accurate Passes
+    - Passes Received
+    - Lost Possessions in Defensive Half
+    - xT from passes
+    - Touches in the defensive half
+    json:
+    - ev:Pass
+    - tag:Accurate
+    - tag:Short passes
+    - ev:Build up
+    - deriv:receptor y coordenada
+    kpi: pases cortos = Pases − Pases largos · % acierto en corto · pérdidas en salida por 100 pases ·
+      xT generado desde campo propio
+    fidelidad: mide
+    nota: Los dos sirven. SICS añade xT de pases, que valora la progresión y no solo el acierto.
+  CB_009:
+    criterio: Capacidad de desplazamiento de balón, jugar lejos (Precisión, calidad media y larga dist)
+    csv:
+    - Passes
+    - Accurate Passes
+    - xT from passes
+    - Third Passes
+    json:
+    - ev:Pass
+    - tag:Switch Play
+    - tag:At least 25 meters
+    - tag:Verticalization
+    - deriv:distancia y ángulo del pase
+    kpi: '% acierto en pase largo · cambios de orientación/90 · metros progresados por pase'
+    fidelidad: aproxima
+    nota: 'Wyscout tiene la columna directa de pase largo. SICS no separa por distancia en el CSV: hay
+      que derivarlo del JSON con las coordenadas, o usar los tags Switch Play / At least 25 meters.'
+  CB_010:
+    criterio: ABP ofensivo
+    csv:
+    - 'Set Pieces: Corner'
+    - 'Set Pieces: Central Free Kick'
+    - 'Set Pieces: Lateral Free Kick'
+    - Head Shot
+    - Head Goals
+    - Aerial Duels Won
+    - xG
+    - Goals on Open Play started from Corner
+    - Goals on Open Play started from Lateral FreeKick
+    json:
+    - ev:Set Pieces
+    - tag:Corner
+    - tag:Central Free Kick
+    - tag:Lateral Free Kick
+    - ev:Shot
+    - tag:Headed Shot
+    kpi: remates en ABP/90 · xG de ABP/90 · % duelos aéreos ofensivos ganados
+    fidelidad: mide
+    nota: 'CORRECCIÓN AL MAPEO: no usaba el desglose de balón parado de SICS. Wyscout no permite aislar
+      las acciones de ABP —sus totales mezclan juego abierto—, así que no puede calcular este criterio;
+      SICS tiene el tipo de ABP en columnas propias y en el eventing.'
+  CB_011:
+    criterio: ABP defensivo
+    csv:
+    - 'Set Pieces Conceded: Corner'
+    - 'Set Pieces Conceded: Central Free Kick'
+    - 'Set Pieces Conceded: Lateral Free Kick'
+    - Aerial Duels
+    - Aerial Duels Won
+    json:
+    - ev:Set Pieces Against
+    - tag:Corner
+    - ev:Duel Won
+    - tag:Aerial
+    - ev:Shot Against
+    kpi: '% duelos aéreos ganados en ABP defensivo · despejes en ABP/90 · tiros concedidos tras ABP'
+    fidelidad: mide
+    nota: 'Mismo caso que CB_010: sin poder aislar el ABP, Wyscout no separa lo defensivo en balón parado
+      de lo defensivo en juego abierto.'
+  CB_012:
+    criterio: Continuidad en el juego
+    csv:
+    - Accurate Passes
+    - Passes
+    - Lost Possessions
+    - Passes Received
+    - xT from passes
+    json:
+    - ev:Pass
+    - ev:Possession Lost
+    - ev:Possession Phase
+    - deriv:acción siguiente en el idGroup
+    kpi: '% de acciones que mantienen la posesión · pérdidas por 100 acciones'
+    fidelidad: aproxima
+    nota: Ambas dan precisión y pérdidas, pero "continuidad" implica que la jugada sigue viva, y eso solo
+      se comprueba encadenando el evento siguiente.
+  FB_001:
+    criterio: Orientación en balones laterales como próximo
+    csv:
+    - Defensive Duels
+    - Defensive Duels Won
+    - Tackles
+    - Ball Recoveries
+    json:
+    - ev:Side Balls Against
+    - tag:Cross against
+    - ev:Duel Won
+    - ev:Intercept
+    - deriv:acción defensiva en el mismo idGroup que el centro rival
+    kpi: acciones defensivas ante centro/90 · % duelos ganados en esas acciones
+    fidelidad: aproxima
+    nota: El criterio es "ante balón lateral". Solo el JSON permite vincular la acción defensiva con el
+      centro rival mediante idGroup; los agregados dan el total de duelos de todo el partido.
+  FB_002:
+    criterio: Orientacion en balones laterales como alejado
+    csv: null
+    json:
+    - deriv:posición en el segundo palo sin contacto (requiere tracking)
+    kpi: 'sin métrica: el cierre correcto no genera evento'
+    fidelidad: no mide
+  FB_003:
+    criterio: Coordinación con su línea
+    csv: null
+    json:
+    - deriv:coordenadas de la línea defensiva (requiere tracking)
+    kpi: 'sin métrica fiable: distancias continuas'
+    fidelidad: no mide
+  FB_004:
+    criterio: Defensa de área, orientacion y marcaje
+    csv:
+    - Defensive Duels
+    - Defensive Duels Won
+    - Tackles
+    - Tackles Won
+    - Ball Recoveries
+    json:
+    - ev:Duel Won
+    - tag:Defensive
+    - ev:Intercept
+    - tag:Tackle
+    - deriv:filtrar por coordenada dentro del área propia
+    kpi: acciones defensivas en área propia/90 · % duelos ganados en área
+    fidelidad: aproxima
+    nota: 'Igual que CB_001: la zona no está en ningún agregado.'
+  FB_005:
+    criterio: 1x1 defensivo
+    csv:
+    - Defensive Duels
+    - Defensive Duels Won
+    - Defensive Duels Lost
+    - Suffered Dribbling
+    - Negative Suffered Dribbling
+    - Tackles Won
+    json:
+    - ev:Duel Won
+    - ev:Duel Lost
+    - tag:Defensive
+    - ev:Dribbling Suffered
+    - tag:Tackle
+    kpi: '% 1x1 ganados · veces superado/90 · % entradas ganadas'
+    fidelidad: mide
+    nota: 'SICS es más preciso: `Suffered Dribbling` y `Negative Suffered Dribbling` miden exactamente
+      "ser superado", que es el núcleo del criterio.'
+  FB_006:
+    criterio: Juego aereo
+    csv:
+    - Aerial Duels
+    - Aerial Duels Won
+    json:
+    - ev:Duel Won
+    - ev:Duel Lost
+    - tag:Aerial
+    kpi: '% duelos aéreos ganados · duelos aéreos/90'
+    fidelidad: mide
+  FB_007:
+    criterio: Relación con su extremo e interior
+    csv:
+    - Passes
+    - Accurate Passes
+    - Passes Received
+    - One-Two
+    - xT from passes
+    - Third Passes
+    json:
+    - ev:Pass
+    - ev:One-Two
+    - deriv:red de pases emisor→receptor
+    kpi: conexiones con extremo e interior/90 · paredes/90 · progresiones combinadas
+    fidelidad: aproxima
+    nota: 'El criterio es relacional: con quién juega. Wyscout entrega totales sin receptor, así que no
+      puede responderlo. SICS tiene `One-Two` en el CSV y el receptor en el JSON.'
+  FB_008:
+    criterio: Despejes orientados (laterales y dentro del campo)
+    csv: null
+    json:
+    - deriv:punto final del despeje
+    - ev:Ball Line Out
+    kpi: despejes/90 · % al campo vs. a la banda
+    fidelidad: no mide
+    nota: Igual que CB_006.
+  FB_009:
+    criterio: Defensa de pared
+    csv:
+    - One-Two
+    - Defensive Duels
+    - Tackles
+    - Ball Recoveries
+    json:
+    - deriv:secuencia pase-pase del rival en el mismo idGroup
+    - ev:Intercept
+    - ev:One-Two Against
+    kpi: paredes rivales defendidas · cortes tras pared
+    fidelidad: aproxima
+    nota: No existe etiqueta defensiva de pared. SICS tiene `One-Two Against` en el eventing, que al menos
+      identifica la jugada; hay que cruzarla con quién defendía.
+  FB_010:
+    criterio: ABP Defensivo
+    csv:
+    - 'Set Pieces Conceded: Corner'
+    - 'Set Pieces Conceded: Lateral Free Kick'
+    - Aerial Duels
+    - Aerial Duels Won
+    json:
+    - ev:Set Pieces Against
+    - tag:Corner
+    - ev:Duel Won
+    - tag:Aerial
+    kpi: '% duelos ABP ganados · despejes en ABP/90'
+    fidelidad: mide
+    nota: 'Igual que CB_011: Wyscout no aísla el balón parado.'
+  FB_011:
+    criterio: Con recorrido (Jugar desde el sitio)
+    csv:
+    - Dribbling
+    - Successful Dribbling
+    - xT from carries
+    - Touches in the offensive third
+    json:
+    - ev:Ball Carry
+    - ev:Dribbling
+    - tag:Ends in the offensive third
+    - deriv:metros progresados por conducción
+    kpi: conducciones progresivas/90 · metros progresados · xT en conducción
+    fidelidad: mide
+    nota: SICS tiene `xT from carries`, que valora la conducción; Wyscout solo cuenta carreras sin medir
+      cuánto aportaron.
+  FB_012:
+    criterio: Calidad en los golpeos (Despl y centros)
+    csv:
+    - Crosses
+    - Accurate Crosses
+    - Early Cross
+    - Accurate early crosses
+    - Late crosses
+    - Accurate late crosses
+    - Cut Back
+    - Accurate Cut Back
+    json:
+    - ev:Side Balls
+    - tag:Cross
+    - tag:Early Cross
+    - tag:Late Cross
+    - tag:Cut Back
+    - tag:Accurate
+    kpi: '% centros precisos · reparto early / late / cut back · % pase largo'
+    fidelidad: mide
+    nota: SICS distingue el tipo de centro (temprano, tardío, atrás), que es una lectura del criterio
+      que Wyscout no permite.
+  FB_013:
+    criterio: Desequilibrio en estático
+    csv:
+    - Dribbling
+    - Successful Dribbling
+    - Offensive Duels
+    - Offensive Duels Won
+    - Offensive Duels Lost
+    json:
+    - ev:Dribbling
+    - ev:Duel Won
+    - tag:Offensive
+    - tag:Dribbling
+    kpi: '% regates exitosos · regates/90 · % duelos ofensivos ganados'
+    fidelidad: mide
+    nota: La condición "en estático" no está en ninguna fuente; se mide el desborde en general.
+  FB_016:
+    criterio: Desequilibrio por velocidad
+    csv:
+    - xT from carries
+    json:
+    - ev:Ball Carry
+    - deriv:distancia y duración de la conducción
+    kpi: 'proxy: conducciones largas/90 · metros por conducción'
+    fidelidad: no mide
+    nota: La velocidad necesita tracking o GPS. Lo que hay mide que progresó con balón, no a qué velocidad
+      ni si ganó el pique. Criterio del ojeador.
+  FB_014:
+    criterio: Pase bajo presión
+    csv:
+    - Accurate Passes
+    - Passes
+    - Lost Possessions in Defensive Half
+    - xT from passes
+    json:
+    - ev:Pass
+    - ev:Pressure
+    - deriv:pase con Pressure rival próximo en tiempo y espacio
+    kpi: '% de acierto en pases bajo presión · pérdidas bajo presión'
+    fidelidad: aproxima
+    nota: 'ATENCIÓN: el JSON no atribuye `Pressure` a ningún jugador (0 de 31 en la muestra), así que
+      la presión rival solo se puede situar a nivel equipo. Ninguna fuente da el % de pase bajo presión
+      de forma limpia.'
+  FB_015:
+    criterio: Continuidad en el juego
+    csv:
+    - Accurate Passes
+    - Lost Possessions
+    - Passes Received
+    - xT from passes
+    json:
+    - ev:Pass
+    - ev:Possession Phase
+    - deriv:acción siguiente
+    kpi: '% acciones que mantienen posesión · pérdidas por 100 acciones'
+    fidelidad: aproxima
+  DM_001:
+    criterio: Equilibrio ataque defensa, abarcar campo (defensa amplitud)
+    csv:
+    - Aggression Index
+    - Ball Recoveries
+    json:
+    - deriv:dispersión lateral de las intervenciones (requiere tracking para ser fiable)
+    kpi: 'sin métrica fiable: abarcar campo es ocupación sin balón'
+    fidelidad: no mide
+  DM_002:
+    criterio: Equilibrio defensa ataque (ajustes para equilibrar equipo ante posibles descompensaciones,
+      2ªs jugadas)
+    csv:
+    - Ball Recoveries
+    - Duels Won
+    - Decisive Actions Positive
+    - Decisive Actions Negative
+    json:
+    - ev:Transition to Defence
+    - ev:Ball Recovery
+    - tag:Fast ball recovery
+    - deriv:evento posterior a la disputa en el mismo idGroup
+    kpi: recuperaciones de segunda jugada/90 · duelos tras pérdida
+    fidelidad: aproxima
+    nota: Wyscout tiene `Duelos por balón perdido`, que es lo más cercano a la segunda jugada. SICS tiene
+      el tag `Fast ball recovery` en el eventing.
+  DM_003:
+    criterio: Dar continuidad al juego jugando hacia delante
+    csv:
+    - Accurate Passes
+    - xT from passes
+    - Passes in the Box
+    - Third Passes
+    json:
+    - ev:Pass
+    - tag:Verticalization
+    - tag:Accurate
+    - deriv:metros progresados
+    kpi: '% pase hacia delante · pases progresivos/90 · xT por pase'
+    fidelidad: mide
+    nota: Wyscout separa adelante/atrás en columnas; SICS lo resuelve con xT y el tag Verticalization.
+  DM_004:
+    criterio: Salida de balón en corto
+    csv:
+    - Passes
+    - Accurate Passes
+    - Passes Received
+    - Lost Possessions in Defensive Half
+    - Touches in the defensive half
+    - Goalkeeper Plays Received
+    json:
+    - ev:Build up
+    - ev:Pass
+    - tag:Short passes
+    - deriv:receptor y coordenada
+    kpi: recepciones en salida/90 · % pase corto · pérdidas en salida
+    fidelidad: mide
+    nota: 'SICS aporta `Goalkeeper Plays Received`: cuántas veces se ofrece para recibir del portero,
+      que es exactamente el apoyo en primera fase.'
+  DM_005:
+    criterio: Desplazamiento de balón (media larga distancia)
+    csv:
+    - Accurate Passes
+    - xT from passes
+    - Third Passes
+    json:
+    - ev:Pass
+    - tag:Switch Play
+    - tag:At least 25 meters
+    - deriv:distancia del pase
+    kpi: '% pase largo · cambios de orientación/90 · metros progresados'
+    fidelidad: aproxima
+    nota: 'Igual que CB_009: SICS no tiene columna de pase largo en el CSV.'
+  DM_006:
+    criterio: Tiro exterior
+    csv:
+    - Shots from Outside the Box
+    - Shots on Target from Outside the Box
+    - Shots Goal from Outside The Box
+    - xG
+    - Shot Quality
+    json:
+    - ev:Shot
+    - tag:From outside the Penalty Area
+    - tag:On Target
+    - tag:Goal
+    kpi: tiros exteriores/90 · % a puerta desde fuera · goles desde fuera
+    fidelidad: mide
+    nota: 'El export de Wyscout no separa los tiros por zona: `Tiros` es el total e incluye los de dentro
+      del área. SICS trae las tres columnas de tiro exterior.'
+  DM_007:
+    criterio: Llegada a área
+    csv:
+    - Touches in opposite box
+    - Passes Received in the Box
+    - Shots from Inside the Box
+    - xG
+    json:
+    - ev:Shot
+    - tag:Touch in the box
+    - deriv:recepciones con coordenada dentro del área
+    kpi: toques en área/90 · recepciones en área/90 · xG/90
+    fidelidad: mide
+  DM_008:
+    criterio: Control del ritmo de juego
+    csv:
+    - Passes
+    - Touches
+    - xT from passes
+    json:
+    - deriv:tiempo entre acciones de la misma posesión
+    - ev:Possession Phase
+    kpi: tempo medio · ratio progresión/conservación
+    fidelidad: aproxima
+    nota: No hay métrica de ritmo. El JSON permite medir el tiempo entre acciones, que es lo más cercano,
+      pero sigue siendo una construcción propia sin validar.
+  DM_009:
+    criterio: Continuidad en el juego
+    csv:
+    - Accurate Passes
+    - Lost Possessions
+    - Passes Received
+    json:
+    - ev:Pass
+    - ev:Possession Phase
+    kpi: '% continuidad · pérdidas por 100 acciones'
+    fidelidad: aproxima
+  SH_001:
+    criterio: Presión tras pérdida, evitar progresión
+    csv:
+    - Ball Recoveries
+    - Ball Recoveries in Offensive Half
+    - Defensive Duels
+    - Aggression Index
+    json:
+    - ev:Ball Recovery
+    - tag:Fast ball recovery
+    - ev:Possession Lost
+    - ev:Transition to Defence
+    - deriv:recuperación en los N segundos siguientes a la pérdida propia
+    kpi: recuperaciones en campo rival/90 · recuperaciones en menos de 5 s tras pérdida
+    fidelidad: aproxima
+    nota: 'ATENCIÓN: `Pressure` del JSON no sirve — ninguno de sus 31 eventos tiene jugador asignado.
+      El criterio hay que construirlo sobre recuperaciones altas y la ventana temporal del idGroup, no
+      sobre presiones. Wyscout tiene la columna de recuperaciones en mitad adversaria, que es un proxy
+      directo y honesto.'
+  SH_003:
+    criterio: Retorno
+    csv: null
+    json:
+    - deriv:carrera de retorno (requiere tracking)
+    kpi: 'sin métrica: la carrera sin intervención no deja evento'
+    fidelidad: no mide
+  SH_004:
+    criterio: Ubicación sin balon, saber jugar entre líneas(Perfilarse para jugar hacia delante)
+    csv:
+    - Passes Received
+    - Killer Passes Received
+    - Touches in the offensive third
+    - xT from passes
+    json:
+    - ev:Pass
+    - deriv:coordenada de recepción entre líneas
+    - deriv:orientación de la acción siguiente
+    kpi: recepciones entre líneas/90 · % de acciones hacia delante tras recibir
+    fidelidad: aproxima
+    nota: '"Entre líneas" es una zona que ningún agregado delimita. Wyscout da recepciones totales, sin
+      dónde. SICS acerca con `Killer Passes Received` y toques en tercio ofensivo, y el JSON permite el
+      cálculo real con la coordenada de recepción.'
+  SH_005:
+    criterio: Juego al espacio (no solo al pie), verticalidad
+    csv:
+    - Passes Received in the Box
+    - Touches in the offensive third
+    - xT
+    - Killer Passes Received
+    json:
+    - ev:Pass
+    - tag:Verticalization
+    - ev:Offensive Action
+    - deriv:recepción tras pase profundo
+    kpi: recepciones profundas/90 · pases al espacio completados · entradas al área
+    fidelidad: aproxima
+    nota: Wyscout tiene columnas propias de pase en profundidad y carreras en profundidad, que es literalmente
+      el criterio. SICS lo aproxima con verticalización y xT.
+  SH_006:
+    criterio: Llegada a área (Entrada 2ª línea)
+    csv:
+    - Touches in opposite box
+    - Passes Received in the Box
+    - Shots from Inside the Box
+    - xG
+    json:
+    - ev:Shot
+    - tag:Touch in the box
+    - deriv:llegada al área desde fuera en la misma posesión
+    kpi: toques en área/90 · recepciones en área/90 · xG/90
+    fidelidad: aproxima
+    nota: El matiz "entrada desde 2ª línea" exige saber de dónde venía el jugador, y eso solo se reconstruye
+      con la secuencia del JSON. Sin eso, se mide llegada al área en general.
+  SH_007:
+    criterio: Tiro exterior
+    csv:
+    - Shots from Outside the Box
+    - Shots on Target from Outside the Box
+    - Shots Goal from Outside The Box
+    - xG
+    - Shot Quality
+    json:
+    - ev:Shot
+    - tag:From outside the Penalty Area
+    - tag:On Target
+    kpi: tiros exteriores/90 · % a puerta desde fuera · xG por tiro exterior
+    fidelidad: mide
+    nota: Wyscout no separa tiros por zona.
+  SH_008:
+    criterio: Capacidad de remate (dentro de área)
+    csv:
+    - Shots from Inside the Box
+    - Shots on Target from Inside the Box
+    - Shots Goal from Inside The Box
+    - Shots from the Goal area
+    - xG
+    - no-penalty xG
+    - xGOT
+    json:
+    - ev:Shot
+    - tag:From inside the Penalty Area
+    - tag:On Target
+    - tag:Goal
+    kpi: xG dentro del área/90 · conversión · goles − xG · % a puerta
+    fidelidad: mide
+    nota: Wyscout no separa tiros por zona. SICS además distingue el área pequeña y trae npxG, que evita
+      que un penalti distorsione la finalización.
+  SH_009:
+    criterio: Calidad técnica; controles, pases, golpeos, tiros
+    csv:
+    - Accurate Passes
+    - Passes
+    - Successful Dribbling
+    - Dribbling
+    - Shot Quality
+    - Lost Possessions
+    json:
+    - ev:Pass
+    - ev:Dribbling
+    - ev:Shot
+    - tag:Accurate
+    - ev:Possession Lost
+    kpi: '% acciones exitosas · pérdidas por 100 acciones · calidad del tiro'
+    fidelidad: aproxima
+    nota: Los controles, que el criterio nombra explícitamente, no están etiquetados en ninguna fuente.
+      Wyscout tiene `Acciones totales / logradas` como agregado global, que es un resumen útil.
+  SH_010:
+    criterio: Control del ritmo de juego
+    csv:
+    - Passes
+    - Touches
+    - xT from passes
+    json:
+    - deriv:tiempo entre acciones de la misma posesión
+    - ev:Possession Phase
+    kpi: tempo medio · ratio progresión/conservación
+    fidelidad: aproxima
+    nota: Igual que DM_008.
+  SH_002:
+    criterio: Continuidad en el juego
+    csv:
+    - Passes Received
+    - Touches
+    - Accurate Passes
+    - Killer Passes Received
+    json:
+    - ev:Pass
+    - ev:Possession Phase
+    - deriv:participaciones por posesión del equipo
+    kpi: recepciones/90 · participaciones por posesión · toques/90
+    fidelidad: aproxima
+    nota: 'Estar conectado implica ofrecerse aunque no reciba, y eso no genera evento. Los toques y recepciones
+      son el proxy. SICS añade `Killer Passes Received`: cuántas veces le llega un pase de ruptura, señal
+      de que estaba en posición de recibirlo.'
+  TH_001:
+    criterio: Ubicación sin balon en MCB, saber jugar entre líneas (perfilarse para jugar hacia delante)
+    csv:
+    - Passes Received
+    - Killer Passes Received
+    - Killer Passes Received in the Box
+    - Touches in the offensive third
+    - xT from passes
+    json:
+    - ev:Pass
+    - deriv:coordenada de recepción entre líneas
+    - deriv:orientación de la acción siguiente
+    kpi: recepciones entre líneas/90 · % progresión tras recepción
+    fidelidad: aproxima
+    nota: Igual que SH_004. SICS aporta las dos columnas de killer pass recibido, que son la mejor señal
+      indirecta de haber estado entre líneas.
+  TH_002:
+    criterio: Juego al espacio (no solo al pie), verticalidad
+    csv:
+    - Passes Received in the Box
+    - Touches in the offensive third
+    - xT
+    json:
+    - ev:Pass
+    - tag:Verticalization
+    - deriv:recepción tras pase profundo
+    kpi: recepciones profundas/90 · entradas al área/90
+    fidelidad: aproxima
+  TH_003:
+    criterio: Jugar en el sitio
+    csv: null
+    json:
+    - deriv:dispersión posicional sostenida (requiere tracking)
+    kpi: 'sin métrica: la disciplina posicional no se juzga con mapas de evento'
+    fidelidad: no mide
+  TH_004:
+    criterio: Llegada a área
+    csv:
+    - Touches in opposite box
+    - Passes Received in the Box
+    - Touches in assist zone
+    - xG
+    json:
+    - ev:Shot
+    - tag:Touch in the box
+    - deriv:recepciones dentro del área
+    kpi: toques en área/90 · recepciones en área/90 · xG/90
+    fidelidad: mide
+    nota: SICS añade `Touches in assist zone`, la zona de generación previa al área.
+  TH_005:
+    criterio: Tiro exterior
+    csv:
+    - Shots from Outside the Box
+    - Shots on Target from Outside the Box
+    - xG
+    - Shot Quality
+    json:
+    - ev:Shot
+    - tag:From outside the Penalty Area
+    kpi: tiros exteriores/90 · % a puerta · xG por tiro
+    fidelidad: mide
+  TH_006:
+    criterio: Capacidad de remate (dentro de área)
+    csv:
+    - Shots from Inside the Box
+    - Shots on Target from Inside the Box
+    - Shots Goal from Inside The Box
+    - no-penalty xG
+    - xGOT
+    json:
+    - ev:Shot
+    - tag:From inside the Penalty Area
+    - tag:Goal
+    kpi: xG dentro del área/90 · conversión · goles − xG
+    fidelidad: mide
+  TH_007:
+    criterio: Desborde
+    csv:
+    - Dribbling
+    - Successful Dribbling
+    - Offensive Duels
+    - Offensive Duels Won
+    - xT from carries
+    json:
+    - ev:Dribbling
+    - ev:Duel Won
+    - tag:Offensive
+    - ev:Ball Carry
+    kpi: '% regate exitoso · regates/90 · xT en conducción'
+    fidelidad: mide
+  TH_008:
+    criterio: Ultimo pase, asistente
+    csv:
+    - Assists
+    - Goal Assists
+    - Killer Passes
+    - Killer Passes in the Box
+    - xA
+    - xAs
+    - Assists in the Box
+    - Third Passes
+    json:
+    - ev:Assist
+    - ev:Killer Pass
+    - tag:Assist
+    - deriv:pase previo al remate por idGroup
+    kpi: xA/90 · pases clave/90 · asistencias a tiro/90 · second assists/90
+    fidelidad: mide
+    nota: Los dos lo cubren bien. Wyscout tiene `Second assists`, que el mapeo del club no usaba y que
+      mide el pase previo a la asistencia — el "asistente del asistente".
+  TH_009:
+    criterio: Calidad técnica; controles, pases, golpeos, tiros
+    csv:
+    - Accurate Passes
+    - Successful Dribbling
+    - Shot Quality
+    - Lost Possessions
+    json:
+    - ev:Pass
+    - ev:Dribbling
+    - ev:Shot
+    - tag:Accurate
+    kpi: '% acciones exitosas · pérdidas por 100 acciones'
+    fidelidad: aproxima
+    nota: Los controles no están etiquetados en ninguna fuente.
+  TH_010:
+    criterio: Control del ritmo de juego, acelerar en metros finales
+    csv:
+    - xT
+    - xT from passes
+    - xT from carries
+    - Killer Passes
+    - Touches in the offensive third
+    json:
+    - deriv:tiempo entre recepción y acción en el último tercio
+    - ev:Ball Carry
+    kpi: xT/90 en último tercio · acciones que aceleran la jugada
+    fidelidad: aproxima
+    nota: SICS tiene xT desglosado en pases y conducción, que es lo más cercano a "acelerar en metros
+      finales". El cambio de ritmo como tal necesita interpretación.
+  TH_011:
+    criterio: Presión tras pérdida, evitar progresión
+    csv:
+    - Ball Recoveries in Offensive Half
+    - Aggression Index
+    - Defensive Duels
+    json:
+    - ev:Ball Recovery
+    - tag:Fast ball recovery
+    - ev:Possession Lost
+    - deriv:recuperación en los N segundos siguientes a la pérdida
+    kpi: recuperaciones altas/90 · recuperaciones en menos de 5 s tras pérdida
+    fidelidad: aproxima
+    nota: 'Igual que SH_001: no usar `Pressure`, no tiene jugador asignado.'
+  TH_012:
+    criterio: Retorno
+    csv: null
+    json:
+    - deriv:carrera de retorno (requiere tracking)
+    kpi: sin métrica
+    fidelidad: no mide
+  TH_013:
+    criterio: Continuidad en el juego
+    csv:
+    - Accurate Passes
+    - Lost Possessions
+    - Passes Received
+    json:
+    - ev:Pass
+    - ev:Possession Phase
+    kpi: '% continuidad · pérdidas por 100 acciones'
+    fidelidad: aproxima
+  WG_001:
+    criterio: Saber jugar por ambos perfiles
+    csv:
+    - Foot
+    json:
+    - deriv:pie de ejecución por evento (no está en el dato)
+    kpi: 'sin métrica: no hay pie de ejecución por acción'
+    fidelidad: no mide
+    nota: SICS trae el pie dominante del jugador en `Foot`, pero eso es un atributo fijo, no dice con
+      qué pie ejecutó cada acción. El criterio pide lo segundo. Va al ojeador.
+  WG_002:
+    criterio: Jugar en el sitio
+    csv: null
+    json:
+    - deriv:repetición posicional sostenida (requiere tracking)
+    kpi: sin métrica
+    fidelidad: no mide
+  WG_003:
+    criterio: Juego interior (capacidad de asociarse por dentro)
+    csv:
+    - Accurate Passes
+    - One-Two
+    - Killer Passes
+    - xT from passes
+    - Touches in the offensive half
+    json:
+    - ev:Pass
+    - ev:One-Two
+    - deriv:coordenada en carril interior / medio espacio
+    kpi: pases desde carril interior/90 · paredes/90 · xT por pase
+    fidelidad: aproxima
+    nota: El carril es una zona; ningún agregado la delimita. SICS tiene `One-Two`, que es la forma más
+      característica de asociarse por dentro, y el JSON permite delimitar el medio espacio.
+  WG_014:
+    criterio: Desequilibrio por velocidad
+    csv:
+    - xT from carries
+    json:
+    - ev:Ball Carry
+    - deriv:distancia y duración de la conducción
+    kpi: 'proxy: conducciones largas/90'
+    fidelidad: no mide
+    nota: La velocidad necesita tracking o GPS. Criterio del ojeador.
+  WG_013:
+    criterio: Desequilibrio en estático
+    csv:
+    - Dribbling
+    - Successful Dribbling
+    - Offensive Duels
+    - Offensive Duels Won
+    - Offensive Duels Lost
+    json:
+    - ev:Dribbling
+    - ev:Duel Won
+    - tag:Offensive
+    - tag:Dribbling
+    kpi: '% regate exitoso · regates/90 · % duelos ofensivos ganados'
+    fidelidad: mide
+    nota: Criterio recuperado del PDF; el Excel del club lo había fusionado con el de velocidad. La condición
+      "en estático" no la separa ninguna fuente.
+  WG_006:
+    criterio: Calidad técnica, centro y tiro
+    csv:
+    - Crosses
+    - Accurate Crosses
+    - Early Cross
+    - Late crosses
+    - Cut Back
+    - Shots
+    - Shots on Target
+    - Shot Quality
+    - xG
+    json:
+    - ev:Side Balls
+    - tag:Cross
+    - ev:Shot
+    - tag:On Target
+    - tag:Accurate
+    kpi: '% centros precisos · centros que acaban en remate · % tiros a puerta'
+    fidelidad: mide
+    nota: SICS distingue el tipo de centro; Wyscout da el total y los precisos.
+  WG_007:
+    criterio: Llegada a área desde lado contrario (intencion, ubicación y continuidad)
+    csv:
+    - Touches in opposite box
+    - Passes Received in the Box
+    - Shots from Inside the Box
+    json:
+    - deriv:coordenada de origen en el carril opuesto
+    - tag:Touch in the box
+    kpi: llegadas al área desde el lado débil/90 · recepciones en área/90
+    fidelidad: aproxima
+    nota: El criterio exige saber desde qué carril llegó. Los agregados dicen que estuvo en el área, no
+      de dónde vino. Solo el JSON lo resuelve.
+  WG_008:
+    criterio: Conectado en fase defensiva siendo alejado
+    csv: null
+    json:
+    - deriv:posición sin balón en el lado débil (requiere tracking)
+    kpi: sin métrica
+    fidelidad: no mide
+  WG_009:
+    criterio: Presión tras pérdida, evitar progresión
+    csv:
+    - Ball Recoveries in Offensive Half
+    - Aggression Index
+    - Defensive Duels
+    json:
+    - ev:Ball Recovery
+    - tag:Fast ball recovery
+    - ev:Possession Lost
+    kpi: recuperaciones altas/90 · recuperaciones en menos de 5 s tras pérdida
+    fidelidad: aproxima
+    nota: 'Igual que SH_001: `Pressure` no es utilizable.'
+  WG_010:
+    criterio: Retornos
+    csv: null
+    json:
+    - deriv:carrera de retorno (requiere tracking)
+    kpi: sin métrica
+    fidelidad: no mide
+  WG_011:
+    criterio: Duelo defensivo, dificil de superar
+    csv:
+    - Defensive Duels
+    - Defensive Duels Won
+    - Suffered Dribbling
+    - Tackles Won
+    json:
+    - ev:Duel Won
+    - ev:Duel Lost
+    - tag:Defensive
+    - ev:Dribbling Suffered
+    kpi: '% duelos defensivos ganados · veces superado/90'
+    fidelidad: mide
+  WG_012:
+    criterio: Continuidad en el juego
+    csv:
+    - Accurate Passes
+    - Lost Possessions
+    - Passes Received
+    json:
+    - ev:Pass
+    - ev:Possession Phase
+    kpi: '% continuidad · pérdidas por 100 acciones'
+    fidelidad: aproxima
+  ST_001:
+    criterio: Dar salida, juego de espaldas
+    csv:
+    - Offensive Duels
+    - Offensive Duels Won
+    - Passes Received
+    - Fouls Suffered
+    - Duels Won on Foul
+    - One-Two
+    json:
+    - ev:Duel Won
+    - tag:Offensive
+    - ev:Foul Suffered
+    - ev:One-Two
+    - deriv:acción siguiente a la recepción de espaldas
+    kpi: '% duelos ofensivos ganados · faltas recibidas/90 · descargas completadas'
+    fidelidad: aproxima
+    nota: Recibir de espaldas no está etiquetado. `Faltas recibidas` y duelos ofensivos son el proxy clásico.
+      SICS añade `Duels Won on Foul`, duelos ganados por falta.
+  ST_002:
+    criterio: Juego aéreo
+    csv:
+    - Aerial Duels
+    - Aerial Duels Won
+    json:
+    - ev:Duel Won
+    - ev:Duel Lost
+    - tag:Aerial
+    - tag:Offensive
+    kpi: '% duelos aéreos ganados · duelos aéreos/90'
+    fidelidad: mide
+  ST_003:
+    criterio: Juego asociativo
+    csv:
+    - Accurate Passes
+    - One-Two
+    - Killer Passes
+    - Third Passes
+    - xT from passes
+    json:
+    - ev:Pass
+    - ev:One-Two
+    - tag:Third Pass
+    - deriv:red de pases
+    kpi: '% pase · paredes/90 · pases clave/90'
+    fidelidad: mide
+    nota: SICS tiene `One-Two` y `Third Passes`, que son las dos formas concretas del juego asociativo.
+      Wyscout solo da el % de pase global.
+  ST_004:
+    criterio: Juego al espacio
+    csv:
+    - Offsides
+    - Passes Received in the Box
+    - Touches in opposite box
+    - xT
+    json:
+    - ev:Offside
+    - ev:Pass
+    - tag:Verticalization
+    - deriv:recepción tras pase profundo
+    kpi: recepciones profundas/90 · fueras de juego/90 · entradas al área/90
+    fidelidad: aproxima
+    nota: 'El fuera de juego es señal de ataque a la espalda: los dos lo tienen. Wyscout añade carreras
+      en profundidad, que es la métrica directa del criterio.'
+  ST_005:
+    criterio: Toma de decisión en área
+    csv:
+    - Shots from Inside the Box
+    - Killer Passes in the Box
+    - Assists in the Box
+    - Accurate Passes in the Box
+    - Lost Possessions
+    json:
+    - ev:Shot
+    - ev:Pass
+    - ev:Possession Lost
+    - deriv:secuencia de acciones dentro del área
+    kpi: ratio tiro / pase clave dentro del área · pérdidas en área · xG por posesión en área
+    fidelidad: aproxima
+    nota: 'El criterio compara opciones dentro del área: rematar, asistir o conservar. Wyscout no separa
+      nada por zona, así que no puede plantear la comparación. SICS tiene las tres acciones delimitadas
+      al área, que es justo lo que hace falta.'
+  ST_006:
+    criterio: Calidad en la finalización
+    csv:
+    - Shots
+    - Shots on Target
+    - Goals
+    - xG
+    - no-penalty xG
+    - open-play xG
+    - xGOT
+    - Shot Quality
+    - Goals on Penalty
+    json:
+    - ev:Shot
+    - tag:On Target
+    - tag:Goal
+    - tag:Off Target
+    - tag:Blocked
+    - tag:Post
+    kpi: goles − npxG · % a puerta · conversión · xGOT − xG (calidad del golpeo)
+    fidelidad: mide
+    nota: 'SICS trae npxG y open-play xG, que aíslan los penaltis: sin eso, un penaltista parece mejor
+      finalizador de lo que es. Y xGOT permite separar la selección del remate de la calidad del golpeo.
+      Wyscout solo tiene xG total.'
+  ST_007:
+    criterio: Remate de cabeza
+    csv:
+    - Head Shot
+    - Head Goals
+    - xG
+    json:
+    - ev:Shot
+    - tag:Headed Shot
+    - tag:Goal
+    kpi: remates de cabeza/90 · goles de cabeza/90 · conversión de cabeza
+    fidelidad: mide
+    nota: 'Wyscout no identifica el remate de cabeza en su export: `Tiros` y `Goles` son totales. SICS
+      tiene las dos columnas y el JSON el tag `Headed Shot`.'
+  ST_008:
+    criterio: Generar peligro de forma individual
+    csv:
+    - Dribbling
+    - Successful Dribbling
+    - xT from carries
+    - Shots
+    - xG
+    - Goals Provoked
+    json:
+    - ev:Dribbling
+    - ev:Shot
+    - ev:Ball Carry
+    - deriv:secuencia individual sin pase intermedio
+    kpi: regates exitosos/90 · xT en conducción/90 · xG tras acción individual
+    fidelidad: mide
+    nota: SICS tiene `xT from carries` y `Goals Provoked`, que valoran la amenaza generada por cuenta
+      propia. Wyscout cuenta regates pero no su consecuencia.
+  ST_009:
+    criterio: Presencia defensiva
+    csv:
+    - Defensive Duels
+    - Defensive Duels Won
+    - Ball Recoveries in Offensive Half
+    - Aggression Index
+    json:
+    - ev:Duel Won
+    - tag:Defensive
+    - ev:Ball Recovery
+    - ev:Foul
+    - deriv:recuperaciones con coordenada en campo rival
+    kpi: recuperaciones en campo rival/90 · duelos defensivos/90 · índice de agresividad
+    fidelidad: aproxima
+    nota: 'Criterio consolidado (absorbe el antiguo ST_010). NO usar presiones/90: `Pressure` no tiene
+      jugador asignado en el JSON. Wyscout da recuperaciones en mitad adversaria, que es el proxy correcto
+      para la presión de un delantero.'
+  ST_011:
+    criterio: Retorno
+    csv: null
+    json:
+    - deriv:carrera de retorno (requiere tracking)
+    kpi: sin métrica
+    fidelidad: no mide
+  ST_012:
+    criterio: Difícil de superar
+    csv:
+    - Duels
+    - Duels Won
+    - Suffered Dribbling
+    - Fouls Suffered
+    - Duels Won on Foul
+    json:
+    - ev:Duel Won
+    - ev:Duel Lost
+    - ev:Dribbling Suffered
+    - ev:Foul Suffered
+    kpi: '% duelos ganados · veces superado/90 · faltas recibidas/90'
+    fidelidad: mide
+    nota: El criterio mezcla proteger el balón y no ser superado; ambas fuentes cubren las dos caras.
+  ST_013:
+    criterio: Continuidad en el juego
+    csv:
+    - Accurate Passes
+    - Lost Possessions
+    - Passes Received
+    - One-Two
+    json:
+    - ev:Pass
+    - ev:Possession Phase
+    - deriv:acción siguiente
+    kpi: '% continuidad · pérdidas por 100 acciones · descargas completadas'
+    fidelidad: aproxima

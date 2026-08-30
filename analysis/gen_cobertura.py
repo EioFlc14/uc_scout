@@ -7,9 +7,10 @@ contra el menú de la plataforma.
 
 Correr desde la raíz del repo:  python3 analysis/gen_cobertura.py
 
-CATÁLOGO: manda el PDF "INDICADORES POR PUESTO ESPECÍFICO UC" (92 criterios).
-Donde el Excel del club se apartaba del PDF, manda el PDF (ver RETIRADOS y los
-criterios con origen "propuesta"). Decisión del club, 2026-08-15.
+CATÁLOGO: manda `data/criterios_finales.xlsx` (91 criterios, con pesos).
+Decisión del club, 2026-08-30. Antes mandaba el PDF "INDICADORES POR PUESTO
+ESPECÍFICO UC" (92 criterios); de esa etapa quedan los ids quemados y los
+criterios con origen "propuesta" — ver RETIRADOS.
 """
 import collections
 import json
@@ -37,6 +38,10 @@ RETIRADOS = {
     'ST_010': 'Delantero · "Presencia defensiva" duplicada. Se consolida en ST_009: mismo '
               'nombre, 2 de 3 métricas idénticas y un objetivo que solo describía la '
               'duplicación del archivo fuente.',
+    'WG_004': 'Extremo · "Juego al espacio, verticalidad": no aparece en '
+              'criterios_finales.xlsx, el catálogo definitivo del club (2026-08-30). '
+              'Era uno de los criterios del puesto que SÍ tenían dato, así que su baja '
+              'empeora la cobertura del extremo.',
 }
 CONSOLIDA_EN = {'ST_010': 'ST_009'}  # sus métricas se suman al criterio superviviente
 
@@ -476,13 +481,14 @@ intro = [
     '',
     'Pregunta que responde: si hubiera que quedarse con UNA sola fuente, ¿cuál cubre más criterios del catálogo del club?',
     '',
-    'Catálogo: manda el PDF "INDICADORES POR PUESTO ESPECÍFICO UC" — 92 criterios. Donde el Excel se apartaba del PDF, se',
+    'Catálogo: manda criterios_finales.xlsx — 91 criterios con pesos (decisión del club, 2026-08-30). Donde el Excel de mapeo se apartaba, se',
     'corrigió a favor del PDF (decisión del club, 2026-08-15): se recuperan los dos criterios de desequilibrio del Extremo',
     'y el "Desequilibrio por velocidad" del Lateral; se retiran WG_005, SH_011 y ST_010 (ver hoja Cambios de catálogo).',
     '',
     'Método: para cada criterio se tomaron las métricas que el mapeo cita para cada fuente y se verificó una por una contra',
     'las columnas reales de los exports de muestra (Wyscout: 72 columnas; SICS CSV: 142 columnas; JSON: 46 tipos de evento',
-    'y 171 tags). Completa = todas las métricas citadas existen. Parcial = algunas. Nula = ninguna.',
+    'y 85 tags distintos, en 171 combinaciones evento-tag). Completa = todas las métricas citadas existen. Parcial = algunas.',
+    'Nula = ninguna.',
     'La columna SICS-JSON separa las referencias que son un evento/tag real de las que son una derivación a programar',
     '("coordenadas", "Pass network", "secuencias"): esas últimas son trabajo nuestro, no dato que venga hecho.',
     'Los tres criterios marcados PROPUESTA no venían mapeados en el Excel: el mapeo es propio y hay que validarlo.',
@@ -588,7 +594,7 @@ sd['A1'] = 'QUÉ CRITERIOS SE RESUELVEN SOLO CON DATOS, POR PROVEEDOR'
 sd['A1'].font = Font(bold=True, size=15)
 for i, t in enumerate([
     '',
-    'Sin vídeo y sin ojeador. Los 92 criterios están todos aquí: primero los que se cubren completos con datos,',
+    'Sin vídeo y sin ojeador. Los 91 criterios están todos aquí: primero los que se cubren completos con datos,',
     'después los que necesitan vídeo o tracking. Ninguno se excluye, solo cambian de bloque.',
     '',
     'A = el mapeo lo declara medible sin reservas Y todas sus métricas existen en el export de ese proveedor.',
@@ -661,9 +667,9 @@ adv = [
     'del puesto sería una media ponderada de números que no comparten unidad, y el ranking ordenaría jugadores',
     'por el proveedor que los midió tanto como por cómo jugaron.',
     '',
-    'Además, el problema se agrava al comparar entre ligas: SICS solo está confirmada en LigaPro Serie A. Un',
-    'criterio calculado con SICS existe para la Cato y no existe para un jugador de Panamá, así que el perfil',
-    'del candidato de fuera quedaría incompleto justo en los criterios donde SICS era mejor.',
+    'Nota (2026-08-30): el club confirmó que SICS y Wyscout tienen cobertura internacional amplia, así que el',
+    'argumento de "SICS no llega fuera de Ecuador" ya no aplica. Lo que sí sigue en pie es lo de arriba: las',
+    'definiciones son incompatibles, y por eso se construye UN MODELO POR PROVEEDOR en vez de mezclarlos.',
     '',
     'Si aun así se decidiera mezclar, el mínimo exigible sería: (1) que cada criterio declare su fuente en el',
     'informe, (2) que el z-score se calcule dentro de la misma fuente y liga, y (3) que NUNCA se comparen dos',
@@ -677,7 +683,7 @@ fila = len(adv) + 2
 mx.cell(fila, 1, 'CUÁNTOS CRITERIOS SE CUBRIRÍAN, POR ESCENARIO').font = Font(bold=True, size=12)
 fila += 1
 cab = ['Escenario', 'Criterios completos con datos (A)', 'Con reservas (B)',
-       'Sin datos (C)', 'Sobre 92']
+       'Sin datos (C)', 'Sobre 91']
 for j, h in enumerate(cab, 1):
     c = mx.cell(fila, j, h)
     c.fill = HEAD

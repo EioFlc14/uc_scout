@@ -1,0 +1,33 @@
+# FILTROS A DEMANDA
+# Generado por analysis/gen_config.py el 2026-08-30. No editar a mano
+# salvo que se sepa lo que se hace: hay un generador que lo sobrescribe.
+# Fuente: CLAUDE.md §5.9
+#
+# Ningún filtro es parte del modelo: se aplican sobre el ranking ya calculado.
+
+version: '2026-08-30'
+principales:
+  edad:
+    activo: false
+    min: null
+    max: null
+  costo:
+    activo: false
+    max_eur: null
+  pie_dominante:
+    activo: false
+    valor: null
+disponibles_apagados:
+  altura:
+    activo: false
+    min_cm: null
+  cupo_extranjeros:
+    activo: false
+  altitud:
+    activo: false
+  lateralidad:
+    activo: false
+umbral_minutos:
+  activo: true
+  minimo: 600
+  nota: referencia, pendiente de fijar (§8 Convenciones)

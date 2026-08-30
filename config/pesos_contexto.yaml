@@ -1,0 +1,28 @@
+# FACTORES DE AJUSTE POR LIGA Y POR EQUIPO
+# Generado por analysis/gen_config.py el 2026-08-30. No editar a mano
+# salvo que se sepa lo que se hace: hay un generador que lo sobrescribe.
+# Fuente: pendiente: los define el club (§5.7)
+#
+# PLANTILLA VACÍA. Un 85 en Serie B ecuatoriana y un 85 en Primera de Uruguay no son el mismo jugador (§5.4). El factor se aplica DESPUÉS del score y se declara en el informe.
+
+version: '2026-08-30'
+ligas:
+  Ecuador Serie A:
+    factor: null
+    nota: pendiente de definir con el club
+  Ecuador Serie B:
+    factor: null
+    nota: pendiente de definir con el club
+  Uruguay Primera:
+    factor: null
+    nota: pendiente de definir con el club
+  Colombia Primera:
+    factor: null
+    nota: pendiente de definir con el club
+  Panama LPF:
+    factor: null
+    nota: pendiente de definir con el club
+  Venezuela Primera:
+    factor: null
+    nota: pendiente de definir con el club
+equipos: {}

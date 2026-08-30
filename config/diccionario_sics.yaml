@@ -1,0 +1,101 @@
+# DICCIONARIO DE TRADUCCIÓN · SICS
+# Generado por analysis/gen_config.py el 2026-08-30. No editar a mano
+# salvo que se sepa lo que se hace: hay un generador que lo sobrescribe.
+# Fuente: analysis/gen_cobertura.py
+#
+# Nombre tal como lo cita el club -> nombre real de la columna del export. null = la métrica citada no existe en el export (1 casos).
+
+version: '2026-08-30'
+proveedor: sics
+entradas: 88
+sin_columna_real:
+- Despejes
+traduccion:
+  Acciones decisivas negativas: Decisive Actions Negative
+  Acciones decisivas positivas/negativas: Decisive Actions Positive + Negative
+  Asistencias: Assists
+  Asistencias en área: Assists in the Box
+  Calidad del tiro: Shot Quality
+  Centros: Crosses
+  Centros precisos: Accurate Crosses
+  Despejes: null
+  Drible: Dribbling
+  Drible exitoso: Successful Dribbling
+  Drible negativo sufrido: Negative Suffered Dribbling
+  Drible sufrido: Suffered Dribbling
+  Duelos: Duels
+  Duelos Defensivos: Defensive Duels
+  Duelos Defensivos Ganados: Defensive Duels Won
+  Duelos Ofensivos: Offensive Duels
+  Duelos Ofensivos Ganados: Offensive Duels Won
+  Duelos aéreos: Aerial Duels
+  Duelos aéreos ganados: Aerial Duels Won
+  Duelos defensivos: Defensive Duels
+  Duelos defensivos como contexto: Defensive Duels
+  Duelos ganados: Duels Won
+  Enfrentar los tiros a puerta esperados: Faced Expected Goals on Target
+  Entradas: Tackles
+  Entradas ganadas: Tackles Won
+  Faltas sufridas: Fouls Suffered
+  Fueras de juego: Offsides
+  Ganados: Duels Won
+  Ganados/Perdidos: Duels Won / Duels Lost in the Offensive Half
+  Goles: Goals
+  Goles de cabeza: Head Goals
+  Goles en área: Shots Goal from Inside The Box
+  Goles evitados: GK Goals Prevented
+  Goles evitados por el portero: GK Goals Prevented
+  Goles sufridos por el portero: Goals Suffered by Goalkeeper
+  Jugadas a balón parado concedidas: 'Set Pieces Conceded: *'
+  Lanzamientos: Throws
+  Lanzamientos con la mano: Throwns by Hand
+  Lanzamientos exitosos: Successful Throws
+  Pared: One-Two
+  Pases: Passes
+  Pases claves: Killer Passes
+  Pases claves en área: Killer Passes in the Box
+  Pases del portero: Goalkeeper Passes
+  Pases en el área: Passes in the Box
+  Pases exitosos del portero: Successful Goalkeeper Passes
+  Pases precisos: Accurate Passes
+  Pases recibidos: Passes Received
+  Pases recibidos en área: Passes Received in the Box
+  Patadas con el pie: Foot Kicks
+  Pie: Foot
+  Posesiones perdidas: Lost Possessions
+  Posesiones perdidas en defensa: Lost Possessions in Defensive Half
+  Recuperaciones: Ball Recoveries
+  Recuperaciones del balón: Ball Recoveries
+  Recuperaciones en ataque: Ball Recoveries in Offensive Half
+  Salvadas: Saves
+  Salvadas con el pie: Foot Saves
+  Salvadas con la mano: Hand Saves
+  Tiro de cabeza: Head Shot
+  Tiros: Shots
+  Tiros a puerta: Shots on Target
+  Tiros a puerta dentro: Shots on Target from Inside the Box
+  Tiros a puerta desde fuera: Shots on Target from Outside the Box
+  Tiros a puerta sufridos: Shots on Target Suffered
+  Tiros dentro: Shots from Inside the Box
+  Tiros dentro del área: Shots from Inside the Box
+  Tiros desde fuera: Shots from Outside the Box
+  Tiros desde fuera del área: Shots from Outside the Box
+  Toques: Touches
+  Toques del portero fuera de propia área: Goalkeeper touches outside the penalty box
+  Toques en área adversaria: Touches in opposite box
+  Toques por zona: Touches in the defensive/offensive half, offensive third, box, assist zone
+  Toques propia mitad: Touches in the defensive half
+  Toques tercio ofensivo: Touches in the offensive third
+  Toques área: Touches in opposite box
+  Toques área adversaria: Touches in opposite box
+  centros por zona: Early Cross / Late crosses / Cut Back (por tipo, no por zona)
+  goles por origen ABP: Goals on Open Play started from Corner / FreeKick / Throw In
+  xA: xA
+  xAs: xAs
+  xG: xG
+  xGOT: xGOT
+  xT: xT
+  xT de pases: xT from passes
+  xT en conducción: xT from carries
+  Índice de agresividad: Aggression Index
+  Índice de agresividad como contexto: Aggression Index
