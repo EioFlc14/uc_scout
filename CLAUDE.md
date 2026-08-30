@@ -796,11 +796,10 @@ Dos lecturas prácticas:
 - **Comparar puestos por su score no es comparar lo mismo.** El 0-100 ya es
   relativo a puesto y liga (§5.4), y además está construido sobre fracciones muy
   distintas del perfil: 95 % del delantero, 58 % del extremo.
-- **Falta la decisión sobre el peso huérfano** (§6). El club ya ponderó, pero no
-  dijo qué hacer con el 42 % del extremo que ninguna fuente mide: renormalizar
-  sobre lo cubierto —el ranking cambia de significado— o dejarlo caer y reportar
-  cobertura baja. Hoy el informe **debe reportar la cobertura ponderada de esta
-  tabla junto a cada score**, y la decisión sigue pendiente.
+- **Falta la decisión sobre el peso huérfano**, desarrollada en **§4.13** con las
+  dos opciones, el efecto medido en cada puesto y las preguntas concretas para el
+  club. Hasta que respondan, la regla es no renormalizar y reportar la cobertura
+  ponderada de esta tabla junto a cada score (§5.18).
 
 ### 4.11 Las hojas de métricas de `criterios_finales.xlsx`
 
@@ -884,6 +883,108 @@ Qué cambia con esto:
 
 Ninguno de los dos está contratado. Lo que sí queda fijado es que **el diseño no
 puede asumir dos proveedores** (§5.1, §5.8).
+
+### 4.13 El peso huérfano: qué pasa si nadie decide
+
+Es la pregunta abierta más importante que hay hoy, y la única que **se resuelve
+sola en la peor dirección si no se plantea**. Esta sección es el material para
+llevársela al club (§7.1, punto 1).
+
+**El problema.** El club ponderó los 91 criterios sin tener delante cuáles se
+pueden medir. En consecuencia hay peso asignado a criterios que ninguna fuente de
+eventos mide. En el extremo son **42 puntos de 100**:
+
+| Criterio del extremo sin dato | Peso |
+|---|---|
+| `WG_014` Desequilibrio por velocidad | **15 %** |
+| `WG_010` Retornos | 10 % |
+| `WG_008` Conectado en fase defensiva siendo alejado | 7 % |
+| `WG_001` Saber jugar por ambos perfiles | 5 % |
+| `WG_002` Jugar en el sitio | 5 % |
+| **Total huérfano** | **42 %** |
+
+#### Opción A · renormalizar
+
+Repartir ese 42 % entre lo que sí se mide, en proporción. **Es lo que ocurre por
+defecto si nadie decide nada**: se divide cada peso por 0,58 y el resultado vuelve
+a sumar 100 %. Nadie elige el reparto, pero el reparto existe:
+
+| Criterio del extremo | Puso el club | Acaba pesando |
+|---|---|---|
+| `WG_003` Juego interior | 15 % | **26 %** |
+| `WG_013` Desequilibrio en estático | 12 % | 21 % |
+| `WG_006` Calidad técnica, centro y tiro | 10 % | 17 % |
+| `WG_009` Presión tras pérdida | 10 % | 17 % |
+| `WG_007` Llegada desde lado contrario | 5 % | 9 % |
+| `WG_011` Duelo defensivo | 4 % | 7 % |
+| `WG_012` Continuidad en el juego | 2 % | 3 % |
+
+Dos efectos, los dos indeseables:
+
+- **"Juego interior" pasa a valer más de una cuarta parte del score.** El club dijo
+  15 %.
+- **Los criterios que el club deliberadamente hundió también crecen.**
+  "Continuidad en el juego" era el menos importante del puesto con un 2 %, y sube
+  a 3 % — un 70 % más en términos relativos.
+
+En una frase: **el ranking deja de ordenar por el perfil que el club pidió y pasa
+a ordenar por el perfil que los datos permiten**, sin avisar en ninguna parte. El
+extremo rápido que describieron como prioridad —ese 15 %— no puede ni aparecer.
+
+#### Opción B · dejarlo caer
+
+El score se calcula sobre 58 puntos en vez de 100, y el informe declara
+"cobertura 58 %". Los pesos se respetan tal como los escribió el club.
+
+Es honesto y es incómodo: un extremo y un delantero (95 % de cobertura) no son
+comparables mirando el número solo, y hay que explicar cada vez qué significa un
+46 sobre 58.
+
+#### Cuánto cambia en cada puesto
+
+Fidelidad SICS. La última columna es el criterio más pesado del puesto y cuánto
+crecería al renormalizar — sirve para ver dónde la decisión es de trámite y dónde
+no.
+
+| Puesto | Cobertura | Huérfano | Criterio que más gana |
+|---|---|---|---|
+| Delantero | 95 % | 5 % | Calidad en la finalización 25 % → 26 % |
+| 2 altura | 93 % | 7 % | Ubicación sin balón entre líneas 20 % → 22 % |
+| Arquero | 91 % | 9 % | Blocaje, desvío, despeje 25 % → 27 % |
+| Mediocentro | 88 % | 12 % | Dar continuidad hacia delante 25 % → 28 % |
+| 3 altura | 85 % | 15 % | Ubicación sin balón en MCB 15 % → 18 % |
+| Central | 81 % | 19 % | Duelo fuera de la posición 27 % → **33 %** |
+| Lateral | 75 % | 25 % | Orientación como próximo 12 % → 16 % |
+| **Extremo** | **58 %** | **42 %** | Juego interior 15 % → **26 %** |
+
+**En delantero, 2 altura, arquero y mediocentro se puede renormalizar sin
+discusión**: el desplazamiento es de uno a tres puntos. **En central, lateral y
+extremo no**: ahí la renormalización reescribe el perfil.
+
+#### Dónde importa, y dónde no
+
+Para el **plantel propio** esto casi no pesa: los criterios sin dato los cubre el
+ojeador, que ve al jugador cada semana. **El problema es la búsqueda de mercado**,
+donde de un extremo en Panamá o Uruguay nadie va a resolver ese 42 % (§4.10).
+
+#### Qué se le pregunta al club
+
+No "A o B", sino tres preguntas concretas y en este orden:
+
+1. **¿Renormalizar o reportar sobre la cobertura?** Con la tabla de arriba
+   delante, para que vean adónde va su 42 %.
+2. **¿Quieren repesar el extremo, el lateral y el central sabiendo esto?** Es la
+   salida más limpia: rehacer esos pesos con el mapa de cobertura al lado. Sigue
+   siendo su criterio, pero informado.
+3. **¿Se contrata SkillCorner?** De ese 42 % del extremo, el tracking recupera
+   **37 %** — `WG_014` velocidad, `WG_010` retornos, `WG_008` conexión sin balón y
+   `WG_002` jugar en el sitio. Solo quedaría fuera `WG_001` "ambos perfiles" (5 %),
+   que no es tracking sino saber con qué pie se ejecuta cada acción. **Es la única
+   opción que vuelve innecesaria la pregunta** (§4.12).
+
+> **Mientras no haya respuesta**, la regla provisional es la opción B: no
+> renormalizar y reportar la cobertura junto a cada score (§5.6, §5.18). Es la
+> única que no toma en silencio una decisión que es del club.
 
 ---
 
@@ -1051,20 +1152,24 @@ puede asumir dos proveedores** (§5.1, §5.8).
     Con pesos ya asignados, cada score va acompañado de la fracción de peso que no
     pudo medirse (§4.10). Ni se inventa un proxy, ni se esconde: se muestra.
 
+    **Regla provisional sobre el peso huérfano, hasta que el club decida (§4.13):
+    no se renormaliza.** El score se calcula sobre la cobertura real y se reporta
+    junto a ella. Renormalizar por defecto sería tomar en silencio una decisión
+    que es del club, y en el extremo convertiría un criterio del 15 % en uno del
+    26 % sin que nadie lo haya pedido.
+
 ---
 
 ## 6. Preguntas abiertas
 
 **Las cuatro primeras son las que bloquean.**
 
-- [ ] **Qué hacer con el peso de los criterios sin dato** (§4.10). Ya no es
-      hipotética: el club puso **42 % del perfil del extremo** sobre criterios que
-      ninguna fuente de eventos mide, y **15 % en un solo criterio que necesita
-      tracking**. Dos salidas, y la elige el club: renormalizar los pesos sobre lo
-      cubierto —el ranking cambia de significado, y el extremo pasa a decidirse
-      con el 58 % del perfil pesando como si fuera el 100 %— o dejar caer ese peso
-      y reportar cobertura baja. **Hay que preguntarlo con la tabla de §4.10
-      delante**, no en abstracto.
+- [ ] **Qué hacer con el peso huérfano** — el de los criterios sin dato.
+      **Desarrollada entera en §4.13**, con las dos opciones, el efecto medido en
+      cada puesto y las tres preguntas que hay que hacerle al club. Resumen: el
+      club puso 42 % del perfil del extremo sobre criterios que ninguna fuente de
+      eventos mide, y renormalizar convierte en silencio un 15 % en un 26 %. Se
+      resuelve sola en la peor dirección si no se plantea.
 - [ ] **¿Se contrata SkillCorner?** Es la única vía para los criterios que el
       eventing no puede medir (§4.12), y el club acaba de ponerles peso alto.
       Mientras no se decida, el extremo y el lateral se evalúan cojos y hay que
@@ -1149,7 +1254,7 @@ de esa decisión.
 
 | # | Acción | Por qué |
 |---|---|---|
-| 1 | **Llevar la tabla de cobertura ponderada (§4.10) al club y hacer la pregunta del peso huérfano.** Con números: 42 % del extremo, 25 % del lateral, 19 % del central sin dato; `WG_014` solo, 15 %. Dos salidas: renormalizar o dejar caer. | El club ya ponderó, pero ponderó sin saber qué se puede medir. Es la decisión que define **qué significa** el score del extremo, y no la podemos tomar nosotros. |
+| 1 | **Llevar §4.13 al club.** Está listo para eso: las dos opciones, el efecto medido puesto por puesto y las tres preguntas concretas. No hay que preparar nada más. | El club ya ponderó, pero ponderó sin saber qué se puede medir. Es la decisión que define **qué significa** el score del extremo, y no la podemos tomar nosotros. Además se resuelve sola —y mal— si nadie la plantea. |
 | 2 | **Decisión sobre SkillCorner.** Es lo único que convierte en medible el 42 % del extremo (§4.12). | Sin ella, ese puesto se entrega con la mitad del perfil vacía, y es un puesto que el club está mirando. |
 | 3 | **Completar la columna `SUPER DESTACADAS`** de las tres hojas de métricas (§4.11), y ampliarla a los cinco puestos que no tienen hoja. | Es lo que permite podar la lista larga. Sin ella construimos el modelo con todo lo que existe, que no es lo mismo que con lo que importa. |
 | 4 | **Jugadores de referencia y anti-referencias** por puesto. Pedido el 2026-08-18, sin respuesta. | Sin ellos el ranking se valida contra el vacío. |
@@ -1283,6 +1388,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-08-30 | **Documentado el peso huérfano** → §4.13, con las dos salidas medidas puesto por puesto. Renormalizar no es neutro: en el extremo convierte `WG_003` de un criterio del 15 % en uno del **26 %**, y sube también los que el club deliberadamente hundió. En delantero, 2 altura, arquero y mediocentro el desplazamiento es de 1-3 puntos y se puede renormalizar sin discusión; en central, lateral y extremo reescribe el perfil. **Regla provisional fijada: no se renormaliza** hasta que el club decida (§5.18), porque hacerlo por defecto es tomar en silencio una decisión que no es nuestra. Anotado que SkillCorner recuperaría 37 de esos 42 puntos del extremo. |
 | 2026-08-30 | **Catálogo, mapeos y Excel migrados a 91 criterios, y `config/` creado.** `analysis/catalogo.py` se regeneró desde `criterios_finales.xlsx` y ahora lleva también **los pesos** (los 8 puestos suman 1.00, verificado) y la trazabilidad de los renombres; `WG_004` sale del mapeo y queda comentado con el motivo. Los tres Excel regenerados: **Wyscout 83 completa / 6 parcial / 2 nula, SICS 78 / 12 / 1**, ventaja WY 12 · SICS 7 · empate 71; fidelidad **WY 25/30/36, SICS 34/39/18**; bloque 4 pasa de 40 a 39 criterios; coincidencia entre mapeos 9 idénticos / 58 alta / 17 media / 16 baja. Nuevo `analysis/gen_config.py` → `config/` con **un mapeo por proveedor** (§5.1), los dos diccionarios y las plantillas de contexto y filtros. Repositorio bajo git, copia privada en `github.com/EioFlc14/uc_scout`. |
 | 2026-08-30 | **Un modelo por proveedor, no un proveedor elegido.** El club confirma que **SICS y Wyscout tienen cobertura internacional global**, no solo LigaPro (SICS suma Copa Ecuador, Wyscout suma divisiones bajas de Argentina y Panamá) → §4.12. Eso desmonta la premisa de la política de dos capas —"solo Wyscout llega fuera de Ecuador"— y se sustituye por **un sistema completo por proveedor**, mostrados en paralelo y nunca fusionados → §5.1. Entran como posibilidad **SkillCorner** (tracking: el único que puede medir los criterios que el eventing no mide) y **Opta**. La ingesta se rediseña sobre dos ejes, proveedor × medio; hoy todo por archivo, API cuando exista → §5.8. Y el mapeo criterio → métricas pasa a ser **revisable con el gerente deportivo**: una métrica puede cambiar de criterio o salir de todos, así que vive en configuración versionada, una por proveedor → §5.17. |
 | 2026-08-30 | **Catálogo definitivo y ponderado: `criterios_finales.xlsx`.** Manda sobre el PDF. Quedan **91 criterios**: baja `WG_004` (Extremo · Juego al espacio, verticalidad), id quemado, y **empeora la cobertura del extremo** porque era de los que sí tenían dato. Siete renombres, dos de fondo: "relación con la línea" pasa de `GK_007` a `GK_006`, y `SH_002` se llama ahora "Continuidad en el juego" (sin reabrir `SH_011`) → §3.2. **Los ocho puestos vienen ponderados y cada uno suma 100 %**, no solo los tres priorizados. La parte 2 del encargo —marcar métricas destacadas— quedó en blanco → §4.11. |
