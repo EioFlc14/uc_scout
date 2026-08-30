@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# LibreOffice / Excel: archivos de bloqueo y temporales
+.~lock.*#
+~$*
+*.tmp
+
+# Sistema
+.DS_Store
