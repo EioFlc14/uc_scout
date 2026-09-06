@@ -205,6 +205,7 @@ criterios:
     - Aggression Index
     - Decisive Actions Negative
     - Yellow Cards
+    - Fouls
     json:
     - ev:Duel Won
     - ev:Duel Lost
@@ -384,6 +385,7 @@ criterios:
     - Suffered Dribbling
     - Negative Suffered Dribbling
     - Tackles Won
+    - Tackles
     json:
     - ev:Duel Won
     - ev:Duel Lost
@@ -549,6 +551,7 @@ criterios:
     - Lost Possessions
     - Passes Received
     - xT from passes
+    - Passes
     json:
     - ev:Pass
     - ev:Possession Phase
@@ -588,6 +591,7 @@ criterios:
     - xT from passes
     - Passes in the Box
     - Third Passes
+    - Passes
     json:
     - ev:Pass
     - tag:Verticalization
@@ -652,6 +656,7 @@ criterios:
     - Passes Received in the Box
     - Shots from Inside the Box
     - xG
+    - Shots
     json:
     - ev:Shot
     - tag:Touch in the box
@@ -677,6 +682,7 @@ criterios:
     - Accurate Passes
     - Lost Possessions
     - Passes Received
+    - Passes
     json:
     - ev:Pass
     - ev:Possession Phase
@@ -747,6 +753,7 @@ criterios:
     - Passes Received in the Box
     - Shots from Inside the Box
     - xG
+    - Shots
     json:
     - ev:Shot
     - tag:Touch in the box
@@ -798,6 +805,7 @@ criterios:
     - Dribbling
     - Shot Quality
     - Lost Possessions
+    - Shots
     json:
     - ev:Pass
     - ev:Dribbling
@@ -827,6 +835,7 @@ criterios:
     - Touches
     - Accurate Passes
     - Killer Passes Received
+    - Passes
     json:
     - ev:Pass
     - ev:Possession Phase
@@ -878,6 +887,7 @@ criterios:
     - Passes Received in the Box
     - Touches in assist zone
     - xG
+    - Shots
     json:
     - ev:Shot
     - tag:Touch in the box
@@ -953,6 +963,8 @@ criterios:
     - Successful Dribbling
     - Shot Quality
     - Lost Possessions
+    - Passes
+    - Shots
     json:
     - ev:Pass
     - ev:Dribbling
@@ -969,6 +981,7 @@ criterios:
     - xT from carries
     - Killer Passes
     - Touches in the offensive third
+    - xA
     json:
     - deriv:tiempo entre recepción y acción en el último tercio
     - ev:Ball Carry
@@ -982,6 +995,7 @@ criterios:
     - Ball Recoveries in Offensive Half
     - Aggression Index
     - Defensive Duels
+    - Ball Recoveries
     json:
     - ev:Ball Recovery
     - tag:Fast ball recovery
@@ -1003,6 +1017,7 @@ criterios:
     - Accurate Passes
     - Lost Possessions
     - Passes Received
+    - Passes
     json:
     - ev:Pass
     - ev:Possession Phase
@@ -1115,6 +1130,7 @@ criterios:
     - Ball Recoveries in Offensive Half
     - Aggression Index
     - Defensive Duels
+    - Ball Recoveries
     json:
     - ev:Ball Recovery
     - tag:Fast ball recovery
@@ -1136,6 +1152,7 @@ criterios:
     - Defensive Duels Won
     - Suffered Dribbling
     - Tackles Won
+    - Tackles
     json:
     - ev:Duel Won
     - ev:Duel Lost
@@ -1149,6 +1166,7 @@ criterios:
     - Accurate Passes
     - Lost Possessions
     - Passes Received
+    - Passes
     json:
     - ev:Pass
     - ev:Possession Phase
@@ -1193,6 +1211,8 @@ criterios:
     - Killer Passes
     - Third Passes
     - xT from passes
+    - Passes
+    - Passes Received
     json:
     - ev:Pass
     - ev:One-Two
@@ -1299,6 +1319,8 @@ criterios:
     - Defensive Duels Won
     - Ball Recoveries in Offensive Half
     - Aggression Index
+    - Ball Recoveries
+    - Fouls
     json:
     - ev:Duel Won
     - tag:Defensive
@@ -1340,6 +1362,7 @@ criterios:
     - Lost Possessions
     - Passes Received
     - One-Two
+    - Passes
     json:
     - ev:Pass
     - ev:Possession Phase

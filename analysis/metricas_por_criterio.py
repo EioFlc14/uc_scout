@@ -867,3 +867,59 @@ d('ST_013',
   ['ev:Pass', 'ev:Possession Phase', 'deriv:acción siguiente'],
   '% continuidad · pérdidas por 100 acciones · descargas completadas',
   'aproxima', 'aproxima')
+
+
+# ============================================================================
+# CORRECCIONES DE SIMETRÍA — revisión del 2026-09-06
+# ============================================================================
+# Al construir el archivo por proveedor se cruzó, criterio a criterio, qué
+# métrica usa una fuente y si la equivalente directa de la otra estaba puesta.
+# Aparecieron 27 asimetrías. Las de abajo son OMISIONES: la columna equivalente
+# existe y debía estar. Casi todas son la mitad "total" de un par del que solo
+# se había puesto la mitad "éxito" — sin el total no se puede calcular el
+# porcentaje que el propio KPI pide. Es el mismo defecto que se le detectó al
+# mapeo del club (CLAUDE.md §4.9).
+#
+# NO se corrigen las asimetrías deliberadas, que son dos:
+#   · CB_009 — Wyscout tiene `Pases largos`, la columna exacta del criterio;
+#     SICS no separa por distancia y tiene que ir con totales. Añadir `Pases`
+#     a Wyscout empeoraría la medición, no la mejoraría.
+#   · DM_002 — Wyscout tiene `Duelos por balón perdido`, más específico que el
+#     `Duels Won` genérico que usa SICS. Misma razón.
+# Una asimetría no es un error cuando una fuente tiene mejor columna que la otra.
+
+_SIMETRIA = {
+    # criterio: (métricas a añadir en Wyscout, métricas a añadir en SICS-CSV)
+    'CB_001': (['Balones recuperados'], []),
+    'CB_004': (['Balones recuperados'], []),
+    'FB_001': (['Balones recuperados'], []),
+    'FB_004': (['Balones recuperados'], []),
+    'DM_003': ([], ['Passes']),
+    'DM_007': ([], ['Shots']),
+    'DM_009': ([], ['Passes']),
+    'FB_005': ([], ['Tackles', 'Tackles Won']),
+    'FB_015': ([], ['Passes']),
+    'SH_002': ([], ['Passes']),
+    'SH_006': ([], ['Shots']),
+    'SH_009': ([], ['Shots']),
+    'ST_003': ([], ['Passes', 'Passes Received']),
+    'ST_009': ([], ['Ball Recoveries', 'Fouls']),
+    'ST_013': ([], ['Passes']),
+    'TH_004': ([], ['Shots']),
+    'TH_009': ([], ['Passes', 'Shots']),
+    'TH_010': ([], ['xA']),
+    'TH_011': ([], ['Ball Recoveries']),
+    'TH_013': ([], ['Passes']),
+    'WG_009': ([], ['Ball Recoveries']),
+    'WG_011': ([], ['Tackles', 'Tackles Won']),
+    'WG_012': ([], ['Passes']),
+    # `Faltas` de Wyscout se usaba en CB_005 y su equivalente `Fouls` de SICS no
+    'CB_005': ([], ['Fouls']),
+}
+for _cid, (_wy, _sc) in _SIMETRIA.items():
+    for _m in _wy:
+        if _m not in M[_cid]['wy']:
+            M[_cid]['wy'].append(_m)
+    for _m in _sc:
+        if _m not in M[_cid]['csv']:
+            M[_cid]['csv'].append(_m)

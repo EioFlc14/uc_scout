@@ -109,6 +109,7 @@ criterios:
     - Entradas a ras de suelo logradas
     - Interceptaciones
     - Despejes
+    - Balones recuperados
     kpi: acciones defensivas dentro del área propia/90 · % duelos ganados en área · despejes/90
     fidelidad: aproxima
     nota: 'El criterio dice "de área" y ningún agregado separa por zona defensiva: los totales incluyen
@@ -136,6 +137,7 @@ criterios:
     - Entradas a ras de suelo
     - Entradas a ras de suelo logradas
     - Interceptaciones
+    - Balones recuperados
     kpi: '% duelos defensivos ganados · interceptaciones/90 · % entradas ganadas · veces superado/90'
     fidelidad: mide
     nota: SICS aporta `Suffered Dribbling`, que mide directamente lo contrario del criterio (cuántas veces
@@ -235,6 +237,7 @@ criterios:
     - Entradas a ras de suelo
     - Interceptaciones
     - Despejes
+    - Balones recuperados
     kpi: acciones defensivas ante centro/90 · % duelos ganados en esas acciones
     fidelidad: aproxima
     nota: El criterio es "ante balón lateral". Solo el JSON permite vincular la acción defensiva con el
@@ -257,6 +260,7 @@ criterios:
     - Entradas a ras de suelo
     - Interceptaciones
     - Despejes
+    - Balones recuperados
     kpi: acciones defensivas en área propia/90 · % duelos ganados en área
     fidelidad: aproxima
     nota: 'Igual que CB_001: la zona no está en ningún agregado.'

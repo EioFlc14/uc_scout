@@ -37,7 +37,8 @@ Venezuela 1.ª.
 
 | Archivo | Qué es |
 |---|---|
-| `criterios_finales.xlsx` | **El catálogo definitivo y sus pesos.** 5 hojas. Manda sobre el PDF y sobre el Excel de mapeo (§3.2). Entregado 2026-08-30. |
+| `260825_TFM_UC_Criterios&Metricas.xlsx` | **El catálogo definitivo y sus pesos**, con el nombre original del club. 5 hojas. Manda sobre el PDF y sobre el Excel de mapeo (§3.2). |
+| `criterios_finales.xlsx` | **Es el mismo archivo, idéntico byte a byte** (mismo MD5, verificado el 2026-09-06). Se conserva porque los generadores lo referencian; no es una versión distinta. |
 | `INDICADORES POR PUESTO ESPECÍFICO UC.pdf` | Los criterios de scouting del club, por puesto. 10 diapositivas, autor Yerai Canales Mena, 2026-08-10. **Superado por `criterios_finales.xlsx`.** |
 | `Datos_Scouting_Wyscout-SICS.xlsx` | Mapeo criterio → métricas de cada fuente + KPIs + cobertura. 9 hojas. |
 | `Player stats A. Londoño - Wyscout.xlsx` | Muestra de export Wyscout: 1 jugador, 188 partidos, 72 columnas. |
@@ -603,7 +604,7 @@ que dice si coincide o en qué se aparta.
 
 **El generador valida y falla si algo no cuadra**: cada columna de Wyscout debe
 existir en el export, cada columna de SICS en el CSV, cada `ev:` y `tag:` en el
-vocabulario real del JSON. Hoy: 300 métricas de Wyscout, 346 del CSV de SICS y
+vocabulario real del JSON. Hoy: 304 métricas de Wyscout, 369 del CSV de SICS y
 304 referencias al eventing, todas verificadas.
 
 Fidelidad por fuente, sobre los 91 criterios:
@@ -674,10 +675,10 @@ las citas del club: 64 nombres de Wyscout y 88 de SICS, ninguno sin resolver.
 
 | | Club | Propia |
 |---|---|---|
-| Wyscout · referencias | 282 | 300 |
+| Wyscout · referencias | 282 | 304 |
 | Wyscout · columnas distintas | 53 | 63 |
-| SICS · referencias | 303 | 346 |
-| SICS · columnas distintas | 89 | 106 |
+| SICS · referencias | 303 | 369 |
+| SICS · columnas distintas | 89 | 107 |
 
 **El desacuerdo no es sobre qué columnas sirven, sino sobre a qué criterio
 pertenece cada una.** De las 42 asignaciones de Wyscout que solo tiene el club,
@@ -702,8 +703,8 @@ Wyscout (`Duelos defensivos en campo propio`, `Pases en profundidad recibidos
 como contexto` y similares), que no existen porque el export no desglosa por
 zona.
 
-Grado de coincidencia sobre los 91 criterios: **9 idénticos · 58 alta (≥60 %) ·
-17 media · 16 baja (<30 %)**. Por puesto, el solapamiento medio va del 71 % en
+Grado de coincidencia sobre los 91 criterios: **9 idénticos · 56 alta (≥60 %) ·
+19 media · 16 baja (<30 %)**. Por puesto, el solapamiento medio va del 71 % en
 Mediocentro al **43 % en Extremo**, coherente con que es el puesto donde el
 catálogo cambió de forma (§3.2) y el de menor cobertura por datos.
 
@@ -985,6 +986,87 @@ No "A o B", sino tres preguntas concretas y en este orden:
 > **Mientras no haya respuesta**, la regla provisional es la opción B: no
 > renormalizar y reportar la cobertura junto a cada score (§5.6, §5.18). Es la
 > única que no toma en silencio una decisión que es del club.
+
+### 4.14 El archivo de entrega: criterios × métricas por proveedor
+
+→ **`analysis/UC_Criterios_y_Metricas_por_proveedor.xlsx`**, generado por
+`analysis/gen_criterios_metricas.py`. Es **el entregable** de la asignación
+criterio → métricas: los 91 criterios del club con las métricas reales de cada
+proveedor.
+
+#### La regla que lo distingue de `Metricas_por_criterio.xlsx`
+
+> Para cada criterio y cada proveedor **solo se listan las métricas que
+> contribuyen a medirlo**. Si el proveedor no puede medir el criterio, la celda va
+> vacía y se explica por qué. Nunca se rellena con métricas que existen pero miden
+> otra cosa.
+
+La versión anterior sí las listaba, marcándolas `no mide` en una columna aparte.
+El riesgo no es de dato sino de lectura: quien mira la fila ve una lista de
+métricas y da el criterio por cubierto. **Se vaciaron 28 celdas** por ese motivo,
+y la hoja `Celdas vaciadas` las documenta una por una para que la decisión sea
+auditable y reversible.
+
+Los casos más claros de lo que se quitó:
+
+| Criterio | Fuente | Se listaba | Por qué no medía |
+|---|---|---|---|
+| `DM_006` · `SH_007` · `TH_005` Tiro exterior | Wyscout | `Tiros`, `Tiros a puerta`, `xG` | `Tiros / logrados` es el total; el export no separa dentro y fuera del área |
+| `SH_008` · `TH_006` Remate dentro del área | Wyscout | ídem | mismo motivo, al revés |
+| `ST_007` Remate de cabeza | Wyscout | `Goles`, `Tiros`, `Duelos aéreos ganados` | Wyscout no identifica la parte del cuerpo |
+| `FB_016` · `WG_014` Desequilibrio por velocidad | ambas | `Carreras en profundidad`, `xT from carries` | miden ataque al espacio, **no velocidad**. Haría falta tracking |
+| `WG_001` Saber jugar por ambos perfiles | SICS | `Foot` | es el pie declarado del jugador, no el pie con que ejecuta cada acción |
+| `CB_010` · `CB_011` · `FB_010` ABP | Wyscout | duelos aéreos, tiros, xG | Wyscout no permite aislar el balón parado del juego abierto |
+| `DM_008` · `SH_010` Control del ritmo | Wyscout | pases adelante/atrás/recibidos | el ritmo es tiempo entre acciones, y el export no lo trae |
+
+**Los pesos no intervienen.** No se miraron para hacer la asignación y no están en
+el archivo. Que un criterio pese 25 % no lo hace más medible, y empujar métricas
+hacia los criterios pesados es la forma más rápida de que el ranking mienta.
+
+#### Corrección de simetría entre proveedores
+
+La revisión cruzó, criterio a criterio, si cuando una fuente usa una métrica la
+equivalente directa de la otra estaba puesta. Aparecieron **27 asimetrías**:
+
+- **25 eran omisiones y se corrigieron.** Casi todas la mitad "total" de un par del
+  que solo estaba la mitad "éxito" — sin `Passes` no se puede calcular el % de
+  acierto que el propio KPI pide. **Es el mismo defecto que se le detectó al mapeo
+  del club** (§4.9), y lo teníamos nosotros también en 25 sitios.
+- **2 se dejaron a propósito**: en `CB_009` Wyscout tiene `Pases largos`, que es la
+  columna exacta del criterio, y en `DM_002` tiene `Duelos por balón perdido`.
+  Cuando una fuente tiene mejor columna que la otra, igualarlas empeora la
+  medición.
+
+Efecto: Wyscout pasa de 300 a **304** referencias, SICS de 346 a **369**. Las 29
+métricas añadidas existen todas en los exports — el generador falla si no.
+
+#### Qué contiene
+
+| Hoja | Qué lleva |
+|---|---|
+| `Léeme` | la regla, las tres etiquetas, de dónde salen las métricas |
+| `Resumen` | los 91 criterios en una vista, con el veredicto por fuente |
+| 8 hojas de puesto | métricas, KPI, qué exige el criterio y por qué falla la fuente que falla |
+| `Sin dato` | los 16 que ninguna fuente mide, con la causa de fondo |
+| `Celdas vaciadas` | las 28, con el motivo |
+| `Métricas sin usar` | columnas del export que ningún criterio utiliza |
+
+#### El veredicto, sobre 91 criterios
+
+| | Criterios |
+|---|---|
+| Alguna fuente **lo mide** | **40** |
+| Solo **aproximado** por la mejor de las dos | 35 |
+| **Ninguna lo mide** — es del ojeador | 16 |
+
+Son 16 y no 18 porque `CB_006` y `FB_008` (despejes orientados) los aproxima
+Wyscout aunque SICS no los tenga: la cuenta de 18 era la de SICS sola (§4.8).
+
+**La hoja `Métricas sin usar` es la contraprueba de que no se escondió nada**: de
+las 72 columnas de Wyscout solo quedan **4** sin asignar (las tres de tarjetas
+duplicadas y `Pases hacia atrás logrados`), y de las 142 de SICS quedan 29 — casi
+todas de penaltis, tiros libres directos y goles por tipo de origen, que ningún
+criterio del club menciona.
 
 ---
 
@@ -1346,9 +1428,13 @@ uc_scout/
 │   │                                      que toda métrica exista de verdad
 │   ├── gen_comparacion.py               → Comparacion_mapeos.xlsx (§4.9)
 │   ├── gen_config.py                    → config/*.yaml; verifica lo que emite
+│   ├── gen_criterios_metricas.py        → UC_Criterios_y_Metricas_por_proveedor.xlsx
 │   ├── Cobertura_Wyscout_vs_SICS.xlsx   qué cubre cada fuente (§4.7)
 │   ├── Metricas_por_criterio.xlsx       qué métricas miden cada criterio (§4.8)
-│   └── Comparacion_mapeos.xlsx          las dos opciones de mapeo, comparadas
+│   ├── Comparacion_mapeos.xlsx          las dos opciones de mapeo, comparadas
+│   └── UC_Criterios_y_Metricas_por_proveedor.xlsx
+│                                         ENTREGABLE: criterio → métricas por
+│                                         proveedor, sin pesos y sin relleno (§4.14)
 ├── config/
 │   ├── criterios.yaml              91 criterios por puesto + pesos (§5.7)
 │   ├── mapeo_<proveedor>.yaml      criterio → métricas, UNO POR PROVEEDOR (§5.1)
@@ -1388,6 +1474,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-09-06 | **Entregable de criterios × métricas por proveedor** (`analysis/gen_criterios_metricas.py` → `UC_Criterios_y_Metricas_por_proveedor.xlsx`) → §4.14. Verificado primero que `260825_TFM_UC_Criterios&Metricas.xlsx` es **idéntico byte a byte** a `criterios_finales.xlsx`: el catálogo no cambia, sigue en 91 criterios. La revisión encontró el problema que había que arreglar: **28 celdas listaban métricas junto a criterios que esa fuente no mide** —`Tiros` total en los cinco criterios de tiro por zona, `Carreras en profundidad` en los dos de velocidad, `Foot` en "ambos perfiles"—. Se vacían y se explica el motivo; quedan documentadas en una hoja aparte. Segundo hallazgo: **27 asimetrías entre proveedores**, de las que 25 eran omisiones —la mitad "total" de un par del que solo estaba la mitad "éxito", sin la cual el KPI no es calculable, el mismo defecto que le detectamos al club en §4.9— y 2 son deliberadas. Corregidas las 25: Wyscout pasa a 304 referencias y SICS a 369, todas verificadas contra los exports. Veredicto sobre 91: **40 los mide alguna fuente, 35 solo aproximado, 16 de nadie**. Los pesos no intervinieron en la asignación ni están en el archivo. |
 | 2026-08-30 | **Documentado el peso huérfano** → §4.13, con las dos salidas medidas puesto por puesto. Renormalizar no es neutro: en el extremo convierte `WG_003` de un criterio del 15 % en uno del **26 %**, y sube también los que el club deliberadamente hundió. En delantero, 2 altura, arquero y mediocentro el desplazamiento es de 1-3 puntos y se puede renormalizar sin discusión; en central, lateral y extremo reescribe el perfil. **Regla provisional fijada: no se renormaliza** hasta que el club decida (§5.18), porque hacerlo por defecto es tomar en silencio una decisión que no es nuestra. Anotado que SkillCorner recuperaría 37 de esos 42 puntos del extremo. |
 | 2026-08-30 | **Catálogo, mapeos y Excel migrados a 91 criterios, y `config/` creado.** `analysis/catalogo.py` se regeneró desde `criterios_finales.xlsx` y ahora lleva también **los pesos** (los 8 puestos suman 1.00, verificado) y la trazabilidad de los renombres; `WG_004` sale del mapeo y queda comentado con el motivo. Los tres Excel regenerados: **Wyscout 83 completa / 6 parcial / 2 nula, SICS 78 / 12 / 1**, ventaja WY 12 · SICS 7 · empate 71; fidelidad **WY 25/30/36, SICS 34/39/18**; bloque 4 pasa de 40 a 39 criterios; coincidencia entre mapeos 9 idénticos / 58 alta / 17 media / 16 baja. Nuevo `analysis/gen_config.py` → `config/` con **un mapeo por proveedor** (§5.1), los dos diccionarios y las plantillas de contexto y filtros. Repositorio bajo git, copia privada en `github.com/EioFlc14/uc_scout`. |
 | 2026-08-30 | **Un modelo por proveedor, no un proveedor elegido.** El club confirma que **SICS y Wyscout tienen cobertura internacional global**, no solo LigaPro (SICS suma Copa Ecuador, Wyscout suma divisiones bajas de Argentina y Panamá) → §4.12. Eso desmonta la premisa de la política de dos capas —"solo Wyscout llega fuera de Ecuador"— y se sustituye por **un sistema completo por proveedor**, mostrados en paralelo y nunca fusionados → §5.1. Entran como posibilidad **SkillCorner** (tracking: el único que puede medir los criterios que el eventing no mide) y **Opta**. La ingesta se rediseña sobre dos ejes, proveedor × medio; hoy todo por archivo, API cuando exista → §5.8. Y el mapeo criterio → métricas pasa a ser **revisable con el gerente deportivo**: una métrica puede cambiar de criterio o salir de todos, así que vive en configuración versionada, una por proveedor → §5.17. |
