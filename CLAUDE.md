@@ -1572,6 +1572,41 @@ criterio del club menciona.
 
     Pendiente de comprobar antes de elegir framework: disponibilidad de PyTorch
     para Python 3.14, que es la versión instalada.
+21. **Del dato crudo al score del criterio** (2026-09-27). Orden de la cadena:
+    **temporada → shrinkage → escala común → criterio → perfil.**
+
+    **Decidido por el autor:**
+
+    - **Agregación por temporada como suma de sumas.** Un porcentaje de temporada
+      es `Σ logrados / Σ intentos` sobre todos sus partidos, no la media de los
+      porcentajes de cada partido. Los conteos se expresan por 90 con los minutos
+      totales (§8).
+    - **Dentro de un criterio, todos sus indicadores pesan igual**: con 4, un 25 %
+      cada uno. Coherente con §4.11: la única priorización del club son los pesos
+      por criterio.
+    - **Shrinkage por bayes empírico** (§5.12). Los porcentajes se encogen con un
+      **Beta-Binomial**: al registro real del jugador se le suman intentos
+      "virtuales" con la tasa media de su grupo (puesto × liga × temporada). Con
+      pocos intentos domina la media; con muchos, su dato. La fuerza del prior
+      **se estima de los datos del grupo**, no se elige a mano. Para los conteos
+      por 90 el análogo es **Gamma-Poisson**, con los minutos como exposición.
+    - **Tabla maestra de jugadores** (§4.6, §7.2 punto 13): enlace SICS ↔ Wyscout
+      por **mismo partido (fecha + rival) + mismo equipo + apellido sin tildes +
+      inicial**, con un archivo de correcciones manuales en `config/`.
+
+    **Propuesto, pendiente de confirmar:**
+
+    - **Escala común = percentil dentro del grupo de comparación** (§5.4). Hace
+      falta porque los indicadores tienen unidades distintas (%, por 90, xG) y hay
+      que sumarlos: primero dentro del criterio, después entre criterios con los
+      pesos del perfil.
+    - **Cada par total/éxito da dos indicadores: volumen por 90 y % de éxito.** Así
+      el porcentaje no esconde el volumen. Por eso el "indicador" no es la columna
+      cruda: `Pases` y `Pases logrados` juntas no son dos indicadores de volumen.
+    - **Puesto por partido desde el código de posición del proveedor, y puesto de
+      temporada = el de más minutos.** La tabla de correspondencias va en
+      `config/` y la valida el club: Mediocentro, 2 altura y 3 altura no tienen una
+      traducción obvia.
 
 
 ---
@@ -1906,6 +1941,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-09-27 | **Decidida la cadena dato → score** → §5.21: agregación de temporada como suma de sumas, indicadores equiponderados dentro de cada criterio, shrinkage por bayes empírico (Beta-Binomial para %, Gamma-Poisson para conteos por 90, prior estimado del grupo) y regla de enlace de la tabla maestra. Quedan como propuesta el percentil como escala común, el desdoble volumen/90 + % de cada par, y la asignación de puesto por código de posición con tabla validada por el club. |
 | 2026-09-27 | **Minutos jugados y parser de Wyscout** → §7.2, punto 10b. Los minutos calculados solo con el JSON **reproducen exacto el `Play Time` del CSV** en los 12 jugadores; eso **descarta que el CSV filtre por minutos** (§6): falta un titular de 75 min y está uno de 51. El parser de Wyscout pasa §4.3 y §4.4 y encuentra las métricas del mapeo en el export. `gen_config.py` emite `config/export_wyscout.yaml` con los 21 pares de encabezado y comprueba que coincidan con el export; versión de `config/` → 2026-09-27, sin cambios de contenido en los otros ocho YAML. Hallado: el marcador de Wyscout puede llevar sufijo `(P)` / `(E)`, sin significado documentado. |
 | 2026-09-27 | **Arranca la implementación: fases 0 y 1.** `pyproject.toml` + uv, paquete `src/uc_scout/`, interfaz de ingesta proveedor × medio (§5.8) y **parser del JSON de SICS → Parquet** (§7.2, punto 10). Aceptación en verde: **reproduce exactamente el CSV** en 5 métricas + recuperaciones para los 12 jugadores, y todas las cifras de §4.1 salvo una. **Corregida §4.1**: norm = raw son **1.517** y espejo **1.354**, no 1.520 / 1.351; la cifra anterior no se pudo reproducir, y la nueva cuadra exacta con `attackingDirection`. Registrado lo que la auditoría no tenía: los `… Against` van con el **equipo que defiende** (y `Shot Against` con su arquero); existen `result` e `intersectionPoint` (con altura del tiro); y `Player In`/`Out` y `Red Card` permiten calcular minutos. |
 | 2026-09-27 | **Documentadas las opciones de IA del TFM** → §5.20: A valor de la acción (red neuronal, supervisada), B embeddings + similaridad + arquetipos, C xG propio, D clasificador de puesto; y lo descartado por el diseño (nota del ojeador, traducción entre proveedores, criterios sin dato, autoría de presiones). Preferencia por B, sin decidir. |
