@@ -1502,6 +1502,46 @@ criterio del club menciona.
     dos resultados distintos, y el informe dice cuál es. Y los perfiles viven en
     `config/perfiles.yaml`: añadir uno, repesarlo o darlo de baja es editar ese
     archivo (§5.7), nunca tocar el pipeline.
+20. **Componente de IA del TFM: opciones documentadas, decisión abierta**
+    (2026-09-27). El proyecto es un TFM de IA aplicada al deporte (§1), así que
+    lleva un componente de machine learning o redes neuronales como núcleo. **Aún
+    no está decidido cuál.** Preferencia actual del autor: **la opción B**
+    (similaridad), sin cerrar.
+
+    **Restricción que ordena todo: un modelo supervisado necesita etiquetas que
+    existan de verdad en los datos.** Verificado en el JSON de muestra, las que hay:
+
+    - resultado de la acción: `Shot` → `Goal`, tag `Accurate` en pases,
+      `Possession Lost`;
+    - secuencias de juego enlazadas por `idGroup`, con coordenadas `*PointNorm` y
+      minuto (§4.1);
+    - puesto en la alineación (`position`, `module_position` en `matchData`).
+
+    **Descartado por el propio diseño**, no por gusto:
+
+    | Idea | Por qué no |
+    |---|---|
+    | Predecir la valoración 1-2-3 del ojeador | Esos datos nunca van a estar disponibles (§5.5) y el sistema no emula al ojeador (§3.2) |
+    | Traducir scores Wyscout ↔ SICS con un modelo | §5.3 prohíbe convertir un score de un proveedor al otro; §5.2, no se fusionan |
+    | Predecir los criterios sin dato (velocidad, retornos, jugar en el sitio…) | No hay etiqueta y el evento no existe: el comportamiento correcto no genera evento, hace falta tracking (§5.16) |
+    | Atribuir las presiones a un jugador | Las 31 `Pressure` de la muestra no tienen jugador en ningún caso (§4.1): no hay nada con qué aprender |
+
+    **Las cuatro opciones que sí caben:**
+
+    | | Qué es | Etiqueta / validación | Cómo entra al sistema | Pega |
+    |---|---|---|---|---|
+    | **A** | Red neuronal de **valor de la acción** (tipo VAEP) sobre el eventing SICS: probabilidad de gol a favor / en contra en las N acciones siguientes | Supervisada; la etiqueta sale del propio JSON | Nueva métrica en `mapeo_sics.yaml` (§5.17), para criterios como `ST_008`, `TH_008`, `DM_003`. Sustituye la dependencia del CSV para xG/xT (§4.2). Un solo proveedor (§5.2) | Volumen: la muestra tiene 34 tiros y 3 goles en un partido. Necesita muchos partidos y el cupo es ~45 JSON/semana (§4.2) |
+    | **B** | **Embeddings de jugador** (p. ej. autoencoder) → **arquetipos por clustering y búsqueda por similaridad** a un jugador de referencia | No supervisada. Validación prevista en §5.10: cruzar clústeres con los rankings por perfil. Y con los jugadores de referencia y anti-referencias por perfil (§6), cuando lleguen | Ya está en el diseño (§5.10): el dashboard ofrece "jugadores parecidos a X", **dentro de un mismo proveedor** (§5.2) | Validar sin etiquetas es más blando; los jugadores de referencia llevan pendientes desde el 2026-08-18 |
+    | **C** | **xG propio** desde el JSON | Supervisada (`Shot` → `Goal`) | Métrica de `ST_006` y de los criterios de remate | Es A reducido: más validable, menos ambicioso. Mismo problema de volumen |
+    | **D** | **Clasificador de puesto** a partir de las acciones del jugador | Supervisada, con el puesto de la alineación | Resuelve cómo asignar cada jugador a uno de los 8 puestos del club, que el documento no define | Poco para ser el núcleo de un TFM; sirve como pieza auxiliar |
+
+    **Lo común a las cuatro: dependen del volumen de partidos.** Con un partido no
+    se entrena ni se valida nada. Por eso descargar partidos (§7.2, punto 9) pasa
+    de urgente a imprescindible, y el parser del JSON (§7.2, punto 10) es el
+    primer paso elija la opción que se elija.
+
+    Pendiente de comprobar antes de elegir framework: disponibilidad de PyTorch
+    para Python 3.14, que es la versión instalada.
 
 
 ---
@@ -1569,9 +1609,9 @@ Del catálogo:
       cerraba Yerai Canales. No es un problema, pero la ponderación de cuatro
       puestos cambió y conviene que el club lo dé por bueno explícitamente.
 
-- [ ] **Qué componente de ML o redes neuronales lleva el TFM** (§1). Tiene que
-      respetar §5.2, §5.3, §5.5 y §5.16, y cualquier modelo supervisado necesita
-      etiquetas que existan de verdad en los datos.
+- [ ] **Qué componente de ML o redes neuronales lleva el TFM** (§1). Las cuatro
+      opciones y lo descartado están en **§5.20**. Preferencia actual: **B,
+      similaridad y arquetipos**, sin decidir.
 
 ### Resueltas (2026-09-27)
 
@@ -1797,6 +1837,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-09-27 | **Documentadas las opciones de IA del TFM** → §5.20: A valor de la acción (red neuronal, supervisada), B embeddings + similaridad + arquetipos, C xG propio, D clasificador de puesto; y lo descartado por el diseño (nota del ojeador, traducción entre proveedores, criterios sin dato, autoría de presiones). Preferencia por B, sin decidir. |
 | 2026-09-27 | **El entregable pasa a ser un dashboard en Streamlit local, no un PDF** → §5.13, §8. **El proyecto es un TFM de IA aplicada al deporte**: el componente de ML o redes neuronales es requisito y lo central del trabajo; cuál es queda abierto → §1, §6. |
 | 2026-09-20 | **Segunda descarga del Excel de perfiles: no cambia nada del contenido.** Comparadas las dos versiones celda por celda en las cinco hojas: **una sola diferencia**, y es un rótulo —`1.Criterios!E21`, la etiqueta `TOTAL` de la columna del Mediocentro, sustituida por tres espacios; la fórmula de suma de al lado sigue intacta—. Los 91 criterios, los 12 perfiles y los 12 vectores de peso son idénticos, y al regenerar sale lo mismo: los cinco Excel de `analysis/` **sin una sola celda distinta** y los ocho YAML de `config/` **byte a byte iguales** (verificado). Lo único accionable: ese rótulo borrado **rompía la verificación de `gen_config.py`**, que cerraba cada bloque de perfiles al ver `TOTAL` en su propia columna y sin él seguía leyendo hasta el bloque siguiente. Corregido — la fila de cierre se busca sobre la fila entera y una celda con solo espacios cuenta como vacía—, y comprobado que el guardia sigue fallando si `catalogo.py` se desincroniza del Excel. El archivo de `data/` se reemplaza por esta segunda descarga → §2, §3.4. |
 | 2026-09-20 | **`SUPER DESTACADAS` queda descartada** → §4.11. El club confirma que no se va a completar y que **la priorización se expresa solo en los pesos por criterio**. Sale de las preguntas abiertas (§6) y de los pasos pendientes (§7.1), donde llevaba desde el 2026-08-30. Razón de fondo: un criterio al 25 % ya dice dónde mirar, y marcar además qué métricas dentro de él importan sería priorizar dos veces sobre lo mismo en dos idiomas distintos — con perfiles todavía más, porque el mismo criterio pesa 3 % en uno y 17 % en otro y eso ya captura el matiz. Consecuencia: **el modelo de cada proveedor usa todas las métricas que el mapeo asigna a cada criterio**; podar la lista, si hace falta, sale de la revisión con el gerente deportivo (§5.17), no de una columna del Excel. |
