@@ -1,11 +1,11 @@
 # DICCIONARIO DE TRADUCCIÓN · SICS
-# Generado por analysis/gen_config.py el 2026-08-30. No editar a mano
+# Generado por analysis/gen_config.py el 2026-09-20. No editar a mano
 # salvo que se sepa lo que se hace: hay un generador que lo sobrescribe.
 # Fuente: analysis/gen_cobertura.py
 #
 # Nombre tal como lo cita el club -> nombre real de la columna del export. null = la métrica citada no existe en el export (1 casos).
 
-version: '2026-08-30'
+version: '2026-09-20'
 proveedor: sics
 entradas: 88
 sin_columna_real:

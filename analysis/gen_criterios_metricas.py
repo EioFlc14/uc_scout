@@ -4,8 +4,10 @@ Asigna las métricas reales de cada proveedor a los criterios del club.
     python3 analysis/gen_criterios_metricas.py
     → analysis/UC_Criterios_y_Metricas_por_proveedor.xlsx
 
-Catálogo: `data/260825_TFM_UC_Criterios&Metricas.xlsx` (91 criterios, 8 puestos).
-Es el mismo archivo que `criterios_finales.xlsx` — idéntico byte a byte.
+Catálogo: `data/260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx` (91 criterios,
+8 puestos, 12 perfiles). La lista de criterios es idéntica a la de
+`criterios_finales.xlsx`; lo que ese archivo añade son los perfiles y sus pesos,
+que aquí no intervienen.
 
 REGLA DE HONESTIDAD, que es lo que distingue este archivo del anterior:
 
@@ -37,7 +39,7 @@ from metricas_por_criterio import M, PARES_WY      # noqa: E402
 
 D = 'data/'
 OUT = 'analysis/UC_Criterios_y_Metricas_por_proveedor.xlsx'
-CATALOGO_SRC = '260825_TFM_UC_Criterios&Metricas.xlsx'
+CATALOGO_SRC = '260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx'
 ORDEN = ['Arquero', 'Central', 'Lateral', 'Mediocentro',
          '2 altura', '3 altura', 'Extremo', 'Delantero']
 
@@ -138,7 +140,8 @@ lee.column_dimensions['A'].width = 118
 txt = [
     ('CRITERIOS DEL CLUB × MÉTRICAS DE CADA PROVEEDOR', 'h'),
     (f'Catálogo: data/{CATALOGO_SRC} — 91 criterios, 8 puestos. '
-     'Es el mismo archivo que criterios_finales.xlsx (idéntico byte a byte).', 'i'),
+     'La lista de criterios es la misma de criterios_finales.xlsx; el archivo nuevo '
+     'añade los perfiles y sus pesos, que aquí no intervienen.', 'i'),
     ('', ''),
     ('LA REGLA', 'b'),
     ('Para cada criterio y cada proveedor solo se listan las métricas que CONTRIBUYEN A MEDIRLO.', ''),

@@ -1,0 +1,227 @@
+# PERFILES POR PUESTO · UN VECTOR DE PESOS POR PERFIL
+# Generado por analysis/gen_config.py el 2026-09-20. No editar a mano
+# salvo que se sepa lo que se hace: hay un generador que lo sobrescribe.
+# Fuente: data/260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx via analysis/catalogo.py
+#
+# Un perfil NO cambia el catálogo de criterios del puesto: usa los mismos criterio_id y solo cambia cuánto pesa cada uno (§3.4). Cada perfil suma 1.00. El ranking por defecto es la media simple de los perfiles del puesto; "Ordenar por perfil X" usa el vector de X (§5.19). Añadir o repesar un perfil es editar esto, nunca el pipeline (§5.7).
+
+version: '2026-09-20'
+fuente: data/260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx (hoja 1.Criterios)
+total: 12
+regla_ranking_defecto: media simple de los perfiles del puesto
+perfiles:
+  arquero:
+    puesto: Arquero
+    nombre: Arquero
+    rotulo_archivo: ARQUERO
+    suma_pesos: 1.0
+    pesos:
+      GK_001: 0.25
+      GK_002: 0.2
+      GK_003: 0.12
+      GK_004: 0.07
+      GK_005: 0.12
+      GK_006: 0.15
+      GK_007: 0.09
+  central_area:
+    puesto: Central
+    nombre: Central de área
+    rotulo_archivo: DEFENSOR CENTRAL DE ÁREA
+    suma_pesos: 1.0
+    pesos:
+      CB_001: 0.15
+      CB_002: 0.16
+      CB_003: 0.1
+      CB_004: 0.23
+      CB_005: 0.07
+      CB_006: 0.02
+      CB_007: 0.05
+      CB_008: 0.05
+      CB_009: 0.02
+      CB_010: 0.06
+      CB_011: 0.07
+      CB_012: 0.02
+  central_espacios:
+    puesto: Central
+    nombre: Central de espacios
+    rotulo_archivo: DEFENSOR CENTRAL DE ESPACIOS
+    suma_pesos: 1.0
+    pesos:
+      CB_001: 0.05
+      CB_002: 0.1
+      CB_003: 0.1
+      CB_004: 0.1
+      CB_005: 0.27
+      CB_006: 0.02
+      CB_007: 0.15
+      CB_008: 0.1
+      CB_009: 0.02
+      CB_010: 0.02
+      CB_011: 0.05
+      CB_012: 0.02
+  lateral_defensivo:
+    puesto: Lateral
+    nombre: Lateral defensivo
+    rotulo_archivo: LATERAL DEFENSIVO
+    suma_pesos: 1.0
+    pesos:
+      FB_001: 0.12
+      FB_002: 0.1
+      FB_003: 0.1
+      FB_004: 0.1
+      FB_005: 0.12
+      FB_006: 0.1
+      FB_007: 0.03
+      FB_008: 0.02
+      FB_009: 0.05
+      FB_010: 0.08
+      FB_011: 0.04
+      FB_012: 0.03
+      FB_013: 0.02
+      FB_016: 0.02
+      FB_014: 0.05
+      FB_015: 0.02
+  lateral_ofensivo:
+    puesto: Lateral
+    nombre: Lateral ofensivo
+    rotulo_archivo: LATERAL OFENSIVO
+    suma_pesos: 1.0
+    pesos:
+      FB_001: 0.12
+      FB_002: 0.1
+      FB_003: 0.1
+      FB_004: 0.04
+      FB_005: 0.12
+      FB_006: 0.04
+      FB_007: 0.06
+      FB_008: 0.02
+      FB_009: 0.05
+      FB_010: 0.03
+      FB_011: 0.09
+      FB_012: 0.06
+      FB_013: 0.05
+      FB_016: 0.05
+      FB_014: 0.05
+      FB_015: 0.02
+  mediocentro:
+    puesto: Mediocentro
+    nombre: Mediocentro
+    rotulo_archivo: MEDIOCENTRO
+    suma_pesos: 1.0
+    pesos:
+      DM_001: 0.12
+      DM_002: 0.15
+      DM_003: 0.25
+      DM_004: 0.15
+      DM_005: 0.12
+      DM_006: 0.1
+      DM_007: 0.02
+      DM_008: 0.07
+      DM_009: 0.02
+  dos_altura:
+    puesto: 2 altura
+    nombre: 2 altura
+    rotulo_archivo: 2 ALTURA
+    suma_pesos: 1.0
+    pesos:
+      SH_001: 0.07
+      SH_003: 0.07
+      SH_004: 0.2
+      SH_005: 0.15
+      SH_006: 0.1
+      SH_007: 0.1
+      SH_008: 0.1
+      SH_009: 0.12
+      SH_010: 0.07
+      SH_002: 0.02
+  tres_altura:
+    puesto: 3 altura
+    nombre: 3 altura
+    rotulo_archivo: 3 ALTURA
+    suma_pesos: 1.0
+    pesos:
+      TH_001: 0.15
+      TH_002: 0.07
+      TH_003: 0.1
+      TH_004: 0.08
+      TH_005: 0.12
+      TH_006: 0.07
+      TH_007: 0.1
+      TH_008: 0.07
+      TH_009: 0.07
+      TH_010: 0.05
+      TH_011: 0.05
+      TH_012: 0.05
+      TH_013: 0.02
+  extremo_de_juego:
+    puesto: Extremo
+    nombre: Extremo de juego
+    rotulo_archivo: EXTREMO DE JUEGO
+    suma_pesos: 1.0
+    pesos:
+      WG_001: 0.05
+      WG_002: 0.03
+      WG_003: 0.19
+      WG_014: 0.07
+      WG_013: 0.16
+      WG_006: 0.1
+      WG_007: 0.05
+      WG_008: 0.07
+      WG_009: 0.12
+      WG_010: 0.1
+      WG_011: 0.04
+      WG_012: 0.02
+  extremo_profundo:
+    puesto: Extremo
+    nombre: Extremo profundo
+    rotulo_archivo: EXTREMO PROFUNDO
+    suma_pesos: 1.0
+    pesos:
+      WG_001: 0.05
+      WG_002: 0.1
+      WG_003: 0.07
+      WG_014: 0.23
+      WG_013: 0.1
+      WG_006: 0.1
+      WG_007: 0.05
+      WG_008: 0.07
+      WG_009: 0.07
+      WG_010: 0.1
+      WG_011: 0.04
+      WG_012: 0.02
+  delantero_posicion:
+    puesto: Delantero
+    nombre: Delantero de posición
+    rotulo_archivo: DELANTERO DE POISICIÓN
+    suma_pesos: 1.0
+    pesos:
+      ST_001: 0.15
+      ST_002: 0.12
+      ST_003: 0.03
+      ST_004: 0.02
+      ST_005: 0.07
+      ST_006: 0.25
+      ST_007: 0.12
+      ST_008: 0.1
+      ST_009: 0.05
+      ST_011: 0.05
+      ST_012: 0.02
+      ST_013: 0.02
+  delantero_movilidad:
+    puesto: Delantero
+    nombre: Delantero de movilidad
+    rotulo_archivo: DELANTERO DE MOVILIDAD
+    suma_pesos: 1.0
+    pesos:
+      ST_001: 0.05
+      ST_002: 0.05
+      ST_003: 0.17
+      ST_004: 0.12
+      ST_005: 0.07
+      ST_006: 0.25
+      ST_007: 0.05
+      ST_008: 0.1
+      ST_009: 0.05
+      ST_011: 0.05
+      ST_012: 0.02
+      ST_013: 0.02

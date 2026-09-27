@@ -7,7 +7,8 @@ contra el menú de la plataforma.
 
 Correr desde la raíz del repo:  python3 analysis/gen_cobertura.py
 
-CATÁLOGO: manda `data/criterios_finales.xlsx` (91 criterios, con pesos).
+CATÁLOGO: manda `data/260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx` (91 criterios,
+8 puestos, 12 perfiles). Los pesos y perfiles no intervienen en la cobertura.
 Decisión del club, 2026-08-30. Antes mandaba el PDF "INDICADORES POR PUESTO
 ESPECÍFICO UC" (92 criterios); de esa etapa quedan los ids quemados y los
 criterios con origen "propuesta" — ver RETIRADOS.
@@ -39,7 +40,7 @@ RETIRADOS = {
               'nombre, 2 de 3 métricas idénticas y un objetivo que solo describía la '
               'duplicación del archivo fuente.',
     'WG_004': 'Extremo · "Juego al espacio, verticalidad": no aparece en '
-              'criterios_finales.xlsx, el catálogo definitivo del club (2026-08-30). '
+              '260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx, el catálogo definitivo del club. '
               'Era uno de los criterios del puesto que SÍ tenían dato, así que su baja '
               'empeora la cobertura del extremo.',
 }
@@ -481,7 +482,7 @@ intro = [
     '',
     'Pregunta que responde: si hubiera que quedarse con UNA sola fuente, ¿cuál cubre más criterios del catálogo del club?',
     '',
-    'Catálogo: manda criterios_finales.xlsx — 91 criterios con pesos (decisión del club, 2026-08-30). Donde el Excel de mapeo se apartaba, se',
+    'Catálogo: manda 260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx — 91 criterios, 12 perfiles (decisión del club). Donde el Excel de mapeo se apartaba, se',
     'corrigió a favor del PDF (decisión del club, 2026-08-15): se recuperan los dos criterios de desequilibrio del Extremo',
     'y el "Desequilibrio por velocidad" del Lateral; se retiran WG_005, SH_011 y ST_010 (ver hoja Cambios de catálogo).',
     '',

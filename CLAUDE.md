@@ -7,11 +7,13 @@ al final.
 **Cliente:** CD Universidad Católica (Quito, Ecuador). Club profesional de Serie A
 ecuatoriana, 3.º–4.º presupuesto del país.
 **Estado:** auditoría de datos hecha sobre las muestras de `data/` · catálogo de
-criterios **cerrado y ponderado** (`criterios_finales.xlsx`, 91 criterios) ·
-definición propia criterio → métricas adoptada, ahora **por proveedor** y
+criterios **cerrado** (91 criterios) y **ponderado por perfil**
+(`260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx`, **12 perfiles sobre 8
+puestos**) · definición propia criterio → métricas adoptada, **por proveedor** y
 revisable · cobertura de proveedores confirmada por el club · **`config/` en YAML
-generado y verificado** · repositorio bajo git · sin código de pipeline todavía
-**Última actualización:** 2026-08-30
+generado y verificado, ahora con `perfiles.yaml`** · repositorio bajo git · sin
+código de pipeline todavía
+**Última actualización:** 2026-09-27
 
 ---
 
@@ -31,15 +33,23 @@ El sistema ordena y prioriza; la decisión final es del cuerpo técnico.
 **Ligas en alcance:** Ecuador Serie A y B, Uruguay 1.ª, Colombia 1.ª, Panamá LPF,
 Venezuela 1.ª.
 
+**Contexto académico (2026-09-27):** el proyecto es el **Trabajo de Fin de Máster
+de una maestría en inteligencia artificial aplicada al deporte**. Por eso el
+sistema **debe incluir un componente de machine learning o redes neuronales**, y
+ese componente es lo central del trabajo, no un añadido. Qué componente es
+sigue abierto (§6). Tiene que respetar las reglas de §5: no fusionar
+proveedores, no convertir scores entre ellos, no inventar dato donde no lo hay.
+
 ---
 
 ## 2. Insumos actuales (`data/`)
 
 | Archivo | Qué es |
 |---|---|
-| `260825_TFM_UC_Criterios&Metricas.xlsx` | **El catálogo definitivo y sus pesos**, con el nombre original del club. 5 hojas. Manda sobre el PDF y sobre el Excel de mapeo (§3.2). |
-| `criterios_finales.xlsx` | **Es el mismo archivo, idéntico byte a byte** (mismo MD5, verificado el 2026-09-06). Se conserva porque los generadores lo referencian; no es una versión distinta. |
-| `INDICADORES POR PUESTO ESPECÍFICO UC.pdf` | Los criterios de scouting del club, por puesto. 10 diapositivas, autor Yerai Canales Mena, 2026-08-10. **Superado por `criterios_finales.xlsx`.** |
+| `260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx` | **La fuente de verdad: el catálogo definitivo, sus pesos y sus perfiles.** 5 hojas. Manda sobre todos los anteriores (§3.2, §3.4). Recibido el 2026-09-20 en **dos descargas**; en `data/` está la segunda, modificada el 2026-09-20 16:58. **Las dos traen exactamente los mismos criterios, perfiles y pesos**: la única celda distinta es el rótulo `TOTAL` del Mediocentro, que la segunda dejó en blanco (§3.4). |
+| `260825_TFM_UC_Criterios&Metricas.xlsx` | La entrega anterior del mismo archivo, sin perfiles. **Superada.** Sus pesos ya no describen a ningún perfil en Central, Lateral, Extremo y Delantero (§3.4). |
+| `criterios_finales.xlsx` | **Idéntico byte a byte al anterior** (mismo MD5, verificado el 2026-09-06). No es una versión distinta. **Superado** también. |
+| `INDICADORES POR PUESTO ESPECÍFICO UC.pdf` | Los criterios de scouting del club, por puesto. 10 diapositivas, autor Yerai Canales Mena, 2026-08-10. **Superado.** |
 | `Datos_Scouting_Wyscout-SICS.xlsx` | Mapeo criterio → métricas de cada fuente + KPIs + cobertura. 9 hojas. |
 | `Player stats A. Londoño - Wyscout.xlsx` | Muestra de export Wyscout: 1 jugador, 188 partidos, 72 columnas. |
 | `SICS.tv-players J24.csv` | Muestra de export SICS por partido: 12 jugadores, 142 columnas. |
@@ -80,13 +90,19 @@ Cada puesto tiene entre 7 y 16 criterios. En total, **91 criterios**.
 > al parsear. Lo que sí importa es que **el `criterio_id` sea la llave común**
 > entre ambas lecturas, para poder ponerlas lado a lado en el informe.
 
-### Catálogo y pesos: manda `criterios_finales.xlsx`
+### Catálogo: manda `260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx`
 
-> **Decisión del club (2026-08-30): el catálogo definitivo, con sus nombres y sus
-> pesos, es el de `criterios_finales.xlsx`.** Donde ese archivo se aparta del PDF
-> —en el nombre de un criterio o en su existencia— manda el archivo. Esto sustituye
-> a la decisión del 2026-08-15 ("manda el PDF"), que sigue siendo la que fijó los
-> ids y las correcciones sobre el Excel de mapeo.
+> **Decisión del club: el catálogo definitivo, con sus nombres, es el de
+> `260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx`** (2026-09-20). Donde se aparta
+> del PDF —en el nombre de un criterio o en su existencia— manda el archivo.
+> Sustituye a la decisión del 2026-08-30 ("manda `criterios_finales.xlsx`"), que a
+> su vez sustituyó a la del 2026-08-15 ("manda el PDF"), la que fijó los ids y las
+> correcciones sobre el Excel de mapeo.
+>
+> **La lista de criterios no cambió:** los 91 criterios, sus nombres y su orden son
+> idénticos a los de `criterios_finales.xlsx` — verificado criterio por criterio, y
+> el generador de `config/` lo comprueba en cada corrida. Lo que el archivo nuevo
+> trae son **los perfiles y sus pesos** (§3.4).
 
 El archivo tiene 5 hojas: `Instrucciones`, `1.Criterios` (los ocho puestos con su
 peso) y tres hojas `2.Metricas_*` (Central, Mediocentro, Delantero) con la lista
@@ -94,8 +110,9 @@ de métricas propuesta por criterio.
 
 **El club respondió la parte 1 —los pesos— para los ocho puestos**, no solo para
 los tres priorizados que pedía la instrucción. La parte 2 (marcar en la columna
-`SUPER DESTACADAS` las métricas que de verdad les importan) **quedó en blanco en
-las tres hojas**: sigue pendiente.
+`SUPER DESTACADAS` las métricas que de verdad les importan) quedó en blanco en las
+tres hojas, y **ya no se va a rellenar: queda descartada** (§4.11). La priorización
+del club se expresa en los pesos por criterio, no en una lista de métricas.
 
 | Puesto | Criterios | Cambio |
 |---|---|---|
@@ -151,30 +168,10 @@ sus ids quemados: añadidos `FB_016`, `WG_013`, `WG_014`; retirados `WG_005`,
 mapeo del club: su traducción a métricas es propuesta nuestra y sigue pendiente de
 validación.
 
-### Pesos por criterio (`1.Criterios`)
-
-**Los ocho puestos están ponderados y cada uno suma exactamente 100 %** —
-verificado. Sustituyen a la nota anterior de que no había pesos en el material
-entregado. Siguen siendo configuración editable (§5.7): el club puede cambiarlos
-sin tocar el pipeline.
-
-Lo que el club priorizó, en una lectura rápida:
-
-| Puesto | Los tres criterios de mayor peso |
-|---|---|
-| Arquero | Blocaje/desvío/despeje 25 % · Juego aéreo 20 % · Dominio del espacio 15 % |
-| Central | Duelo fuera de la posición **27 %** · Duelo en la posición 17 % · Juego aéreo 12 % |
-| Lateral | Orientación como próximo 12 % · 1x1 defensivo 12 % · (empate a 10 %) |
-| Mediocentro | Dar continuidad jugando hacia delante **25 %** · Equilibrio defensa-ataque 15 % · Salida en corto 15 % |
-| 2 altura | Ubicación sin balón entre líneas **20 %** · Juego al espacio 15 % · Calidad técnica 12 % |
-| 3 altura | Ubicación sin balón en MCB 15 % · Tiro exterior 12 % · Jugar en el sitio 10 % |
-| Extremo | Juego interior 15 % · **Desequilibrio por velocidad 15 %** · Desequilibrio en estático 12 % |
-| Delantero | Calidad en la finalización **25 %** · (cuatro empatados a 10 %) |
-
-El perfil de central que describen es marcadamente defensivo: **44 % del peso en
-los dos criterios de duelo**, y solo 4 % entre salida larga y ABP ofensivo. El
-mediocentro es de circulación hacia delante (25 %) y el delantero, de definición
-(25 %).
+> **Los pesos ya no viven aquí.** La ponderación única por puesto del 2026-08-30
+> quedó **sustituida** por los 12 perfiles: cada uno es su propio vector de pesos, y
+> en Central, Lateral, Extremo y Delantero el club reescribió también el primero.
+> Todo lo relativo a pesos está en **§3.4**.
 
 ### 3.3 El mapeo ya existente (`Datos_Scouting_Wyscout-SICS.xlsx`)
 
@@ -214,6 +211,127 @@ de desequilibrio por velocidad, que necesitan tracking o GPS.
 > exactamente el territorio del ojeador. El informe los muestra como criterios
 > sin dato —no como huecos— y el % de cobertura por puesto es un dato de salida
 > más. El Extremo será el puesto con menor cobertura por datos.
+
+### 3.4 Perfiles por puesto
+
+> **Decisión del club (2026-09-20): cada puesto tiene uno o más perfiles, y un
+> perfil es un vector de pesos.** Mismos criterios, mismo orden, distinto reparto
+> del 100 %. Lo que antes era "la ponderación del puesto" pasa a ser "la
+> ponderación de un perfil del puesto".
+
+**Hay 12 perfiles sobre los 8 puestos.** Cuatro puestos tienen dos perfiles y
+cuatro tienen uno solo — y eso **es definitivo, no un pendiente**: el club decidió
+que esos cuatro no se subdividen.
+
+| Puesto | Perfiles | `perfil_id` |
+|---|---|---|
+| Central | Central de área · Central de espacios | `central_area` · `central_espacios` |
+| Lateral | Lateral defensivo · Lateral ofensivo | `lateral_defensivo` · `lateral_ofensivo` |
+| Extremo | Extremo de juego · Extremo profundo | `extremo_de_juego` · `extremo_profundo` |
+| Delantero | Delantero de posición · Delantero de movilidad | `delantero_posicion` · `delantero_movilidad` |
+| Arquero | — | `arquero` |
+| Mediocentro | — | `mediocentro` |
+| 2 altura | — | `dos_altura` |
+| 3 altura | — | `tres_altura` |
+
+Los `perfil_id` van en **minúscula**, deliberadamente: un `criterio_id` es siempre
+mayúscula (`WG_014`), así que nunca se pueden confundir ni colisionar.
+
+#### Qué se verificó, celda por celda
+
+- Los 12 perfiles usan **exactamente los criterios de su puesto**, con el mismo
+  texto y el mismo orden. Los 12 vectores mapean 1:1 a los `criterio_id`
+  existentes: sin duplicados, sin faltantes, sin criterios nuevos.
+- **Los 12 suman exactamente 1.00.**
+- El catálogo sigue en **91 criterios**. Un perfil no añade, quita ni renombra
+  ningún criterio.
+- `Instrucciones` y las tres hojas `2.Metricas_*` son **idénticas byte a byte** a
+  las de `criterios_finales.xlsx`. Todo el cambio está en la hoja `1.Criterios`,
+  que pasa de 21 a 43 filas: el segundo bloque de perfiles arranca en la fila 24.
+- **La segunda descarga del 2026-09-20 no cambia nada del contenido.** Comparadas
+  las dos celda por celda, las cinco hojas: **una sola diferencia**, y es de
+  rótulo —`E21`, la etiqueta `TOTAL` de la columna del Mediocentro, sustituida por
+  tres espacios; la fórmula de suma de al lado (`F21`) sigue intacta—. Ni un peso,
+  ni un criterio, ni un perfil distinto. Lo demás que cambia en el archivo es
+  metadato: fecha de modificación, posición de la ventana y renumeración de
+  estilos.
+
+> Ese rótulo borrado sí **rompía la verificación de `gen_config.py`**, que cerraba
+> cada bloque de perfiles al encontrar la palabra `TOTAL` en su propia columna.
+> Corregido: la fila de cierre se localiza ahora mirando la fila entera, y una
+> celda con solo espacios se trata como vacía. Borrar un rótulo suelto ya no puede
+> tumbar la lectura del catálogo.
+
+#### El primer perfil NO es la ponderación anterior
+
+Es lo que más importa de esta entrega, y es fácil pasarlo por alto: en los cuatro
+puestos que ganaron perfil, **el club reescribió también los pesos del primero**.
+
+| Puesto | Criterio | Antes | Perfil 1 | Perfil 2 |
+|---|---|---|---|---|
+| Central | `CB_005` Duelo fuera de la posición | 27 % | **7 %** | 27 % |
+| Central | `CB_004` Duelo en la posición | 17 % | **23 %** | 10 % |
+| Central | `CB_001` Defensa de área | 7 % | **15 %** | 5 % |
+| Central | `CB_007` Vigilancias ofensivas | 7 % | 5 % | **15 %** |
+| Extremo | `WG_014` Desequilibrio por velocidad | 15 % | **7 %** | **23 %** |
+| Extremo | `WG_003` Juego interior | 15 % | **19 %** | 7 % |
+| Extremo | `WG_013` Desequilibrio en estático | 12 % | **16 %** | 10 % |
+| Delantero | `ST_001` Dar salida, juego de espaldas | 10 % | **15 %** | 5 % |
+| Delantero | `ST_003` Juego asociativo | 10 % | **3 %** | **17 %** |
+| Delantero | `ST_007` Remate de cabeza | 7 % | **12 %** | 5 % |
+| Lateral | 8 criterios movidos | — | — | — |
+
+**Arquero, Mediocentro, 2 altura y 3 altura conservan pesos idénticos** a los del
+2026-08-30 — verificado criterio por criterio.
+
+Consecuencia: **la ponderación anterior queda sustituida entera**, no reinterpretada
+como "el perfil genérico". En esos cuatro puestos ya no describe a nada. Las
+lecturas que colgaban de ella —"el central del club es 44 % duelo"— se rehacen aquí.
+
+#### Lo que cada perfil prioriza
+
+| Perfil | Sus tres criterios de mayor peso |
+|---|---|
+| Arquero | Blocaje/desvío/despeje 25 % · Juego aéreo 20 % · Dominio del espacio 15 % |
+| Central de área | **Duelo en la posición 23 %** · Juego aéreo 16 % · Defensa de área 15 % |
+| Central de espacios | **Duelo fuera de la posición 27 %** · Vigilancias ofensivas 15 % · Juego aéreo 10 % |
+| Lateral defensivo | Orientación como próximo 12 % · 1x1 defensivo 12 % · Orientación como alejado 10 % |
+| Lateral ofensivo | Orientación como próximo 12 % · 1x1 defensivo 12 % · Orientación como alejado 10 % |
+| Mediocentro | Dar continuidad hacia delante **25 %** · Equilibrio defensa-ataque 15 % · Salida en corto 15 % |
+| 2 altura | Ubicación sin balón entre líneas **20 %** · Juego al espacio 15 % · Calidad técnica 12 % |
+| 3 altura | Ubicación sin balón en MCB 15 % · Tiro exterior 12 % · Jugar en el sitio 10 % |
+| Extremo de juego | **Juego interior 19 %** · Desequilibrio en estático 16 % · Presión tras pérdida 12 % |
+| Extremo profundo | **Desequilibrio por velocidad 23 %** · Jugar en el sitio 10 % · Desequilibrio en estático 10 % |
+| Delantero de posición | Calidad en la finalización **25 %** · Dar salida, juego de espaldas 15 % · Juego aéreo 12 % |
+| Delantero de movilidad | Calidad en la finalización **25 %** · Juego asociativo 17 % · Juego al espacio 12 % |
+
+Los pares se leen solos: el central **de área** defiende su zona y gana el duelo
+en ella; el **de espacios** sale a cortar fuera de posición y vigila a los
+alejados. El delantero **de posición** es referencia aérea y de espaldas; el **de
+movilidad** asocia y ataca el espacio. El extremo **de juego** viene por dentro;
+el **profundo** va por velocidad.
+
+**Los dos laterales comparten sus tres criterios más pesados.** La diferencia
+está más abajo: `FB_006` juego aéreo 10 → 4 %, `FB_004` defensa de área 10 → 4 %,
+`FB_010` ABP defensivo 8 → 3 %, y al revés `FB_011` con recorrido 4 → 9 % y
+`FB_012` calidad en los golpeos 3 → 6 %.
+
+#### Un perfil no cambia el mapeo ni el grupo de comparación
+
+Solo cambia cuánto pesa cada criterio. De ahí tres cosas, que no son opinión:
+
+1. **El score 0-100 de cada criterio no depende del perfil.** Se calcula una vez
+   por jugador, contra su grupo de comparación (puesto, liga, temporada,
+   minutos). Los N perfiles son N medias ponderadas sobre ese mismo vector.
+   **"Ordenar por perfil X" es gratis:** no reprocesa nada.
+2. **El grupo de comparación sigue siendo el puesto, no el perfil.** Un central se
+   compara con todos los centrales, no con "los centrales de área" — entre otras
+   cosas porque nadie ha etiquetado a los jugadores por perfil, y etiquetarlos
+   sería precisamente lo que el sistema tiene que evitar (§5.11).
+3. **La fidelidad de cada criterio es la misma para todos los perfiles.** Lo que
+   cambia entre perfiles es la **cobertura ponderada**, porque el mismo criterio
+   sin dato pesa distinto en cada uno (§4.10).
+
 
 ---
 
@@ -375,7 +493,7 @@ aparecen en 171 combinaciones evento-tag distintas.
 Método: cada métrica que el mapeo cita se verificó **contra las columnas reales
 de los exports**, no contra el menú de la plataforma. `Completa` = todas las
 métricas citadas existen; `Parcial` = algunas; `Nula` = ninguna. Los 91
-criterios son los de `criterios_finales.xlsx`.
+criterios son los del catálogo vigente (§3.2), que no cambió con los perfiles.
 
 | Fuente | Completa | Parcial | Nula |
 |---|---|---|---|
@@ -723,13 +841,15 @@ Los 16 criterios de coincidencia baja no son un desacuerdo técnico sino una
 Los otros 4 son `GK_007` y los tres criterios añadidos desde el PDF (`FB_016`,
 `WG_013`, `WG_014`), que el Excel del club no tenía.
 
-### 4.10 Cobertura por puesto — ahora ponderada
+### 4.10 Cobertura ponderada — por perfil
 
-La cobertura por datos **no se reparte pareja entre puestos**. Con los pesos del
-club ya sobre la mesa (§3.2) esto deja de ser una advertencia y pasa a ser un
-número: **cuánto del perfil que el club dice querer se queda sin medir**.
+La cobertura por datos **no se reparte pareja**, ni entre puestos ni entre los
+perfiles de un mismo puesto. Con los pesos del club sobre la mesa (§3.4) esto deja
+de ser una advertencia y pasa a ser un número: **cuánto del perfil que el club
+dice querer se queda sin medir**.
 
-**Por número de criterios** (fidelidad SICS, catálogo de 91):
+**Por número de criterios** esto no se ve, porque el conteo es del puesto y no
+distingue perfiles (fidelidad SICS, catálogo de 91):
 
 | Puesto | Criterios | Mide | Aproxima | No mide |
 |---|---|---|---|---|
@@ -743,50 +863,96 @@ número: **cuánto del perfil que el club dice querer se queda sin medir**.
 | **Extremo** | **12** | 3 | 4 | **5 (42 %)** |
 
 El Extremo **empeora** respecto de la versión de 92 (era 5 de 13, 38 %) porque el
-criterio dado de baja, `WG_004`, era uno de los que sí tenían dato.
+criterio dado de baja, `WG_004`, era uno de los que sí tenían dato. Pero esta
+tabla es la misma para los dos perfiles de extremo, y eso es justamente lo que
+esconde el problema: contar criterios no ve que uno de los dos pone el 23 % de su
+peso en el criterio de velocidad y el otro el 7 %.
 
-**Por peso**, que es la lectura que importa. Reparto del 100 % del perfil de cada
-puesto entre criterios que la fuente mide, aproxima o no mide:
+**Por peso**, que es la lectura que importa, y **por perfil**, que es la unidad
+correcta desde el 2026-09-20: dos perfiles del mismo puesto tienen cobertura
+distinta porque el mismo criterio sin dato pesa distinto en cada uno.
 
-| Puesto | Wyscout mide / aprox / **sin dato** | SICS mide / aprox / **sin dato** |
+Reparto del 100 % del peso de cada perfil entre criterios que la fuente mide,
+aproxima o no mide. Ordenado por lo que SICS deja sin dato:
+
+| Perfil | Wyscout mide / aprox / **sin dato** | SICS mide / aprox / **sin dato** |
 |---|---|---|
-| Arquero | 37 % / 47 % / **16 %** | 59 % / 32 % / **9 %** |
-| Central | 38 % / 38 % / **24 %** | 31 % / 50 % / **19 %** |
-| Lateral | 27 % / 30 % / **43 %** | 39 % / 36 % / **25 %** |
-| Mediocentro | 54 % / 17 % / **29 %** | 52 % / 36 % / **12 %** |
+| Delantero de posición | 16 % / 60 % / **24 %** | 64 % / 31 % / **5 %** |
+| Delantero de movilidad | 19 % / 64 % / **17 %** | 64 % / 31 % / **5 %** |
 | 2 altura | 15 % / 31 % / **54 %** | 20 % / 73 % / **7 %** |
+| Arquero | 37 % / 47 % / **16 %** | 59 % / 32 % / **9 %** |
+| Mediocentro | 54 % / 17 % / **29 %** | 52 % / 36 % / **12 %** |
 | 3 altura | 32 % / 19 % / **49 %** | 44 % / 41 % / **15 %** |
-| **Extremo** | 26 % / 12 % / **62 %** | 26 % / 32 % / **42 %** |
-| Delantero | 19 % / 62 % / **19 %** | 64 % / 31 % / **5 %** |
+| Central de área | 46 % / 26 % / **28 %** | 41 % / 42 % / **17 %** |
+| Lateral defensivo | 27 % / 30 % / **43 %** | 39 % / 37 % / **24 %** |
+| Central de espacios | 32 % / 36 % / **32 %** | 27 % / 46 % / **27 %** |
+| Lateral ofensivo | 27 % / 29 % / **44 %** | 39 % / 34 % / **27 %** |
+| Extremo de juego | 30 % / 14 % / **56 %** | 30 % / 38 % / **32 %** |
+| **Extremo profundo** | 24 % / 9 % / **67 %** | 24 % / 21 % / **55 %** |
 
-Tres conclusiones que antes no se podían sacar:
+Y la misma tabla para el **ranking por defecto**, que es la media simple de los
+perfiles del puesto (§5.19) — es la cobertura que ve quien no elige perfil:
 
-1. **El Extremo es el puesto en riesgo, y por su criterio más caro.** El 42 % de
-   su perfil no lo mide ninguna fuente de eventos, y el pedazo más grande es
-   `WG_014` **Desequilibrio por velocidad, al que el club le puso 15 %** — el peso
-   individual más alto del puesto junto con juego interior. Ese criterio necesita
-   tracking o GPS (§5.16), no otro proveedor de eventos.
+| Puesto | Perfiles | Wyscout mide / aprox / **sin dato** | SICS mide / aprox / **sin dato** |
+|---|---|---|---|
+| Arquero | 1 | 37 % / 47 % / **16 %** | 59 % / 32 % / **9 %** |
+| Central | 2 | 39 % / 31 % / **30 %** | 34 % / 44 % / **22 %** |
+| Lateral | 2 | 27 % / 30 % / **44 %** | 39 % / 36 % / **26 %** |
+| Mediocentro | 1 | 54 % / 17 % / **29 %** | 52 % / 36 % / **12 %** |
+| 2 altura | 1 | 15 % / 31 % / **54 %** | 20 % / 73 % / **7 %** |
+| 3 altura | 1 | 32 % / 19 % / **49 %** | 44 % / 41 % / **15 %** |
+| **Extremo** | 2 | 27 % / 12 % / **62 %** | 27 % / 30 % / **44 %** |
+| Delantero | 2 | 18 % / 62 % / **20 %** | 64 % / 31 % / **5 %** |
 
-   | | Peso sin dato |
-   |---|---|
-   | `WG_014` Desequilibrio por velocidad | 15 % |
-   | `WG_010` Retornos | 10 % |
-   | `WG_008` Conectado en fase defensiva siendo alejado | 7 % |
-   | `WG_001` Saber jugar por ambos perfiles | 5 % |
-   | `WG_002` Jugar en el sitio | 5 % |
+→ Todo esto se regenera con `analysis/gen_perfiles.py` →
+**`analysis/Perfiles_y_cobertura.xlsx`**, que además trae los 12 vectores lado a
+lado y el detalle del peso huérfano perfil por perfil.
 
-2. **Ponderada, la distancia entre proveedores es enorme, no marginal.** §4.9
+Cuatro conclusiones:
+
+1. **`Extremo profundo` es el perfil que no es evaluable con datos de eventos.**
+   El **55 %** de su peso no lo mide ninguna fuente, y el pedazo más grande es
+   `WG_014` **Desequilibrio por velocidad, al que el club le subió el peso de 15 %
+   a 23 %** — el criterio más caro del perfil, y el que necesita tracking o GPS
+   (§5.16), no otro proveedor de eventos.
+
+   | Criterio sin dato | `Extremo de juego` | `Extremo profundo` |
+   |---|---|---|
+   | `WG_014` Desequilibrio por velocidad | 7 % | **23 %** |
+   | `WG_010` Retornos | 10 % | 10 % |
+   | `WG_008` Conectado en fase defensiva siendo alejado | 7 % | 7 % |
+   | `WG_002` Jugar en el sitio | 3 % | 10 % |
+   | `WG_001` Saber jugar por ambos perfiles | 5 % | 5 % |
+   | **Total huérfano** | **32 %** | **55 %** |
+
+2. **La distinción entre los dos extremos no sobrevive a los datos.** Medido: la
+   distancia entre los dos vectores de peso es del **23 %** sobre el catálogo
+   completo, pero baja al **16 %** si solo se miran los criterios con dato — y los
+   dos mayores diferenciadores (`WG_014` 7→23 %, `WG_002` 3→10 %) son exactamente
+   criterios sin dato. Es decir: **el club define "extremo profundo" por lo que
+   ninguna fuente de eventos puede medir.** En los otros tres pares la distinción
+   sí aguanta intacta:
+
+   | Puesto | Distancia, catálogo completo | Distancia, solo lo medible | |
+   |---|---|---|---|
+   | Central | 35 % | 37 % | sí, intacta |
+   | Delantero | 24 % | 25 % | sí, intacta |
+   | Lateral | 17 % | 22 % | sí, y se acentúa |
+   | **Extremo** | **23 %** | **16 %** | **no, se diluye** |
+
+3. **Ponderada, la distancia entre proveedores es enorme, no marginal.** §4.9
    concluyó, contando criterios, que mezclar fuentes solo sumaba 2. Con los pesos
    delante, **Wyscout deja sin dato el 54 % del perfil de 2 altura que SICS cubre
-   casi entero (7 %)**, el 49 % del de 3 altura (SICS 15 %) y el 62 % del de
-   Extremo (SICS 42 %). Lo que Wyscout aporta y SICS no es 2 % en Central y 2 % en
-   Lateral: los despejes. Contar criterios escondía el tamaño real de la
-   diferencia, porque los criterios que solo SICS resuelve son justo los que el
-   club pondera alto (`SH_004` 20 %, `TH_001` 15 %, `WG_003` 15 %, `TH_005` 12 %).
+   casi entero (7 %)**, el 49 % del de 3 altura (SICS 15 %) y el 67 % del de
+   `Extremo profundo` (SICS 55 %). Lo que Wyscout aporta y SICS no son los
+   despejes, que valen 2 % en central y 2 % en lateral. Contar criterios escondía
+   el tamaño real de la diferencia, porque los criterios que solo SICS resuelve son
+   justo los que el club pondera alto (`SH_004` 20 %, `TH_001` 15 %, `WG_003`
+   19 %, `TH_005` 12 %).
 
-3. **El 2 altura se sostiene sobre aproximaciones.** Solo el 20 % de su peso cae
+4. **El 2 altura se sostiene sobre aproximaciones.** Solo el 20 % de su peso cae
    en criterios que SICS mide de verdad; el 73 % son aproximaciones. Su score va a
-   ser el más frágil de los ocho aunque su cobertura declarada sea del 93 %.
+   ser el más frágil de los doce aunque su cobertura declarada sea del 93 %.
 
 **La asimetría plantel / mercado sigue en pie:** los criterios sin dato son
 "territorio del ojeador", y eso funciona para el plantel propio, que alguien ve
@@ -794,20 +960,39 @@ cada semana. Para un jugador en Panamá o Uruguay **no los resuelve nadie**.
 
 Dos lecturas prácticas:
 
-- **Comparar puestos por su score no es comparar lo mismo.** El 0-100 ya es
+- **Comparar perfiles por su score no es comparar lo mismo.** El 0-100 ya es
   relativo a puesto y liga (§5.4), y además está construido sobre fracciones muy
-  distintas del perfil: 95 % del delantero, 58 % del extremo.
+  distintas del perfil: 95 % del delantero de posición, 45 % del extremo profundo.
 - **Falta la decisión sobre el peso huérfano**, desarrollada en **§4.13** con las
-  dos opciones, el efecto medido en cada puesto y las preguntas concretas para el
+  dos opciones, el efecto medido en cada perfil y las preguntas concretas para el
   club. Hasta que respondan, la regla es no renormalizar y reportar la cobertura
   ponderada de esta tabla junto a cada score (§5.18).
 
-### 4.11 Las hojas de métricas de `criterios_finales.xlsx`
+### 4.11 Las hojas de métricas del Excel del club
 
 Las tres hojas `2.Metricas_*` traen una lista de métricas por criterio para
-Central, Mediocentro y Delantero. **La columna `SUPER DESTACADAS`, que era lo que
-se le pedía al club, está vacía en las tres**: esa parte del encargo sigue
-pendiente. Lo que hay en la columna de métricas es la propuesta que se les envió.
+Central, Mediocentro y Delantero. Lo que hay en la columna de métricas es la
+propuesta que se les envió.
+
+> **`SUPER DESTACADAS` queda descartada** (decisión del 2026-09-20). La columna
+> está vacía en las tres hojas, la entrega del 2026-09-20 no las tocó, y **no se va
+> a pedir**. Deja de ser una pregunta abierta y deja de ser un paso pendiente.
+>
+> **La priorización del club son los pesos, y solo los pesos.** Un criterio que
+> pesa 25 % ya dice que ahí hay que mirar; marcar además qué métricas dentro de ese
+> criterio son "las que importan" sería una segunda capa de priorización, sobre la
+> misma cosa y en otro idioma. Con perfiles la redundancia es mayor todavía: el
+> mismo criterio pesa 3 % en un perfil y 17 % en otro, y eso ya expresa el matiz
+> que la columna pretendía capturar.
+>
+> Consecuencia práctica: **el modelo de cada proveedor usa todas las métricas que
+> el mapeo le asigna a cada criterio** (§4.8, §4.14). Podar la lista, si alguna vez
+> hace falta, sale de la revisión con el gerente deportivo —que mueve métricas de
+> criterio o las saca de todos (§5.17)— y no de una columna del Excel.
+>
+> Las tres hojas siguen ocultas en el libro y rotuladas `DEFENSOR CENTRAL` y
+> `DELANTERO` sin distinguir perfil. Ya no importa: no son un insumo pendiente,
+> son el registro de lo que se propuso.
 
 Verificado contra las columnas reales de los exports: **139 citas de métrica, y
 las 139 resuelven a una columna que existe**. Cuatro necesitan traducción y
@@ -875,9 +1060,10 @@ Qué cambia con esto:
   señala como la única salida para los criterios que el dato de eventos no puede
   medir por construcción: coordinación de línea, retornos, jugar en el sitio,
   vigilancias, conectado sin balón, **desequilibrio por velocidad**. Con los pesos
-  del club, eso es el 42 % del perfil del extremo, el 25 % del lateral y el 19 %
-  del central (§4.10). Es el proveedor con más potencial de mover la aguja, y el
-  único que puede.
+  del club, eso es el **55 % de `Extremo profundo`**, el 32 % de `Extremo de
+  juego`, el 27 % de `Lateral ofensivo` y el 27 % de `Central de espacios`
+  (§4.10). Es el proveedor con más potencial de mover la aguja, y el único que
+  puede: de ese 55 % recupera 50 (§4.13).
 - **Opta** es otro proveedor de eventos: entra como un modelo más, con su propio
   mapeo. No resuelve los criterios sin dato, pero sí es una tercera lectura
   independiente para calibrar (§5.3).
@@ -889,103 +1075,119 @@ puede asumir dos proveedores** (§5.1, §5.8).
 
 Es la pregunta abierta más importante que hay hoy, y la única que **se resuelve
 sola en la peor dirección si no se plantea**. Esta sección es el material para
-llevársela al club (§7.1, punto 1).
+llevársela al club (§7.1, punto 1). **Con perfiles se agrava**, porque el club
+concentró más peso justo donde no hay dato.
 
 **El problema.** El club ponderó los 91 criterios sin tener delante cuáles se
 pueden medir. En consecuencia hay peso asignado a criterios que ninguna fuente de
-eventos mide. En el extremo son **42 puntos de 100**:
+eventos mide. En `Extremo profundo` son **55 puntos de 100**:
 
-| Criterio del extremo sin dato | Peso |
-|---|---|
-| `WG_014` Desequilibrio por velocidad | **15 %** |
-| `WG_010` Retornos | 10 % |
-| `WG_008` Conectado en fase defensiva siendo alejado | 7 % |
-| `WG_001` Saber jugar por ambos perfiles | 5 % |
-| `WG_002` Jugar en el sitio | 5 % |
-| **Total huérfano** | **42 %** |
+| Criterio del extremo sin dato | `Extremo de juego` | `Extremo profundo` |
+|---|---|---|
+| `WG_014` Desequilibrio por velocidad | 7 % | **23 %** |
+| `WG_010` Retornos | 10 % | 10 % |
+| `WG_008` Conectado en fase defensiva siendo alejado | 7 % | 7 % |
+| `WG_002` Jugar en el sitio | 3 % | 10 % |
+| `WG_001` Saber jugar por ambos perfiles | 5 % | 5 % |
+| **Total huérfano** | **32 %** | **55 %** |
 
 #### Opción A · renormalizar
 
-Repartir ese 42 % entre lo que sí se mide, en proporción. **Es lo que ocurre por
-defecto si nadie decide nada**: se divide cada peso por 0,58 y el resultado vuelve
-a sumar 100 %. Nadie elige el reparto, pero el reparto existe:
+Repartir ese peso entre lo que sí se mide, en proporción. **Es lo que ocurre por
+defecto si nadie decide nada**: se divide cada peso por la cobertura y el
+resultado vuelve a sumar 100 %. Nadie elige el reparto, pero el reparto existe.
 
-| Criterio del extremo | Puso el club | Acaba pesando |
+En `Extremo profundo`, donde se divide por 0,45:
+
+| Criterio con dato | Puso el club | Acaba pesando |
 |---|---|---|
-| `WG_003` Juego interior | 15 % | **26 %** |
-| `WG_013` Desequilibrio en estático | 12 % | 21 % |
-| `WG_006` Calidad técnica, centro y tiro | 10 % | 17 % |
-| `WG_009` Presión tras pérdida | 10 % | 17 % |
-| `WG_007` Llegada desde lado contrario | 5 % | 9 % |
-| `WG_011` Duelo defensivo | 4 % | 7 % |
-| `WG_012` Continuidad en el juego | 2 % | 3 % |
+| `WG_013` Desequilibrio en estático | 10 % | **22 %** |
+| `WG_006` Calidad técnica, centro y tiro | 10 % | **22 %** |
+| `WG_003` Juego interior | 7 % | 16 % |
+| `WG_009` Presión tras pérdida | 7 % | 16 % |
+| `WG_011` Duelo defensivo | 4 % | 9 % |
+| `WG_007` Llegada desde lado contrario | 5 % | 11 % |
+| `WG_012` Continuidad en el juego | 2 % | 4 % |
 
-Dos efectos, los dos indeseables:
+Tres efectos, los tres indeseables:
 
-- **"Juego interior" pasa a valer más de una cuarta parte del score.** El club dijo
-  15 %.
-- **Los criterios que el club deliberadamente hundió también crecen.**
-  "Continuidad en el juego" era el menos importante del puesto con un 2 %, y sube
-  a 3 % — un 70 % más en términos relativos.
+- **El criterio que define el perfil desaparece.** El club dijo que un extremo
+  profundo es, ante todo, velocidad: 23 %, el peso individual más alto que ha
+  asignado a nada en ese puesto. Renormalizando, vale 0.
+- **Manda el criterio que quedó segundo por descarte.** "Desequilibrio en
+  estático" pasa de 10 % a 22 %: más del doble, sin que nadie lo haya pedido.
+- **Los dos perfiles de extremo se vuelven casi el mismo ranking.** Esto está
+  medido, no supuesto: la distancia entre sus vectores cae del 23 % al 16 % al
+  quitar lo que no se mide (§4.10). Ofrecer "Ordenar por extremo profundo" y
+  devolver casi la lista del extremo de juego es peor que no ofrecerlo.
 
 En una frase: **el ranking deja de ordenar por el perfil que el club pidió y pasa
-a ordenar por el perfil que los datos permiten**, sin avisar en ninguna parte. El
-extremo rápido que describieron como prioridad —ese 15 %— no puede ni aparecer.
+a ordenar por el perfil que los datos permiten**, sin avisar en ninguna parte.
 
 #### Opción B · dejarlo caer
 
-El score se calcula sobre 58 puntos en vez de 100, y el informe declara
-"cobertura 58 %". Los pesos se respetan tal como los escribió el club.
+El score se calcula sobre 45 puntos en vez de 100, y el informe declara
+"cobertura 45 %". Los pesos se respetan tal como los escribió el club.
 
-Es honesto y es incómodo: un extremo y un delantero (95 % de cobertura) no son
-comparables mirando el número solo, y hay que explicar cada vez qué significa un
-46 sobre 58.
+Es honesto y es incómodo: un extremo profundo y un delantero de posición (95 % de
+cobertura) no son comparables mirando el número solo, y hay que explicar cada vez
+qué significa un 41 sobre 45.
 
-#### Cuánto cambia en cada puesto
+#### Cuánto cambia en cada perfil
 
-Fidelidad SICS. La última columna es el criterio más pesado del puesto y cuánto
+Fidelidad SICS. La última columna es el criterio más pesado del perfil y cuánto
 crecería al renormalizar — sirve para ver dónde la decisión es de trámite y dónde
 no.
 
-| Puesto | Cobertura | Huérfano | Criterio que más gana |
+| Perfil | Cobertura | Huérfano | Criterio que más gana |
 |---|---|---|---|
-| Delantero | 95 % | 5 % | Calidad en la finalización 25 % → 26 % |
+| Delantero de posición | 95 % | 5 % | Calidad en la finalización 25 % → 26 % |
+| Delantero de movilidad | 95 % | 5 % | Calidad en la finalización 25 % → 26 % |
 | 2 altura | 93 % | 7 % | Ubicación sin balón entre líneas 20 % → 22 % |
 | Arquero | 91 % | 9 % | Blocaje, desvío, despeje 25 % → 27 % |
 | Mediocentro | 88 % | 12 % | Dar continuidad hacia delante 25 % → 28 % |
 | 3 altura | 85 % | 15 % | Ubicación sin balón en MCB 15 % → 18 % |
-| Central | 81 % | 19 % | Duelo fuera de la posición 27 % → **33 %** |
-| Lateral | 75 % | 25 % | Orientación como próximo 12 % → 16 % |
-| **Extremo** | **58 %** | **42 %** | Juego interior 15 % → **26 %** |
+| Central de área | 83 % | 17 % | Duelo en la posición 23 % → 28 % |
+| Lateral defensivo | 76 % | 24 % | Orientación como próximo 12 % → 16 % |
+| Central de espacios | 73 % | 27 % | Duelo fuera de la posición 27 % → **37 %** |
+| Lateral ofensivo | 73 % | 27 % | Orientación como próximo 12 % → 16 % |
+| Extremo de juego | 68 % | 32 % | Juego interior 19 % → **28 %** |
+| **Extremo profundo** | **45 %** | **55 %** | Desequilibrio en estático 10 % → **22 %** |
 
-**En delantero, 2 altura, arquero y mediocentro se puede renormalizar sin
-discusión**: el desplazamiento es de uno a tres puntos. **En central, lateral y
-extremo no**: ahí la renormalización reescribe el perfil.
+**En los seis primeros se puede renormalizar sin discusión**: el desplazamiento es
+de uno a tres puntos. **En los centrales, los laterales y sobre todo los extremos
+no**: ahí la renormalización reescribe el perfil que el club acaba de definir.
 
 #### Dónde importa, y dónde no
 
 Para el **plantel propio** esto casi no pesa: los criterios sin dato los cubre el
 ojeador, que ve al jugador cada semana. **El problema es la búsqueda de mercado**,
-donde de un extremo en Panamá o Uruguay nadie va a resolver ese 42 % (§4.10).
+donde de un extremo en Panamá o Uruguay nadie va a resolver ese 55 % (§4.10).
 
 #### Qué se le pregunta al club
 
-No "A o B", sino tres preguntas concretas y en este orden:
+No "A o B", sino cuatro preguntas concretas y en este orden:
 
 1. **¿Renormalizar o reportar sobre la cobertura?** Con la tabla de arriba
-   delante, para que vean adónde va su 42 %.
-2. **¿Quieren repesar el extremo, el lateral y el central sabiendo esto?** Es la
-   salida más limpia: rehacer esos pesos con el mapa de cobertura al lado. Sigue
-   siendo su criterio, pero informado.
-3. **¿Se contrata SkillCorner?** De ese 42 % del extremo, el tracking recupera
-   **37 %** — `WG_014` velocidad, `WG_010` retornos, `WG_008` conexión sin balón y
-   `WG_002` jugar en el sitio. Solo quedaría fuera `WG_001` "ambos perfiles" (5 %),
-   que no es tracking sino saber con qué pie se ejecuta cada acción. **Es la única
-   opción que vuelve innecesaria la pregunta** (§4.12).
+   delante, para que vean adónde va su 55 %.
+2. **¿`Extremo profundo` se ofrece como perfil?** Es la pregunta nueva que traen
+   los perfiles, y es incómoda: **es un perfil definido por lo que no se puede
+   medir**. Con datos de eventos, ordenar por él devuelve casi la misma lista que
+   `Extremo de juego`. Hay tres salidas: ofrecerlo declarando 45 % de cobertura,
+   no ofrecerlo hasta que haya tracking, o repesarlo.
+3. **¿Quieren repesar los extremos, los laterales y los centrales sabiendo esto?**
+   Es la salida más limpia: rehacer esos pesos con el mapa de cobertura al lado.
+   Sigue siendo su criterio, pero informado.
+4. **¿Se contrata SkillCorner?** De ese 55 % de `Extremo profundo`, el tracking
+   recupera **50 %** — `WG_014` velocidad, `WG_010` retornos, `WG_008` conexión sin
+   balón y `WG_002` jugar en el sitio. Solo quedaría fuera `WG_001` "ambos
+   perfiles" (5 %), que no es tracking sino saber con qué pie se ejecuta cada
+   acción. **Es la única opción que vuelve innecesarias las anteriores** (§4.12).
 
 > **Mientras no haya respuesta**, la regla provisional es la opción B: no
-> renormalizar y reportar la cobertura junto a cada score (§5.6, §5.18). Es la
-> única que no toma en silencio una decisión que es del club.
+> renormalizar y reportar la cobertura junto a cada score, **una cobertura por
+> perfil** (§5.6, §5.18). Es la única que no toma en silencio una decisión que es
+> del club.
 
 ### 4.14 El archivo de entrega: criterios × métricas por proveedor
 
@@ -1075,8 +1277,9 @@ criterio del club menciona.
 1. **Un modelo completo por proveedor** (decisión del 2026-08-30). No se elige un
    proveedor ni se reparten capas entre ellos: **cada proveedor tiene su propio
    sistema de punta a punta** —su mapeo criterio → métricas, sus grupos de
-   comparación, sus scores— y todos hablan el mismo idioma de `criterio_id` y de
-   pesos. El informe dice con qué modelo se generó.
+   comparación, sus scores— y todos hablan el mismo idioma de `criterio_id`, de
+   pesos y de **perfiles** (§5.19): los perfiles son del club, no del proveedor, y
+   los 12 valen igual para los cuatro. El informe dice con qué modelo se generó.
 
    Esto sustituye a la política de dos capas (Wyscout para mercado, SICS para
    plantel), que existía por una premisa que el club acaba de desmentir: se creía
@@ -1105,8 +1308,10 @@ criterio del club menciona.
    proveedor al otro. Un factor estimado sobre la Serie A ecuatoriana no tiene por
    qué valer en Panamá.
 4. **Score por criterio, no por métrica suelta.** Cada uno de los 91 criterios
-   produce un score **0-100 dentro de puesto y liga**; el score del puesto es la
-   media ponderada de sus criterios. Qué significa esa frase, en concreto:
+   produce un score **0-100 dentro de puesto y liga**; el score de un **perfil** es
+   la media ponderada de esos criterios con el vector de ese perfil (§5.19). El
+   score por criterio **no depende del perfil**: se calcula una vez y lo reutilizan
+   los N. Qué significa esa frase, en concreto:
 
    > Un valor crudo no dice nada por sí solo. "3,2 duelos aéreos ganados por 90"
    > es excelente para un extremo y mediocre para un central; y 82 % de acierto
@@ -1134,14 +1339,18 @@ criterio del club menciona.
 6. **Cobertura explícita, y ponderada.** Todo informe reporta qué parte del perfil
    quedó efectivamente cubierta por datos. Los criterios que la fuente no mide
    quedan fuera del cálculo y se listan aparte, como criterios que resuelve el
-   ojeador. Se reporta **por puesto y por proveedor**, y **en peso, no en número
+   ojeador. Se reporta **por perfil y por proveedor** —no por puesto, porque dos
+   perfiles del mismo puesto tienen cobertura distinta— y **en peso, no en número
    de criterios**: con los pesos del club, la cobertura de SICS va del 95 % en
-   Delantero al **58 % en Extremo** (§4.10), y la de Wyscout baja hasta el 38 % en
-   Extremo. Contar criterios subestima el problema, porque los que faltan no son
-   los que el club pondera bajo.
-7. **Todo lo configurable es configuración, no código.** Pesos por criterio,
-   **el mapeo criterio → métricas de cada proveedor**, factores por liga y por
-   equipo, umbrales y filtros viven en archivos de configuración versionados. El
+   `Delantero de posición` al **45 % en `Extremo profundo`** (§4.10), y la de
+   Wyscout baja hasta el 33 % en ese mismo perfil. Contar criterios subestima el
+   problema por partida doble: los que faltan no son los que el club pondera bajo,
+   y el conteo por puesto no ve que un perfil ponga el 23 % donde el otro pone
+   el 7 %.
+7. **Todo lo configurable es configuración, no código.** **Los perfiles y sus
+   pesos** (§5.19), **el mapeo criterio → métricas de cada proveedor**, factores
+   por liga y por equipo, umbrales y filtros viven en archivos de configuración
+   versionados. El
    club los va a cambiar seguido y a lo largo del tiempo: cambiar un peso o mover
    una métrica de un criterio a otro no puede requerir tocar el pipeline, y cada
    informe debe registrar con qué versión de la configuración se generó.
@@ -1161,21 +1370,40 @@ criterio del club menciona.
    pueden agregar otros. Los principales: **edad, costo y pie dominante**; el
    resto (altura, cupo de extranjeros, altitud, lateralidad) queda disponible
    pero apagado por defecto.
-10. **Perfiles emergentes, no predefinidos.** No se declara de antemano el
-    catálogo de subroles: los perfiles deben salir de los datos. Dos centrales
-    pueden ser buenos de formas opuestas y eso será visible en el vector de
-    criterios. Se entregan arquetipos por clustering y búsqueda por similaridad
-    a un jugador de referencia, con el perfil descrito por sus criterios
+10. **Arquetipos emergentes, además de los perfiles del club.** Dos cosas
+    distintas que conviene no confundir, sobre todo desde que existen los perfiles
+    (§5.19):
+
+    - **Perfil del club** = un vector de pesos que el club escribió, con nombre
+      propio (`Central de espacios`). Dice **qué se premia**. Es normativo y viene
+      de fuera.
+    - **Arquetipo emergente** = un grupo que sale de los datos por clustering
+      sobre el vector de criterios de los jugadores. Dice **qué hay ahí fuera**.
+      Es descriptivo y no lo decide nadie.
+
+    Los arquetipos siguen sin declararse de antemano: no se impone un catálogo de
+    subroles. Dos centrales pueden ser buenos de formas opuestas y eso será visible
+    en su vector de criterios. Se entregan arquetipos por clustering y búsqueda por
+    similaridad a un jugador de referencia, con el perfil descrito por sus criterios
     marcados, no por una etiqueta impuesta.
-11. **Un solo perfil por puesto, sin distinguir lado.** Lateral y extremo no se
-    separan en derecho e izquierdo, igual que en el material del club. El pie
-    dominante es un filtro (§5.9), no un puesto distinto.
+
+    Que el club haya nombrado perfiles **no los convierte en etiquetas de
+    jugador**: nadie clasifica a un jugador como "central de espacios". El perfil
+    ordena el ranking; el arquetipo describe al jugador. Cruzarlos —ver si los
+    mejores por `Central de espacios` caen todos en el mismo clúster— es una buena
+    validación de que los pesos del club describen algo real.
+11. **Un solo puesto por lado: lateral y extremo no se separan en derecho e
+    izquierdo**, igual que en el material del club. El pie dominante es un filtro
+    (§5.9), no un puesto distinto. Ojo con el nombre: esto va de **lado**, no de
+    los perfiles del club, que sí subdividen cuatro puestos (§5.19).
 12. **Todo ranking con incertidumbre.** Muestras chicas ⇒ shrinkage hacia la
     media de liga y puesto; umbral mínimo de minutos para ser evaluable.
-13. **Entrega: PDF prioritario, aplicación web después.** El informe en PDF es el
-    entregable principal. La app de consulta viene después (Streamlit como opción
-    por defecto, revisable si aparece algo mejor) y **se alimenta de la misma
-    capa de scoring**: la app no recalcula nada por su cuenta.
+13. **Entrega: dashboard en Streamlit, local** (decisión del 2026-09-27). Sustituye
+    al PDF, que deja de ser el entregable. El dashboard presenta los rankings y
+    **se alimenta de la capa de scoring**: la app no recalcula nada por su cuenta,
+    solo lee los scores ya calculados y aplica los filtros a demanda (§5.9). El
+    selector de perfil (§5.19), el proveedor (§5.2) y la cobertura ponderada
+    (§5.18) son parte de la vista, no opciones escondidas.
 14. **Transfermarkt por scraping propio.** Respetando frecuencia y con caché
     local: los datos de mercado cambian lento y no justifican golpear el sitio.
 15. **Trazabilidad.** De un score se debe poder llegar al criterio, a las
@@ -1232,13 +1460,49 @@ criterio del club menciona.
 
 18. **Los criterios sin dato son un dato de salida, no un hueco que se rellena.**
     Con pesos ya asignados, cada score va acompañado de la fracción de peso que no
-    pudo medirse (§4.10). Ni se inventa un proxy, ni se esconde: se muestra.
+    pudo medirse — **por perfil, que es donde el número cambia** (§4.10). Ni se
+    inventa un proxy, ni se esconde: se muestra.
 
     **Regla provisional sobre el peso huérfano, hasta que el club decida (§4.13):
     no se renormaliza.** El score se calcula sobre la cobertura real y se reporta
     junto a ella. Renormalizar por defecto sería tomar en silencio una decisión
-    que es del club, y en el extremo convertiría un criterio del 15 % en uno del
-    26 % sin que nadie lo haya pedido.
+    que es del club, y en `Extremo profundo` borraría el criterio que define el
+    perfil —velocidad, 23 %, el más caro que el club asignó ahí— para entregar en
+    su lugar un ranking casi idéntico al de `Extremo de juego`.
+19. **Un puesto tiene N perfiles; el ranking por defecto es su media simple**
+    (decisión del 2026-09-20). Un perfil es un vector de pesos sobre los mismos
+    criterios del puesto (§3.4). Hay 12 sobre 8 puestos, y los cuatro puestos con
+    un solo perfil son definitivos, no un pendiente.
+
+    - **Por defecto**, el ranking de un puesto usa la **media simple** de los
+      vectores de sus perfiles. Equiponderada: el club no ha dicho que un perfil
+      importe más que otro, y suponerlo sería inventar.
+    - **`Ordenar por perfil X`** recalcula el ranking con el vector de X. Es una
+      opción de consulta, no un modelo distinto.
+
+    Dos cosas que esto NO cambia, y conviene tenerlas claras antes de escribir
+    código:
+
+    > **El score por criterio no depende del perfil.** Se calcula una vez por
+    > jugador contra su grupo de comparación; los N perfiles son N medias
+    > ponderadas sobre ese mismo vector. Cambiar de perfil no reprocesa nada.
+    >
+    > **El grupo de comparación sigue siendo el puesto.** Un central se compara
+    > con todos los centrales, no con "los centrales de área": nadie ha etiquetado
+    > a los jugadores por perfil, y etiquetarlos a mano sería justo lo que §5.11
+    > evita. El perfil dice qué se premia, no contra quién se mide.
+
+    Como el score es una media ponderada lineal y **no se renormaliza** (§5.18),
+    promediar los N scores de perfil y puntuar con la media de los N vectores dan
+    el mismo número. Por eso el defecto se implementa como un vector más
+    (`PESOS` en `analysis/catalogo.py`) y no como un post-proceso.
+
+    Lo que obliga: **todo score lleva `perfil` en su clave**, junto a `proveedor` y
+    `version_config` (§8 Convenciones). Un ranking por defecto y uno por perfil son
+    dos resultados distintos, y el informe dice cuál es. Y los perfiles viven en
+    `config/perfiles.yaml`: añadir uno, repesarlo o darlo de baja es editar ese
+    archivo (§5.7), nunca tocar el pipeline.
+
 
 ---
 
@@ -1248,19 +1512,23 @@ criterio del club menciona.
 
 - [ ] **Qué hacer con el peso huérfano** — el de los criterios sin dato.
       **Desarrollada entera en §4.13**, con las dos opciones, el efecto medido en
-      cada puesto y las tres preguntas que hay que hacerle al club. Resumen: el
-      club puso 42 % del perfil del extremo sobre criterios que ninguna fuente de
-      eventos mide, y renormalizar convierte en silencio un 15 % en un 26 %. Se
-      resuelve sola en la peor dirección si no se plantea.
+      cada perfil y las cuatro preguntas que hay que hacerle al club. Resumen: el
+      club puso **55 % del perfil `Extremo profundo`** sobre criterios que ninguna
+      fuente de eventos mide, y renormalizar borra en silencio el criterio que
+      define ese perfil. Se resuelve sola en la peor dirección si no se plantea.
+- [ ] **¿Se ofrece `Extremo profundo` como perfil?** Pregunta nueva, y la más
+      incómoda que traen los perfiles: **está definido por lo que no se puede
+      medir**. Con datos de eventos, ordenar por él devuelve casi la misma lista
+      que `Extremo de juego` — medido, no supuesto (§4.10, §4.13).
 - [ ] **¿Se contrata SkillCorner?** Es la única vía para los criterios que el
-      eventing no puede medir (§4.12), y el club acaba de ponerles peso alto.
-      Mientras no se decida, el extremo y el lateral se evalúan cojos y hay que
-      decirlo en el informe.
-- [ ] **Completar la parte 2 de `criterios_finales.xlsx`**: la columna
-      `SUPER DESTACADAS` está vacía en las tres hojas de métricas (§4.11). Es lo
-      que permite podar la lista larga y saber qué mira de verdad el club.
+      eventing no puede medir (§4.12), y el club **acaba de subirles el peso**.
+      Mientras no se decida, los dos extremos y los dos laterales se evalúan cojos
+      y hay que decirlo en el informe.
 - [ ] **Jugadores de referencia y anti-referencias** por puesto, para validar que
-      el ranking los recupera. Pedido desde el 2026-08-18, sin respuesta.
+      el ranking los recupera. Pedido desde el 2026-08-18, sin respuesta. **Con
+      perfiles conviene pedirlos por perfil**: un central de área de referencia no
+      es el mismo jugador que uno de espacios, y es la única forma de comprobar
+      que los dos vectores ordenan distinto sobre jugadores reales.
 
 Del proveedor y sus límites:
 
@@ -1272,7 +1540,9 @@ Del proveedor y sus límites:
       mercado es viable.
 - [ ] ¿Algún export o la API de Wyscout trae el **desglose de tiros por zona** y
       el **remate de cabeza**? Seis criterios dependen de eso (§4.8), y con pesos
-      son 10 % del mediocentro, 20 % del 2 altura y 19 % del 3 altura.
+      son 10 % del mediocentro, 20 % del 2 altura, 19 % del 3 altura y **12 % del
+      `Delantero de posición`**, donde el club subió el remate de cabeza de 7 % a
+      12 %.
 - [ ] ¿**API** en SICS, Wyscout, SkillCorner u Opta? Cambia la ingesta, no el
       resto del pipeline (§5.8).
 - [ ] Confirmar con SICS por qué el CSV de J24 trae 12 de 16 jugadores.
@@ -1288,14 +1558,45 @@ Del catálogo:
       línea" cambió de criterio (§3.2) y hay que revisar las métricas de ambos.
 - [ ] **Validar el mapeo de los tres criterios añadidos desde el PDF**
       (`FB_016`, `WG_013`, `WG_014`): la traducción a métricas la propusimos
-      nosotros, no viene del club. Pesan 3 %, 12 % y 15 % de su puesto.
+      nosotros, no viene del club. Con perfiles pesan más y de forma desigual:
+      `WG_013` **16 %** en `Extremo de juego` y 10 % en `Extremo profundo`,
+      `WG_014` 7 % y **23 %**, `FB_016` 2 % y 5 %.
+- [ ] **Confirmar la errata `DELANTERO DE POISICIÓN`** en la hoja `1.Criterios`.
+      Se muestra como "Delantero de posición"; el rótulo literal del archivo queda
+      guardado en `config/perfiles.yaml` (`rotulo_archivo`) para trazabilidad.
+- [ ] **Confirmar que el archivo lo cerró quien correspondía.** El libro del
+      2026-09-14 lo modificó `STALIN JHAIR SANTILLAN TIBAN`; los anteriores los
+      cerraba Yerai Canales. No es un problema, pero la ponderación de cuatro
+      puestos cambió y conviene que el club lo dé por bueno explícitamente.
+
+- [ ] **Qué componente de ML o redes neuronales lleva el TFM** (§1). Tiene que
+      respetar §5.2, §5.3, §5.5 y §5.16, y cualquier modelo supervisado necesita
+      etiquetas que existan de verdad en los datos.
+
+### Resueltas (2026-09-27)
+
+| Pregunta | Respuesta |
+|---|---|
+| ¿Formato de entrega? | **Dashboard en Streamlit, local.** Sustituye al PDF → §5.13. |
+| ¿Hace falta machine learning? | **Sí, es requisito del TFM** y lo central del trabajo. Qué componente es sigue abierto → §1, §6. |
+
+### Resueltas por el club (2026-09-20)
+
+| Pregunta | Respuesta |
+|---|---|
+| ¿Cada puesto tiene un solo perfil? | **No.** 12 perfiles sobre 8 puestos: Central, Lateral, Extremo y Delantero tienen dos → §3.4. |
+| ¿Los cuatro puestos sin perfil son un pendiente? | **No, es definitivo.** Arquero, Mediocentro, 2 altura y 3 altura no se subdividen → §3.4. |
+| ¿Un perfil puede cambiar la lista de criterios del puesto? | **No.** Solo cambia los pesos: mismos `criterio_id`, mismo orden. Verificado en los 12 → §3.4. |
+| ¿Qué pasa con la ponderación del 2026-08-30? | **Queda sustituida entera.** En los cuatro puestos con perfil el club reescribió también los pesos del primero → §3.4. |
+| ¿Cómo se ordena el ranking por defecto? | **Media simple de los perfiles del puesto**, equiponderada, más la opción "Ordenar por perfil X" → §5.19. |
+| ¿Se completa la columna `SUPER DESTACADAS`? | **No. Queda descartada, no es un pendiente.** La priorización del club son los pesos por criterio, y nada más → §4.11. |
 
 ### Resueltas por el club (2026-08-30)
 
 | Pregunta | Respuesta |
 |---|---|
-| Catálogo y nombres definitivos | Manda `criterios_finales.xlsx`, para los ocho puestos. 91 criterios; baja `WG_004` → §3.2. |
-| Ponderación de los criterios | Entregada, los ocho puestos, cada uno suma 100 % → §3.2. |
+| Catálogo y nombres definitivos | Manda `criterios_finales.xlsx`, para los ocho puestos. 91 criterios; baja `WG_004` → §3.2. **Superada el 2026-09-20**: manda el archivo con perfiles, con la misma lista de criterios. |
+| Ponderación de los criterios | Entregada, los ocho puestos, cada uno suma 100 %. **Superada el 2026-09-20**: sustituida por los 12 perfiles → §3.4. |
 | Cobertura de SICS en las ligas objetivo | Toda LigaPro Serie A y B, Copa Ecuador, y cobertura internacional global → §4.12. |
 | Cobertura de Wyscout en las ligas objetivo | Toda LigaPro Serie A y B (sin Copa Ecuador), cobertura internacional global y divisiones más bajas → §4.12. |
 | Decisión de proveedor | **No se elige uno.** Un modelo completo por proveedor, mostrados en paralelo → §5.1. |
@@ -1317,7 +1618,7 @@ Del catálogo:
 | Catálogo de criterios (PDF vs. Excel) | Manda el PDF. Las cuatro divergencias quedan corregidas a favor del PDF → §3.2. **Superada el 2026-08-30**: manda `criterios_finales.xlsx`. |
 | Ponderación de los criterios | Se asigna libremente y va a cambiar con el tiempo. No es limitante: debe ser fácil de editar → §5.7. |
 | Lectura conjunta con el ojeador | No aplica: los datos del ojeador nunca van a estar disponibles aquí → §5.5. |
-| Lateral/extremo por lado y subroles | No se distingue por lado; los perfiles se dejan emerger de los datos → §5.10, §5.11. |
+| Lateral/extremo por lado y subroles | No se distingue por lado; los **arquetipos** se dejan emerger de los datos → §5.10, §5.11. **Matizada el 2026-09-20**: el club sí define perfiles con nombre, que son otra cosa —pesos, no etiquetas de jugador— → §3.4, §5.19. |
 | API vs. manual | Hoy todo manual, pero puede abrirse una API: la ingesta debe soportar ambos → §5.8. |
 | Factores por liga y equipo | Igual que los pesos: muy cambiantes, deben ser flexibles → §5.7. |
 | Transfermarkt | Scraping propio → §5.14. |
@@ -1336,37 +1637,39 @@ de esa decisión.
 
 | # | Acción | Por qué |
 |---|---|---|
-| 1 | **Llevar §4.13 al club.** Está listo para eso: las dos opciones, el efecto medido puesto por puesto y las tres preguntas concretas. No hay que preparar nada más. | El club ya ponderó, pero ponderó sin saber qué se puede medir. Es la decisión que define **qué significa** el score del extremo, y no la podemos tomar nosotros. Además se resuelve sola —y mal— si nadie la plantea. |
-| 2 | **Decisión sobre SkillCorner.** Es lo único que convierte en medible el 42 % del extremo (§4.12). | Sin ella, ese puesto se entrega con la mitad del perfil vacía, y es un puesto que el club está mirando. |
-| 3 | **Completar la columna `SUPER DESTACADAS`** de las tres hojas de métricas (§4.11), y ampliarla a los cinco puestos que no tienen hoja. | Es lo que permite podar la lista larga. Sin ella construimos el modelo con todo lo que existe, que no es lo mismo que con lo que importa. |
-| 4 | **Jugadores de referencia y anti-referencias** por puesto. Pedido el 2026-08-18, sin respuesta. | Sin ellos el ranking se valida contra el vacío. |
+| 1 | **Llevar §4.13 al club.** Está listo para eso: las dos opciones, el efecto medido perfil por perfil y las cuatro preguntas concretas. `analysis/Perfiles_y_cobertura.xlsx` es el material de apoyo. No hay que preparar nada más. | El club acaba de repesar, y otra vez sin saber qué se puede medir. Es la decisión que define **qué significa** el score de cada perfil, y no la podemos tomar nosotros. Además se resuelve sola —y mal— si nadie la plantea. |
+| 2 | **Preguntar qué se hace con `Extremo profundo`.** El 55 % de su peso no lo mide nadie, y quitando eso ordena casi igual que `Extremo de juego` (§4.10). | Es el caso donde ofrecer el selector de perfil sin decir nada sería engañar: el usuario cree estar ordenando por velocidad y está ordenando por otra cosa. |
+| 3 | **Decisión sobre SkillCorner.** Es lo único que convierte en medible el 55 % de `Extremo profundo` (§4.12). | Sin ella ese perfil se entrega con más de la mitad vacía, y el club acaba de señalarlo como una de sus dos formas de extremo. |
+| 4 | **Jugadores de referencia y anti-referencias**, ahora **por perfil**. Pedido el 2026-08-18, sin respuesta. | Sin ellos el ranking se valida contra el vacío. Y con perfiles tienen un segundo uso: comprobar que los dos vectores de un puesto ordenan de verdad distinto sobre jugadores reales. |
 | 5 | **Confirmar por escrito la licencia** de SICS y de Wyscout, y si hay API. La cobertura ya está contestada (§4.12); el alcance de la licencia no. | Cubrir y tener licenciado no es lo mismo, y de ahí depende qué se puede descargar de verdad. |
-| 6 | **Confirmar la baja de `WG_004`** y el reparto nuevo `GK_006`/`GK_007` (§3.2). | Un criterio menos en el catálogo definitivo debería ser deliberado, no un descuido de armado. |
+| 6 | **Confirmar la baja de `WG_004`**, el reparto `GK_006`/`GK_007` (§3.2) y la errata `DELANTERO DE POISICIÓN`. | Detalles de armado del archivo que conviene dar por buenos explícitamente, no dejar supuestos. |
 
 ### 7.2 Empezar sin esperar respuesta
 
-7. ~~**`git init`.**~~ **Hecho el 2026-08-30.** Repositorio local + copia privada
+8. ~~**`git init`.**~~ **Hecho el 2026-08-30.** Repositorio local + copia privada
    en `github.com/EioFlc14/uc_scout`. Los insumos de `data/` están versionados
    ahí: si en algún momento entra un colaborador que no deba ver los datos crudos
    de los proveedores, hay que separarlos antes de darle acceso.
 
-8. **Descargar partidos desde ya.** Hoy hay uno. Con ~45 JSON por semana de
+9. **Descargar partidos desde ya.** Hoy hay uno. Con ~45 JSON por semana de
    margen, empezar por **todos los partidos de la Cato de la temporada**: son a la
    vez el conjunto de validación (§7.3) y el puente de calibración entre
    proveedores (§5.3). Coste casi cero y gana semanas. La Copa Ecuador solo está
    en SICS (§4.12), así que esos partidos hay que sacarlos de ahí sí o sí.
 
-9. **Parser del JSON** → tabla larga de eventos: evento, tags, jugador, equipo,
+10. **Parser del JSON** → tabla larga de eventos: evento, tags, jugador, equipo,
    coordenadas **Norm**, período, **minuto absoluto** (el del archivo reinicia por
    tiempo), `idGroup`. Con el filtro de espejos por equipo para no doblar conteos
    (§4.1). Es la base de todo lo demás y no depende de ninguna decisión pendiente.
 
-10. ~~**Migrar catálogo, pesos y mapeo a `config/`.**~~ **Hecho el 2026-08-30**,
-    con `analysis/gen_config.py`, que es reproducible y verifica lo que emite:
+11. ~~**Migrar catálogo, pesos y mapeo a `config/`.**~~ **Hecho el 2026-08-30,
+    ampliado con perfiles el 2026-09-20**, con `analysis/gen_config.py`, que es
+    reproducible y verifica lo que emite:
 
     | Archivo | Qué lleva |
     |---|---|
-    | `config/criterios.yaml` | los 91 criterios con nombre final y **peso**; los 8 puestos suman 1.00 (verificado) |
+    | `config/criterios.yaml` | los 91 criterios con nombre final y **`peso_defecto`**, la media de los perfiles del puesto; los 8 puestos suman 1.00 (verificado) |
+    | `config/perfiles.yaml` | **los 12 perfiles y su vector de pesos**; cada uno suma 1.00 (verificado) |
     | `config/mapeo_wyscout.yaml` | criterio → columnas de Wyscout, con su fidelidad |
     | `config/mapeo_sics.yaml` | criterio → columnas del CSV y referencias al eventing |
     | `config/diccionario_*.yaml` | nombre citado por el club → columna real, por proveedor |
@@ -1374,35 +1677,45 @@ de esa decisión.
     | `config/filtros.yaml` | filtros a demanda (§5.9), apagados por defecto |
 
     **Un mapeo por proveedor**, como exige §5.1. Mover una métrica de criterio o
-    sacarla de todos es editar el YAML (§5.17). Falta añadir el proveedor que
-    entre después —SkillCorner, Opta— como un `mapeo_<proveedor>.yaml` más.
+    sacarla de todos es editar el YAML (§5.17); añadir o repesar un perfil, editar
+    `perfiles.yaml` (§5.19). Falta añadir el proveedor que entre después
+    —SkillCorner, Opta— como un `mapeo_<proveedor>.yaml` más.
 
-11. ~~**Regenerar los tres Excel de `analysis/`.**~~ **Hecho el 2026-08-30**: los
-    tres corren sobre el catálogo de 91 y los nombres finales.
+    El generador **relee el Excel del club y falla si `catalogo.py` se ha
+    desincronizado de él** — comprobado provocando el fallo.
 
-12. **Tabla maestra de jugadores**: SICS id ↔ nombre Wyscout ↔ Transfermarkt id,
+12. ~~**Regenerar los Excel de `analysis/`.**~~ **Hecho el 2026-09-20**: los cuatro
+    corren sobre el catálogo de 91 sin un solo número distinto —el catálogo no
+    cambió—, y se suma `analysis/gen_perfiles.py` →
+    **`analysis/Perfiles_y_cobertura.xlsx`**, que es la cobertura ponderada por
+    perfil (§4.10) y el material para llevarle §4.13 al club.
+
+13. **Tabla maestra de jugadores**: SICS id ↔ nombre Wyscout ↔ Transfermarkt id,
     resuelta por nombre + año de nacimiento + club (§4.6). Con más proveedores en
     juego el problema crece, no se encoge: conviene resolverlo con los pocos
     jugadores que hay ahora.
 
-13. **Fórmula de cada criterio**, empezando por los **21 que ambas fuentes cubren
-    completos** (§4.7, bloque 1) y priorizando dentro de ellos **por peso**: con
-    los pesos del club ya no da igual por cuál empezar. La columna "Cómo se calcula
-    (KPI)" de `Metricas_por_criterio.xlsx` es el punto de partida.
+14. **Fórmula de cada criterio**, empezando por los **21 que ambas fuentes cubren
+    completos** (§4.7, bloque 1) y priorizando dentro de ellos **por peso máximo
+    entre perfiles**: un criterio que pesa 3 % en un perfil y 17 % en otro es tan
+    urgente como uno que pesa 17 % en los dos. La columna "Cómo se calcula (KPI)"
+    de `Metricas_por_criterio.xlsx` es el punto de partida.
 
 ### 7.3 La prueba que decide si el mapeo sirve
 
-14. **Calcular los criterios del plantel de la Cato y enseñárselos al cuerpo
+15. **Calcular los criterios del plantel de la Cato y enseñárselos al cuerpo
     técnico.** Si los números no coinciden con lo que ya saben de sus propios
     jugadores, el mapeo está mal y hay que corregirlo **antes** de tocar el
     mercado. Ahora además tiene un segundo uso: es la sesión donde el gerente
-    deportivo mueve métricas de un criterio a otro (§5.17). Necesita exactamente
-    los puntos 8 y 9.
+    deportivo mueve métricas de un criterio a otro (§5.17), y donde se comprueba
+    si los dos perfiles de un puesto ordenan distinto sobre jugadores que el cuerpo
+    técnico conoce. Necesita exactamente los puntos 9 y 10.
 
-> **Recomendación de arranque:** `git init` (punto 7) y el parser (punto 9). El
-> parser no depende de nada, opera sobre lo único que hay hoy, y sin él los puntos
-> 12, 13 y 14 no existen. En paralelo, el punto 1 —la pregunta del peso huérfano—
-> porque el club tarda y porque cambia el significado del entregable.
+> **Recomendación de arranque:** el **parser del JSON** (punto 10). No depende de
+> nada, opera sobre lo único que hay hoy, y sin él los puntos 13, 14 y 15 no
+> existen. En paralelo, el punto 1 —la pregunta del peso huérfano, ahora con los
+> perfiles encima— porque el club tarda y porque cambia el significado del
+> entregable.
 
 ---
 
@@ -1419,9 +1732,10 @@ uc_scout/
 ├── data/                      insumos actuales (ver §2)
 │   ├── raw/<proveedor>/       exports crudos, una carpeta por proveedor
 │   ├── interim/               parseado y normalizado
-│   └── processed/             jugador × criterio × score × proveedor
+│   └── processed/             jugador × criterio × score × proveedor × perfil
 ├── analysis/
-│   ├── catalogo.py                      los 91 criterios y sus pesos (§3.2)
+│   ├── catalogo.py                      los 91 criterios, los 12 perfiles y sus
+│   │                                    pesos (§3.2, §3.4)
 │   ├── metricas_por_criterio.py         definición criterio → métricas (§4.8)
 │   ├── gen_cobertura.py                 → Cobertura_Wyscout_vs_SICS.xlsx
 │   ├── gen_metricas.py                  → Metricas_por_criterio.xlsx; valida
@@ -1429,14 +1743,19 @@ uc_scout/
 │   ├── gen_comparacion.py               → Comparacion_mapeos.xlsx (§4.9)
 │   ├── gen_config.py                    → config/*.yaml; verifica lo que emite
 │   ├── gen_criterios_metricas.py        → UC_Criterios_y_Metricas_por_proveedor.xlsx
+│   ├── gen_perfiles.py                  → Perfiles_y_cobertura.xlsx; verifica que
+│   │                                      los 12 perfiles sumen 1.00
 │   ├── Cobertura_Wyscout_vs_SICS.xlsx   qué cubre cada fuente (§4.7)
 │   ├── Metricas_por_criterio.xlsx       qué métricas miden cada criterio (§4.8)
 │   ├── Comparacion_mapeos.xlsx          las dos opciones de mapeo, comparadas
+│   ├── Perfiles_y_cobertura.xlsx        los 12 vectores de peso y qué parte de
+│   │                                      cada perfil se puede medir (§4.10)
 │   └── UC_Criterios_y_Metricas_por_proveedor.xlsx
 │                                         ENTREGABLE: criterio → métricas por
 │                                         proveedor, sin pesos y sin relleno (§4.14)
 ├── config/
-│   ├── criterios.yaml              91 criterios por puesto + pesos (§5.7)
+│   ├── criterios.yaml              91 criterios por puesto + peso por defecto
+│   ├── perfiles.yaml               los 12 perfiles y su vector de pesos (§5.19)
 │   ├── mapeo_<proveedor>.yaml      criterio → métricas, UNO POR PROVEEDOR (§5.1)
 │   ├── diccionario_<proveedor>.yaml  nombre citado → columna real
 │   ├── pesos_contexto.yaml         factores por liga y equipo
@@ -1447,12 +1766,12 @@ uc_scout/
 │   │   ├── archivos.py        carpeta de descargas manuales — hoy, todo
 │   │   └── api.py             cliente de API — cuando exista
 │   ├── metrics/               métricas derivadas del eventing
-│   ├── scoring/               criterio → score → ranking, por proveedor
-│   └── report/                PDF (prioritario) y app de consulta
+│   ├── scoring/               criterio → score → ranking, por proveedor y perfil
+│   └── app/                   dashboard Streamlit local (§5.13)
 └── notebooks/
 ```
 
-Stack: Python, pandas, Parquet + DuckDB. Streamlit para consulta interna.
+Stack: Python, pandas, Parquet + DuckDB. Streamlit local como entregable (§5.13).
 PostgreSQL solo si aparece aplicación multiusuario.
 
 ### Convenciones
@@ -1464,9 +1783,13 @@ PostgreSQL solo si aparece aplicación multiusuario.
 - Nombres de archivo crudo: `{proveedor}_{tipo}_{liga}_{temporada}_{id}.{ext}`.
   Los exports **no contienen su propia identidad** (jugador en Wyscout, equipo y
   partido en el CSV de SICS): el nombre del archivo es metadato, no decoración.
-- **Todo score lleva `proveedor` y `version_config`** como parte de su clave
-  (§5.1, §5.17). Dos scores del mismo jugador con proveedores distintos son dos
-  filas, nunca un promedio.
+- **Todo score lleva `proveedor`, `perfil` y `version_config`** como parte de su
+  clave (§5.1, §5.17, §5.19). Dos scores del mismo jugador con proveedores
+  distintos son dos filas, nunca un promedio. Lo mismo con dos perfiles: el
+  ranking por defecto es un `perfil` más (`<puesto>_defecto`), no la ausencia de
+  uno.
+- `perfil_id` en **minúscula**, `criterio_id` en **mayúscula**. Así no colisionan
+  ni se confunden al leer una clave.
 
 ---
 
@@ -1474,6 +1797,11 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-09-27 | **El entregable pasa a ser un dashboard en Streamlit local, no un PDF** → §5.13, §8. **El proyecto es un TFM de IA aplicada al deporte**: el componente de ML o redes neuronales es requisito y lo central del trabajo; cuál es queda abierto → §1, §6. |
+| 2026-09-20 | **Segunda descarga del Excel de perfiles: no cambia nada del contenido.** Comparadas las dos versiones celda por celda en las cinco hojas: **una sola diferencia**, y es un rótulo —`1.Criterios!E21`, la etiqueta `TOTAL` de la columna del Mediocentro, sustituida por tres espacios; la fórmula de suma de al lado sigue intacta—. Los 91 criterios, los 12 perfiles y los 12 vectores de peso son idénticos, y al regenerar sale lo mismo: los cinco Excel de `analysis/` **sin una sola celda distinta** y los ocho YAML de `config/` **byte a byte iguales** (verificado). Lo único accionable: ese rótulo borrado **rompía la verificación de `gen_config.py`**, que cerraba cada bloque de perfiles al ver `TOTAL` en su propia columna y sin él seguía leyendo hasta el bloque siguiente. Corregido — la fila de cierre se busca sobre la fila entera y una celda con solo espacios cuenta como vacía—, y comprobado que el guardia sigue fallando si `catalogo.py` se desincroniza del Excel. El archivo de `data/` se reemplaza por esta segunda descarga → §2, §3.4. |
+| 2026-09-20 | **`SUPER DESTACADAS` queda descartada** → §4.11. El club confirma que no se va a completar y que **la priorización se expresa solo en los pesos por criterio**. Sale de las preguntas abiertas (§6) y de los pasos pendientes (§7.1), donde llevaba desde el 2026-08-30. Razón de fondo: un criterio al 25 % ya dice dónde mirar, y marcar además qué métricas dentro de él importan sería priorizar dos veces sobre lo mismo en dos idiomas distintos — con perfiles todavía más, porque el mismo criterio pesa 3 % en uno y 17 % en otro y eso ya captura el matiz. Consecuencia: **el modelo de cada proveedor usa todas las métricas que el mapeo asigna a cada criterio**; podar la lista, si hace falta, sale de la revisión con el gerente deportivo (§5.17), no de una columna del Excel. |
+| 2026-09-20 | **Perfiles por puesto: el club entrega `260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx`** → §3.4. Cada puesto pasa a tener uno o más perfiles, y un perfil es **un vector de pesos sobre los mismos criterios**: verificado que los 12 perfiles usan exactamente los criterios de su puesto, con el mismo texto y orden, sin duplicados ni faltantes, y que **los 12 suman 1.00**. El catálogo sigue en 91 criterios y las hojas `2.Metricas_*` son idénticas byte a byte a las anteriores. Cuatro puestos ganan un segundo perfil (Central, Lateral, Extremo, Delantero) y **los otros cuatro tienen uno solo de forma definitiva**, no pendiente. El hallazgo que obliga a reescribir §3.2, §4.10 y §4.13: **el primer perfil NO es la ponderación anterior**, el club la reescribió en esos cuatro puestos (`CB_005` 27 → 7 %, `WG_014` 15 → 7 %, `ST_003` 10 → 3 %…), así que la ponderación del 2026-08-30 **queda sustituida entera** y ya no describe a nada. Arquero, Mediocentro, 2 altura y 3 altura conservan pesos idénticos. Decidido: ranking por defecto = **media simple de los perfiles**, más "Ordenar por perfil X" → §5.19; y el peso huérfano se sigue **sin renormalizar**, ahora por perfil → §5.18. `analysis/catalogo.py` pasa de `PESOS` a `PERFILES` con `PESOS` derivado; nuevo `config/perfiles.yaml`; `gen_config.py` **relee el Excel y falla si `catalogo.py` se desincroniza** —comprobado provocando el fallo—. Nuevo `analysis/gen_perfiles.py` → `Perfiles_y_cobertura.xlsx`. Los cuatro Excel anteriores regeneran sin un número distinto: el catálogo no cambió. |
+| 2026-09-20 | **La cobertura ponderada pasa a ser por perfil** → §4.10, §4.13. Dos perfiles del mismo puesto tienen cobertura distinta porque el criterio sin dato pesa distinto en cada uno. **`Extremo profundo` deja el 55 % de su peso sin medir** (era 42 % el puesto entero), porque el club subió `WG_014` velocidad de 15 % a 23 % y `WG_002` jugar en el sitio de 5 % a 10 % — los dos sin dato. Y medido: **la distinción entre los dos extremos no sobrevive a los datos**, la distancia entre sus vectores cae del 23 % al 16 % al quitar lo que no se mide, mientras que en Central (35 → 37 %), Delantero (24 → 25 %) y Lateral (17 → 22 %) aguanta o se acentúa. Es decir, el club define "extremo profundo" justo por lo que ninguna fuente de eventos puede medir: renormalizar ahí borraría el criterio que define el perfil y devolvería casi el ranking del otro extremo. Nueva pregunta bloqueante en §6: **¿se ofrece `Extremo profundo` como perfil?** |
 | 2026-09-06 | **Entregable de criterios × métricas por proveedor** (`analysis/gen_criterios_metricas.py` → `UC_Criterios_y_Metricas_por_proveedor.xlsx`) → §4.14. Verificado primero que `260825_TFM_UC_Criterios&Metricas.xlsx` es **idéntico byte a byte** a `criterios_finales.xlsx`: el catálogo no cambia, sigue en 91 criterios. La revisión encontró el problema que había que arreglar: **28 celdas listaban métricas junto a criterios que esa fuente no mide** —`Tiros` total en los cinco criterios de tiro por zona, `Carreras en profundidad` en los dos de velocidad, `Foot` en "ambos perfiles"—. Se vacían y se explica el motivo; quedan documentadas en una hoja aparte. Segundo hallazgo: **27 asimetrías entre proveedores**, de las que 25 eran omisiones —la mitad "total" de un par del que solo estaba la mitad "éxito", sin la cual el KPI no es calculable, el mismo defecto que le detectamos al club en §4.9— y 2 son deliberadas. Corregidas las 25: Wyscout pasa a 304 referencias y SICS a 369, todas verificadas contra los exports. Veredicto sobre 91: **40 los mide alguna fuente, 35 solo aproximado, 16 de nadie**. Los pesos no intervinieron en la asignación ni están en el archivo. |
 | 2026-08-30 | **Documentado el peso huérfano** → §4.13, con las dos salidas medidas puesto por puesto. Renormalizar no es neutro: en el extremo convierte `WG_003` de un criterio del 15 % en uno del **26 %**, y sube también los que el club deliberadamente hundió. En delantero, 2 altura, arquero y mediocentro el desplazamiento es de 1-3 puntos y se puede renormalizar sin discusión; en central, lateral y extremo reescribe el perfil. **Regla provisional fijada: no se renormaliza** hasta que el club decida (§5.18), porque hacerlo por defecto es tomar en silencio una decisión que no es nuestra. Anotado que SkillCorner recuperaría 37 de esos 42 puntos del extremo. |
 | 2026-08-30 | **Catálogo, mapeos y Excel migrados a 91 criterios, y `config/` creado.** `analysis/catalogo.py` se regeneró desde `criterios_finales.xlsx` y ahora lleva también **los pesos** (los 8 puestos suman 1.00, verificado) y la trazabilidad de los renombres; `WG_004` sale del mapeo y queda comentado con el motivo. Los tres Excel regenerados: **Wyscout 83 completa / 6 parcial / 2 nula, SICS 78 / 12 / 1**, ventaja WY 12 · SICS 7 · empate 71; fidelidad **WY 25/30/36, SICS 34/39/18**; bloque 4 pasa de 40 a 39 criterios; coincidencia entre mapeos 9 idénticos / 58 alta / 17 media / 16 baja. Nuevo `analysis/gen_config.py` → `config/` con **un mapeo por proveedor** (§5.1), los dos diccionarios y las plantillas de contexto y filtros. Repositorio bajo git, copia privada en `github.com/EioFlc14/uc_scout`. |

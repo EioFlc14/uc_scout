@@ -160,7 +160,7 @@ res['A1'] = 'MÉTRICAS POR CRITERIO — DEFINICIÓN PROPIA'
 res['A1'].font = Font(bold=True, size=15)
 intro = [
     '',
-    'Qué es: para cada uno de los 91 criterios de criterios_finales.xlsx, las métricas de cada fuente que lo miden.',
+    'Qué es: para cada uno de los 91 criterios de 260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx, las métricas de cada fuente que lo miden.',
     '',
     'Cómo se construyó: partiendo del TEXTO del criterio y del inventario real de columnas de cada fuente',
     '(72 de Wyscout, 142 del CSV de SICS, 46 eventos y 171 tags del JSON). No es una traducción del mapeo',

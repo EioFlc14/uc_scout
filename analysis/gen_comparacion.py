@@ -221,7 +221,7 @@ res['A2'] = ('Opción A · CLUB: Datos_Scouting_Wyscout-SICS.xlsx, hoja "Corresp
              'Opción B · PROPIA: analysis/metricas_por_criterio.py.')
 res['A3'] = ('Ninguna de las dos es fuente de verdad. Las métricas del club se tradujeron a '
              'nombre real de columna para poder compararlas; las de la opción propia ya lo son.')
-res['A4'] = ('Universo: los 91 criterios de criterios_finales.xlsx. El eventing se compara aparte y de forma más '
+res['A4'] = ('Universo: los 91 criterios de 260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx. El eventing se compara aparte y de forma más '
              'gruesa: el mapeo del club lo cita en texto libre.')
 for r in (2, 3, 4):
     res.cell(r, 1).alignment = Alignment(wrap_text=True, vertical='top')

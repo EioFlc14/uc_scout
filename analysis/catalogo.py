@@ -1,14 +1,32 @@
 """
-Catálogo de criterios del club — fuente de verdad: `data/criterios_finales.xlsx`
-(hoja `1.Criterios`). 91 criterios, 8 puestos, con el peso que el club asignó
-a cada uno. Cada puesto suma 1.00.
+Catálogo de criterios del club y sus PERFILES por puesto.
 
-Sustituye al catálogo del PDF (92 criterios) el 2026-08-30. Los `criterio_id` no
-cambian: lo que cambió son los nombres para mostrar y la baja de WG_004. Ver
-CLAUDE.md §3.2.
+Fuente de verdad: `data/260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx`
+(hoja `1.Criterios`). 91 criterios, 8 puestos, **12 perfiles**.
 
-Módulo sin efectos: solo datos. Lo importan gen_cobertura.py, gen_metricas.py y
-gen_comparacion.py.
+Un perfil es un vector de pesos sobre el MISMO catálogo de criterios del puesto:
+todos los perfiles de un puesto usan los mismos `criterio_id`, en el mismo orden,
+y cada uno suma 1.00. Lo único que cambia entre perfiles es cuánto pesa cada
+criterio. Ver CLAUDE.md §3.4.
+
+Cuatro puestos tienen dos perfiles (Central, Lateral, Extremo, Delantero) y cuatro
+tienen uno solo (Arquero, Mediocentro, 2 altura, 3 altura) — decisión del club, no
+un pendiente.
+
+`PESOS` son los **pesos por defecto**: la media simple de los perfiles del puesto
+(§5.19). Es lo que usa el ranking por defecto. Para ordenar por un perfil concreto
+se usa `PERFILES[<perfil_id>]['pesos']`.
+
+SUSTITUYE a la ponderación del 2026-08-30 (`criterios_finales.xlsx`): en Central,
+Lateral, Extremo y Delantero el club reescribió también los pesos del primer
+perfil, así que aquella ponderación no describe hoy a ningún perfil. En Arquero,
+Mediocentro, 2 altura y 3 altura los pesos son idénticos a los de entonces
+(verificado).
+
+Los `criterio_id` no cambian. Tampoco cambia el catálogo: siguen siendo 91.
+
+Módulo sin efectos: solo datos. Lo importan gen_cobertura.py, gen_metricas.py,
+gen_comparacion.py y gen_config.py.
 """
 
 # --- ids retirados del catálogo: quemados, no se reutilizan ---
@@ -130,108 +148,243 @@ CATALOGO = [
     ('Delantero', 'ST_013', 'Continuidad en el juego'),
 ]
 
-# --- pesos del club (hoja `1.Criterios`). Cada puesto suma 1.00 ---
-PESOS = {
-    # Arquero
-    'GK_001': 0.25,
-    'GK_002': 0.2,
-    'GK_003': 0.12,
-    'GK_004': 0.07,
-    'GK_005': 0.12,
-    'GK_006': 0.15,
-    'GK_007': 0.09,
-    # Central
-    'CB_001': 0.07,
-    'CB_002': 0.12,
-    'CB_003': 0.1,
-    'CB_004': 0.17,
-    'CB_005': 0.27,
-    'CB_006': 0.02,
-    'CB_007': 0.07,
-    'CB_008': 0.07,
-    'CB_009': 0.02,
-    'CB_010': 0.02,
-    'CB_011': 0.05,
-    'CB_012': 0.02,
-    # Lateral
-    'FB_001': 0.12,
-    'FB_002': 0.1,
-    'FB_003': 0.1,
-    'FB_004': 0.07,
-    'FB_005': 0.12,
-    'FB_006': 0.07,
-    'FB_007': 0.05,
-    'FB_008': 0.02,
-    'FB_009': 0.05,
-    'FB_010': 0.05,
-    'FB_011': 0.07,
-    'FB_012': 0.05,
-    'FB_013': 0.03,
-    'FB_016': 0.03,
-    'FB_014': 0.05,
-    'FB_015': 0.02,
-    # Mediocentro
-    'DM_001': 0.12,
-    'DM_002': 0.15,
-    'DM_003': 0.25,
-    'DM_004': 0.15,
-    'DM_005': 0.12,
-    'DM_006': 0.1,
-    'DM_007': 0.02,
-    'DM_008': 0.07,
-    'DM_009': 0.02,
-    # 2 altura
-    'SH_001': 0.07,
-    'SH_003': 0.07,
-    'SH_004': 0.2,
-    'SH_005': 0.15,
-    'SH_006': 0.1,
-    'SH_007': 0.1,
-    'SH_008': 0.1,
-    'SH_009': 0.12,
-    'SH_010': 0.07,
-    'SH_002': 0.02,
-    # 3 altura
-    'TH_001': 0.15,
-    'TH_002': 0.07,
-    'TH_003': 0.1,
-    'TH_004': 0.08,
-    'TH_005': 0.12,
-    'TH_006': 0.07,
-    'TH_007': 0.1,
-    'TH_008': 0.07,
-    'TH_009': 0.07,
-    'TH_010': 0.05,
-    'TH_011': 0.05,
-    'TH_012': 0.05,
-    'TH_013': 0.02,
-    # Extremo
-    'WG_001': 0.05,
-    'WG_002': 0.05,
-    'WG_003': 0.15,
-    'WG_014': 0.15,
-    'WG_013': 0.12,
-    'WG_006': 0.1,
-    'WG_007': 0.05,
-    'WG_008': 0.07,
-    'WG_009': 0.1,
-    'WG_010': 0.1,
-    'WG_011': 0.04,
-    'WG_012': 0.02,
-    # Delantero
-    'ST_001': 0.1,
-    'ST_002': 0.1,
-    'ST_003': 0.1,
-    'ST_004': 0.07,
-    'ST_005': 0.07,
-    'ST_006': 0.25,
-    'ST_007': 0.07,
-    'ST_008': 0.1,
-    'ST_009': 0.05,
-    'ST_011': 0.05,
-    'ST_012': 0.02,
-    'ST_013': 0.02,
+# --- perfiles del club: un vector de pesos por perfil, todos suman 1.00 ---
+# perfil_id en minúscula, para que nunca se confunda con un criterio_id (mayúscula).
+PERFILES = {
+    'arquero': dict(
+        puesto='Arquero',
+        nombre='Arquero',
+        rotulo_archivo='ARQUERO',
+        pesos={
+            'GK_001': 0.25,
+            'GK_002': 0.2,
+            'GK_003': 0.12,
+            'GK_004': 0.07,
+            'GK_005': 0.12,
+            'GK_006': 0.15,
+            'GK_007': 0.09,
+        }),
+    'central_area': dict(
+        puesto='Central',
+        nombre='Central de área',
+        rotulo_archivo='DEFENSOR CENTRAL DE ÁREA',
+        pesos={
+            'CB_001': 0.15,
+            'CB_002': 0.16,
+            'CB_003': 0.1,
+            'CB_004': 0.23,
+            'CB_005': 0.07,
+            'CB_006': 0.02,
+            'CB_007': 0.05,
+            'CB_008': 0.05,
+            'CB_009': 0.02,
+            'CB_010': 0.06,
+            'CB_011': 0.07,
+            'CB_012': 0.02,
+        }),
+    'central_espacios': dict(
+        puesto='Central',
+        nombre='Central de espacios',
+        rotulo_archivo='DEFENSOR CENTRAL DE ESPACIOS',
+        pesos={
+            'CB_001': 0.05,
+            'CB_002': 0.1,
+            'CB_003': 0.1,
+            'CB_004': 0.1,
+            'CB_005': 0.27,
+            'CB_006': 0.02,
+            'CB_007': 0.15,
+            'CB_008': 0.1,
+            'CB_009': 0.02,
+            'CB_010': 0.02,
+            'CB_011': 0.05,
+            'CB_012': 0.02,
+        }),
+    'lateral_defensivo': dict(
+        puesto='Lateral',
+        nombre='Lateral defensivo',
+        rotulo_archivo='LATERAL DEFENSIVO',
+        pesos={
+            'FB_001': 0.12,
+            'FB_002': 0.1,
+            'FB_003': 0.1,
+            'FB_004': 0.1,
+            'FB_005': 0.12,
+            'FB_006': 0.1,
+            'FB_007': 0.03,
+            'FB_008': 0.02,
+            'FB_009': 0.05,
+            'FB_010': 0.08,
+            'FB_011': 0.04,
+            'FB_012': 0.03,
+            'FB_013': 0.02,
+            'FB_016': 0.02,
+            'FB_014': 0.05,
+            'FB_015': 0.02,
+        }),
+    'lateral_ofensivo': dict(
+        puesto='Lateral',
+        nombre='Lateral ofensivo',
+        rotulo_archivo='LATERAL OFENSIVO',
+        pesos={
+            'FB_001': 0.12,
+            'FB_002': 0.1,
+            'FB_003': 0.1,
+            'FB_004': 0.04,
+            'FB_005': 0.12,
+            'FB_006': 0.04,
+            'FB_007': 0.06,
+            'FB_008': 0.02,
+            'FB_009': 0.05,
+            'FB_010': 0.03,
+            'FB_011': 0.09,
+            'FB_012': 0.06,
+            'FB_013': 0.05,
+            'FB_016': 0.05,
+            'FB_014': 0.05,
+            'FB_015': 0.02,
+        }),
+    'mediocentro': dict(
+        puesto='Mediocentro',
+        nombre='Mediocentro',
+        rotulo_archivo='MEDIOCENTRO',
+        pesos={
+            'DM_001': 0.12,
+            'DM_002': 0.15,
+            'DM_003': 0.25,
+            'DM_004': 0.15,
+            'DM_005': 0.12,
+            'DM_006': 0.1,
+            'DM_007': 0.02,
+            'DM_008': 0.07,
+            'DM_009': 0.02,
+        }),
+    'dos_altura': dict(
+        puesto='2 altura',
+        nombre='2 altura',
+        rotulo_archivo='2 ALTURA',
+        pesos={
+            'SH_001': 0.07,
+            'SH_003': 0.07,
+            'SH_004': 0.2,
+            'SH_005': 0.15,
+            'SH_006': 0.1,
+            'SH_007': 0.1,
+            'SH_008': 0.1,
+            'SH_009': 0.12,
+            'SH_010': 0.07,
+            'SH_002': 0.02,
+        }),
+    'tres_altura': dict(
+        puesto='3 altura',
+        nombre='3 altura',
+        rotulo_archivo='3 ALTURA',
+        pesos={
+            'TH_001': 0.15,
+            'TH_002': 0.07,
+            'TH_003': 0.1,
+            'TH_004': 0.08,
+            'TH_005': 0.12,
+            'TH_006': 0.07,
+            'TH_007': 0.1,
+            'TH_008': 0.07,
+            'TH_009': 0.07,
+            'TH_010': 0.05,
+            'TH_011': 0.05,
+            'TH_012': 0.05,
+            'TH_013': 0.02,
+        }),
+    'extremo_de_juego': dict(
+        puesto='Extremo',
+        nombre='Extremo de juego',
+        rotulo_archivo='EXTREMO DE JUEGO',
+        pesos={
+            'WG_001': 0.05,
+            'WG_002': 0.03,
+            'WG_003': 0.19,
+            'WG_014': 0.07,
+            'WG_013': 0.16,
+            'WG_006': 0.1,
+            'WG_007': 0.05,
+            'WG_008': 0.07,
+            'WG_009': 0.12,
+            'WG_010': 0.1,
+            'WG_011': 0.04,
+            'WG_012': 0.02,
+        }),
+    'extremo_profundo': dict(
+        puesto='Extremo',
+        nombre='Extremo profundo',
+        rotulo_archivo='EXTREMO PROFUNDO',
+        pesos={
+            'WG_001': 0.05,
+            'WG_002': 0.1,
+            'WG_003': 0.07,
+            'WG_014': 0.23,
+            'WG_013': 0.1,
+            'WG_006': 0.1,
+            'WG_007': 0.05,
+            'WG_008': 0.07,
+            'WG_009': 0.07,
+            'WG_010': 0.1,
+            'WG_011': 0.04,
+            'WG_012': 0.02,
+        }),
+    'delantero_posicion': dict(
+        puesto='Delantero',
+        nombre='Delantero de posición',
+        rotulo_archivo='DELANTERO DE POISICIÓN',
+        pesos={
+            'ST_001': 0.15,
+            'ST_002': 0.12,
+            'ST_003': 0.03,
+            'ST_004': 0.02,
+            'ST_005': 0.07,
+            'ST_006': 0.25,
+            'ST_007': 0.12,
+            'ST_008': 0.1,
+            'ST_009': 0.05,
+            'ST_011': 0.05,
+            'ST_012': 0.02,
+            'ST_013': 0.02,
+        }),
+    'delantero_movilidad': dict(
+        puesto='Delantero',
+        nombre='Delantero de movilidad',
+        rotulo_archivo='DELANTERO DE MOVILIDAD',
+        pesos={
+            'ST_001': 0.05,
+            'ST_002': 0.05,
+            'ST_003': 0.17,
+            'ST_004': 0.12,
+            'ST_005': 0.07,
+            'ST_006': 0.25,
+            'ST_007': 0.05,
+            'ST_008': 0.1,
+            'ST_009': 0.05,
+            'ST_011': 0.05,
+            'ST_012': 0.02,
+            'ST_013': 0.02,
+        }),
 }
+
+
+# --- perfiles de cada puesto, en el orden en que aparecen en el Excel ---
+PERFILES_POR_PUESTO = {}
+for _pid, _p in PERFILES.items():
+    PERFILES_POR_PUESTO.setdefault(_p['puesto'], []).append(_pid)
+
+
+# --- pesos por defecto: media simple de los perfiles del puesto (§5.19) ---
+# Con el score como media ponderada lineal, promediar los N scores de perfil y
+# puntuar con la media de los N vectores de peso dan el mismo número, siempre que
+# no se renormalice (§5.18). Por eso el ranking por defecto es este vector.
+PESOS = {}
+for _pos, _pids in PERFILES_POR_PUESTO.items():
+    for _cid in PERFILES[_pids[0]]['pesos']:
+        PESOS[_cid] = round(
+            sum(PERFILES[_p]['pesos'][_cid] for _p in _pids) / len(_pids), 6)
+
 
 # --- nombres anteriores (PDF), solo para trazabilidad de los renombres ---
 NOMBRES_PDF = {

@@ -5,7 +5,8 @@ cada vez que cambie el catálogo, los pesos o el mapeo.
     python3 analysis/gen_config.py
 
 Salidas:
-  config/criterios.yaml              91 criterios, por puesto, con peso (§3.2)
+  config/criterios.yaml              91 criterios, por puesto, con el peso por defecto
+  config/perfiles.yaml               los 12 perfiles y su vector de pesos (§3.4)
   config/mapeo_wyscout.yaml          criterio -> columnas de Wyscout
   config/mapeo_sics.yaml             criterio -> columnas del CSV y del eventing
   config/diccionario_wyscout.yaml    nombre citado por el club -> columna real
@@ -16,21 +17,27 @@ Salidas:
 Un archivo de mapeo por proveedor, como exige la decisión de §5.1: cada proveedor
 tiene su propio modelo. Mover una métrica de un criterio a otro, o sacarla de
 todos, es editar estos YAML — nunca tocar el pipeline (§5.17).
+
+Verifica lo que emite: además de comprobar que cada perfil suma 1.00, relee el
+Excel del club y falla si `catalogo.py` se ha desincronizado de él.
 """
 import ast
 import collections
 import datetime
 import sys
 
+import openpyxl
 import yaml
 
 sys.path.insert(0, 'analysis')
 
-from catalogo import CATALOGO, PESOS, NOMBRES_PDF, RETIRADOS_CATALOGO  # noqa: E402
+from catalogo import (CATALOGO, PESOS, PERFILES, PERFILES_POR_PUESTO,  # noqa: E402
+                      NOMBRES_PDF, RETIRADOS_CATALOGO)
 from metricas_por_criterio import M                                    # noqa: E402
 
 OUT = 'config/'
-VERSION = '2026-08-30'
+VERSION = '2026-09-20'
+FUENTE_XLSX = 'data/260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx'
 ORDEN = ['Arquero', 'Central', 'Lateral', 'Mediocentro',
          '2 altura', '3 altura', 'Extremo', 'Delantero']
 
@@ -59,24 +66,54 @@ def cab(titulo, fuente, extra=''):
 
 # ---------------- criterios y pesos ----------------
 criterios = {'version': VERSION,
-             'fuente': 'data/criterios_finales.xlsx (hoja 1.Criterios)',
+             'fuente': f'{FUENTE_XLSX} (hoja 1.Criterios)',
              'total': len(CATALOGO),
              'puestos': {}}
 for pos in ORDEN:
     items = [(cid, txt) for p, cid, txt in CATALOGO if p == pos]
     criterios['puestos'][pos] = {
         'n': len(items),
+        'perfiles': PERFILES_POR_PUESTO[pos],
         'suma_pesos': round(sum(PESOS[c] for c, _ in items), 4),
-        'criterios': [{'id': c, 'nombre': t, 'peso': PESOS[c]} for c, t in items],
+        'criterios': [{'id': c, 'nombre': t, 'peso_defecto': PESOS[c]}
+                      for c, t in items],
     }
 criterios['ids_retirados'] = RETIRADOS_CATALOGO
 criterios['renombrados_desde_pdf'] = NOMBRES_PDF
 volcar('criterios.yaml',
-       cab('CATÁLOGO DE CRITERIOS Y PESOS DEL CLUB',
-           'data/criterios_finales.xlsx via analysis/catalogo.py',
-           'Los pesos los fija el club y cambian con el tiempo (§5.7). '
-           'Cada puesto suma 1.00; el generador lo verifica.'),
+       cab('CATÁLOGO DE CRITERIOS DEL CLUB · PESOS POR DEFECTO',
+           f'{FUENTE_XLSX} via analysis/catalogo.py',
+           'peso_defecto = media simple de los perfiles del puesto (§5.19), que es '
+           'lo que usa el ranking por defecto. Para ordenar por un perfil concreto, '
+           'ver config/perfiles.yaml. Los pesos los fija el club y cambian con el '
+           'tiempo (§5.7). Cada puesto suma 1.00; el generador lo verifica.'),
        criterios)
+
+# ---------------- perfiles ----------------
+perfiles = {'version': VERSION,
+            'fuente': f'{FUENTE_XLSX} (hoja 1.Criterios)',
+            'total': len(PERFILES),
+            'regla_ranking_defecto': 'media simple de los perfiles del puesto',
+            'perfiles': {}}
+for pos in ORDEN:
+    for pid in PERFILES_POR_PUESTO[pos]:
+        e = PERFILES[pid]
+        perfiles['perfiles'][pid] = {
+            'puesto': pos,
+            'nombre': e['nombre'],
+            'rotulo_archivo': e['rotulo_archivo'],
+            'suma_pesos': round(sum(e['pesos'].values()), 4),
+            'pesos': dict(e['pesos']),
+        }
+volcar('perfiles.yaml',
+       cab('PERFILES POR PUESTO · UN VECTOR DE PESOS POR PERFIL',
+           f'{FUENTE_XLSX} via analysis/catalogo.py',
+           'Un perfil NO cambia el catálogo de criterios del puesto: usa los mismos '
+           'criterio_id y solo cambia cuánto pesa cada uno (§3.4). Cada perfil suma '
+           '1.00. El ranking por defecto es la media simple de los perfiles del '
+           'puesto; "Ordenar por perfil X" usa el vector de X (§5.19). Añadir o '
+           'repesar un perfil es editar esto, nunca el pipeline (§5.7).'),
+       perfiles)
 
 # ---------------- mapeo por proveedor ----------------
 def bloque(cid, campos):
@@ -149,7 +186,66 @@ volcar('filtros.yaml',
 err = []
 for pos, d in criterios['puestos'].items():
     if abs(d['suma_pesos'] - 1.0) > 1e-6:
-        err.append(f'{pos}: los pesos suman {d["suma_pesos"]}, no 1.00')
+        err.append(f'{pos}: los pesos por defecto suman {d["suma_pesos"]}, no 1.00')
+for pid, d in perfiles['perfiles'].items():
+    if abs(d['suma_pesos'] - 1.0) > 1e-6:
+        err.append(f'perfil {pid}: los pesos suman {d["suma_pesos"]}, no 1.00')
+    cat = {c for p, c, _ in CATALOGO if p == d['puesto']}
+    if set(d['pesos']) != cat:
+        err.append(f'perfil {pid}: sus criterios no son los del puesto {d["puesto"]}')
+
+# relee el Excel del club: catalogo.py no puede desincronizarse de la fuente
+_COL = {1: 'Central', 4: 'Mediocentro', 7: 'Delantero', 10: 'Arquero',
+        13: 'Lateral', 16: '2 altura', 19: '3 altura', 22: 'Extremo'}
+_xl = openpyxl.load_workbook(FUENTE_XLSX, data_only=True)['1.Criterios']
+_rows = [list(r) for r in _xl.iter_rows(values_only=True)]
+_por_nombre = {(p, t.strip()): c for p, c, t in CATALOGO}
+
+
+def _txt(v):
+    """Texto de una celda, o '' si está vacía o solo trae espacios.
+
+    El club borró el rótulo TOTAL del Mediocentro en la entrega del 2026-09-20 y
+    dejó tres espacios en su lugar. Una celda en blanco no puede tumbar la
+    verificación: la fila de cierre se localiza por el bloque, no por el rótulo.
+    """
+    return v.strip() if isinstance(v, str) else ('' if v is None else str(v))
+
+
+# filas de cierre de cada bloque: la que lleva TOTAL en alguna columna. Se buscan
+# una vez y sobre toda la fila, para que borrar un rótulo suelto no rompa nada.
+_cierres = [i for i, r in enumerate(_rows)
+            if any(_txt(v) == 'TOTAL' for v in r)]
+_visto = set()
+for _hdr in (1, 23):                       # los dos bloques de perfiles del Excel
+    _fin = next((i for i in _cierres if i > _hdr), len(_rows))
+    for _col, _pos in _COL.items():
+        _rot = _rows[_hdr][_col]
+        _pesos = {}
+        for _r in _rows[_hdr + 1:_fin]:
+            _nom = _txt(_r[_col])
+            if not _nom:
+                continue
+            _cid = _por_nombre.get((_pos, _nom))
+            if _cid is None:
+                err.append(f'{_pos}: el Excel cita un criterio que no está en el '
+                           f'catálogo: {_r[_col]!r}')
+                continue
+            _pesos[_cid] = _r[_col + 1]
+        if not _pesos:
+            continue
+        _pid = next((k for k, v in PERFILES.items()
+                     if v['rotulo_archivo'] == _rot), None)
+        if _pid is None:
+            err.append(f'el Excel trae un perfil que catalogo.py no tiene: {_rot!r}')
+            continue
+        _visto.add(_pid)
+        if PERFILES[_pid]['pesos'] != _pesos:
+            err.append(f'perfil {_pid}: los pesos de catalogo.py no coinciden con '
+                       f'los del Excel')
+if _visto != set(PERFILES):
+    err.append(f'perfiles en catalogo.py que el Excel no trae: '
+               f'{sorted(set(PERFILES) - _visto)}')
 if len(CATALOGO) != len({c for _, c, _ in CATALOGO}):
     err.append('hay criterio_id repetidos')
 faltan = [c for _, c, _ in CATALOGO if c not in M]
@@ -160,5 +256,6 @@ if err:
     for e in err:
         print('  ·', e)
     sys.exit(1)
-print(f'\nOK · {len(CATALOGO)} criterios · 8 puestos, todos suman 1.00 · '
+print(f'\nOK · {len(CATALOGO)} criterios · 8 puestos · {len(PERFILES)} perfiles, '
+      f'todos suman 1.00 y coinciden con el Excel del club · '
       f'2 mapeos por proveedor · 2 diccionarios')
