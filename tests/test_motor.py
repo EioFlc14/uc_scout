@@ -1,0 +1,120 @@
+"""Motor de scoring. Con un solo partido real no se puede VALIDAR un ranking: se
+prueba la mecánica con un caso sintético de resultado conocido, y la tubería de
+punta a punta con las muestras reales (§5.18, §5.19, §5.21)."""
+import numpy as np
+import pandas as pd
+import pytest
+
+from uc_scout import puestos
+from uc_scout.ingest import obtener
+from uc_scout.ingest.sics_csv import parsear as p_csv
+from uc_scout.ingest.sics_json import parsear as p_json
+from uc_scout.ingest.wyscout_xlsx import parsear as p_wy
+from uc_scout.metrics.tabla_sics import tabla_partido
+from uc_scout.rutas import DATA
+from uc_scout.scoring.motor import _yaml, columnas_usadas, perfil_defecto, puntuar, temporada
+
+CFG = _yaml('indicadores_sics.yaml')
+COLS = columnas_usadas(CFG)
+
+
+def centrales(n=12, partidos=10, seed=0):
+    """n centrales de una liga; el jugador 0 es mejor en todo lo de CB_004."""
+    rng = np.random.default_rng(seed)
+    filas = []
+    for j in range(n):
+        for p in range(partidos):
+            f = {c: float(rng.poisson(3)) for c in COLS}
+            f.update({'jugador': f'J{j}', 'liga': 'L', 'temporada': '2026', 'puesto': 'Central',
+                      'minutos': 90.0})
+            dd = rng.poisson(8)
+            f['Defensive Duels'] = dd
+            f['Defensive Duels Won'] = min(dd, rng.binomial(dd, 0.9 if j == 0 else 0.5))
+            f['Tackles'] = 6
+            f['Tackles Won'] = 6 if j == 0 else rng.binomial(6, 0.5)
+            f['Suffered Dribbling'] = 0 if j == 0 else rng.poisson(2)
+            f['Ball Recoveries'] = 12 if j == 0 else rng.poisson(5)
+            f['Defensive Duels'] = dd + (6 if j == 0 else 0)
+            f['Defensive Duels Won'] += 6 if j == 0 else 0
+            filas.append(f)
+    return pd.DataFrame(filas)
+
+
+@pytest.fixture(scope='module')
+def res():
+    t = temporada(centrales(), 'jugador', 'liga', 'temporada', COLS)
+    return puntuar(t, 'sics', umbral_minutos=600)
+
+
+def test_el_mejor_queda_primero(res):
+    c = res.criterios[res.criterios.criterio_id == 'CB_004'].set_index('jugador').score
+    assert c.idxmax() == 'J0'
+    assert c.between(0, 100).all()
+
+
+def test_estados_y_cobertura(res):
+    c = res.criterios[res.criterios.jugador == 'J0'].set_index('criterio_id')
+    assert c.loc['CB_003', 'estado'] == 'no_mide'           # coordinación de línea (§5.16)
+    assert c.loc['CB_001', 'estado'] == 'sin_indicadores_aun'
+    assert c.loc['CB_004', 'estado'] == 'medido'
+    p = res.perfiles[res.perfiles.jugador == 'J0'].set_index('perfil')
+    assert set(p.index) == {'central_area', 'central_espacios', 'central_defecto'}
+    pesos = _yaml('perfiles.yaml')['perfiles']['central_area']['pesos']
+    medidos = c.index[c.estado == 'medido']
+    assert p.loc['central_area', 'cobertura'] == pytest.approx(sum(pesos[k] for k in medidos))
+    # sin renormalizar: los puntos nunca superan 100 × cobertura (§5.18)
+    assert (res.perfiles.puntos <= 100 * res.perfiles.cobertura + 1e-9).all()
+
+
+def test_defecto_es_la_media_de_los_perfiles(res):
+    p = res.perfiles.pivot_table(index='jugador', columns='perfil', values='puntos')
+    assert np.allclose(p.central_defecto, (p.central_area + p.central_espacios) / 2)
+
+
+def test_umbral_y_nulos():
+    d = centrales()
+    d.loc[d.jugador == 'J1', 'minutos'] = 10.0              # 100' en total: no evaluable
+    d.loc[(d.jugador == 'J2') & (d.index % 10 == 0), 'Suffered Dribbling'] = np.nan
+    r = puntuar(temporada(d, 'jugador', 'liga', 'temporada', COLS), 'sics', umbral_minutos=600)
+    assert 'J1' not in set(r.criterios.jugador)
+    j2 = r.criterios[(r.criterios.jugador == 'J2') & (r.criterios.criterio_id == 'CB_004')]
+    assert j2.estado.item() == 'sin_dato'                  # un partido sin dato anula el criterio
+
+
+def test_trazabilidad(res):
+    for d in (res.indicadores, res.criterios, res.perfiles):
+        assert (d.proveedor == 'sics').all()
+        assert d.version_config.nunique() == 1
+
+
+def test_muestra_real_sics_de_punta_a_punta():
+    p = p_json(obtener('sics', str(DATA / 'LIBERTAD FC - UNIVERSIDAD CATOLICA.json')))
+    c = p_csv(obtener('sics_csv', str(DATA / 'SICS.tv-players J24.csv')))
+    t = temporada(tabla_partido(p, c, COLS), 'jugador_id', 'competicion', 'temporada', COLS)
+    r = puntuar(t, 'sics', umbral_minutos=0)
+    # evaluables = los que tienen puesto, que en SICS sale del CSV (12 de la UC)
+    assert set(r.criterios.jugador) == set(t[t.puesto.notna()].jugador)
+    assert len(set(r.criterios.jugador)) == 12
+    assert r.perfiles.cobertura.between(0, 1).all()
+
+
+def test_muestra_real_wyscout_de_punta_a_punta():
+    cfg = _yaml('indicadores_wyscout.yaml')
+    cols = columnas_usadas(cfg)
+    wy = p_wy(obtener('wyscout', str(DATA / 'Player stats A. Londoño - Wyscout.xlsx')))
+    wy['temporada'] = wy.fecha.dt.year.astype(str)
+    mp = puestos.minutos_por_puesto_wyscout(wy, ['jugador_wyscout', 'competicion', 'temporada'])
+    t = temporada(wy, 'jugador_wyscout', 'competicion', 'temporada', cols, minutos_puesto=mp)
+    r = puntuar(t, 'wyscout', umbral_minutos=600)
+    assert len(r.perfiles) and r.perfiles.cobertura.between(0, 1).all()
+    # un jugador solo en su grupo: percentil 50 en todo lo puntuable
+    assert r.indicadores.percentil.dropna().eq(50).all()
+
+
+def test_nombre_del_perfil_por_defecto():
+    assert perfil_defecto('3 altura') == 'tres_altura_defecto'
+    assert perfil_defecto('2 altura') == 'dos_altura_defecto'
+    assert perfil_defecto('Central') == 'central_defecto'
+    ids = set(_yaml('perfiles.yaml')['perfiles'])
+    for puesto in _yaml('criterios.yaml')['puestos']:
+        assert perfil_defecto(puesto) not in ids

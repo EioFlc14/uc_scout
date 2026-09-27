@@ -1,0 +1,65 @@
+"""Tabla jugador × partido de SICS con las columnas que usan los indicadores.
+
+Origen de cada columna (§4.2, config/recetas_sics_json.yaml):
+  · receta `verificada`              → del JSON (trae a todos los jugadores);
+  · receta coherente, sin receta, o
+    métrica de modelo (xG, xT…)      → del CSV del mismo partido.
+
+Si el jugador no está en el CSV (§4.5: el export trae 12 de 16) o no hay CSV,
+las columnas que salen del CSV quedan NULAS: no se rellenan con 0. Un nulo en un
+partido deja nula esa columna en la temporada (motor de scoring).
+
+El puesto del partido sale del CSV (config/puestos.yaml): el JSON no trae posición
+detallada. Sin CSV, el partido no tiene puesto.
+"""
+from functools import cache
+
+import pandas as pd
+import yaml
+
+from uc_scout import puestos
+from uc_scout.ingest.sics_json import PartidoSICS
+from uc_scout.metrics.minutos import minutos_jugados
+from uc_scout.metrics.recetas import aplicar
+from uc_scout.rutas import CONFIG
+
+
+@cache
+def recetas() -> dict:
+    with open(CONFIG / 'recetas_sics_json.yaml', encoding='utf-8') as f:
+        return yaml.safe_load(f)
+
+
+def origen_columnas(columnas: set[str]) -> dict[str, str]:
+    """columna → 'json' | 'csv'."""
+    r = recetas()['recetas']
+    return {c: 'json' if r.get(c, {}).get('estado') == 'verificada' else 'csv' for c in columnas}
+
+
+def tabla_partido(p: PartidoSICS, csv: pd.DataFrame | None, columnas: set[str]) -> pd.DataFrame:
+    origen = origen_columnas(columnas)
+    del_json = {c: recetas()['recetas'][c] for c, o in origen.items() if o == 'json'}
+    del_csv = [c for c, o in origen.items() if o == 'csv']
+
+    m = minutos_jugados(p.eventos, p.alineaciones)
+    m = m[m.minutos > 0].copy()
+    m['nombre_sics'] = m.apellido + ' ' + m.nombre
+    for k in ('competicion', 'temporada', 'fecha'):
+        m[k] = p.partido[k]
+    m['equipo'] = m.equipo_id.map(p.alineaciones.drop_duplicates('equipo_id').set_index('equipo_id').equipo)
+
+    conteos = aplicar(p.eventos, del_json, clave='id').reindex(m.jugador_id).fillna(0)
+    t = m.set_index('jugador_id').join(conteos)
+    for c in del_json:
+        t[c] = t[c].fillna(0) if c in t else 0
+
+    if csv is not None:
+        c = csv.set_index('jugador')
+        t['puesto'] = t.nombre_sics.map(puestos.puesto_sics_csv(csv).set_axis(csv.jugador))
+        for col in del_csv:
+            t[col] = t.nombre_sics.map(c[col]) if col in c else pd.NA
+    else:
+        t['puesto'] = None
+        for col in del_csv:
+            t[col] = pd.NA
+    return t.reset_index()

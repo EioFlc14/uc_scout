@@ -1,0 +1,159 @@
+# INDICADORES POR CRITERIO · WYSCOUT
+# Mismas reglas que config/indicadores_sics.yaml (§5.21). Columnas con el nombre
+# que produce src/uc_scout/ingest/wyscout_xlsx.py (pares ya desdoblados).
+# Tipos: por90, proporcion, diferencia_por90 (Σ num − Σ resta, por 90).
+#
+# `sentido: sin_definir` = el indicador describe un estilo, no una calidad: no hay
+# base para decir si más es mejor. Se calcula y se muestra, pero NO entra al score
+# hasta que el club lo defina (§6).
+#
+# Estado: definidos los 21 criterios del bloque 1 (§4.7). El resto, pendiente.
+
+version: '2026-09-27'
+proveedor: wyscout
+
+metricas_modelo: [xG, xA, xCG]
+
+criterios:
+  GK_005:
+    indicadores:
+      - {id: pases_90, tipo: por90, num: Pases}
+      - {id: pase_pct, tipo: proporcion, num: Pases logrados, den: Pases}
+      - {id: pases_largos_90, tipo: por90, num: Pases largos}
+      - {id: pase_largo_pct, tipo: proporcion, num: Pases largos logrados, den: Pases largos}
+      - {id: pases_adelante_90, tipo: por90, num: Pases hacia adelante}
+      - {id: perdidas_campo_propio_90, tipo: por90, num: Balones perdidos en propia mitad, sentido: menos}
+      - {id: saques_meta_90, tipo: por90, num: Saques de meta}
+      - {id: saques_cortos_pct, tipo: proporcion, num: Saques de meta cortos, den: Saques de meta, sentido: sin_definir}
+      - {id: saques_largos_pct, tipo: proporcion, num: Saques de meta largos, den: Saques de meta, sentido: sin_definir}
+
+  CB_004:
+    indicadores:
+      - {id: duelos_def_90, tipo: por90, num: Duelos defensivos}
+      - {id: duelos_def_pct, tipo: proporcion, num: Duelos defensivos ganados, den: Duelos defensivos}
+      - {id: entradas_90, tipo: por90, num: Entradas a ras de suelo}
+      - {id: entradas_pct, tipo: proporcion, num: Entradas a ras de suelo logradas, den: Entradas a ras de suelo}
+      - {id: interceptaciones_90, tipo: por90, num: Interceptaciones}
+      - {id: recuperaciones_90, tipo: por90, num: Balones recuperados}
+
+  CB_008:
+    indicadores:
+      - {id: pases_90, tipo: por90, num: Pases}
+      - {id: pase_pct, tipo: proporcion, num: Pases logrados, den: Pases}
+      - {id: pases_cortos_90, tipo: diferencia_por90, num: Pases, resta: Pases largos}
+      - {id: pases_adelante_90, tipo: por90, num: Pases hacia adelante}
+      - {id: pase_adelante_pct, tipo: proporcion, num: Pases hacia adelante logrados, den: Pases hacia adelante}
+      - {id: pases_recibidos_90, tipo: por90, num: Pases recibidos}
+      - {id: perdidas_campo_propio_90, tipo: por90, num: Balones perdidos en propia mitad, sentido: menos}
+
+  CB_009:
+    indicadores:
+      - {id: pases_largos_90, tipo: por90, num: Pases largos}
+      - {id: pase_largo_pct, tipo: proporcion, num: Pases largos logrados, den: Pases largos}
+      - {id: pases_adelante_90, tipo: por90, num: Pases hacia adelante}
+      - {id: pases_ultimo_tercio_90, tipo: por90, num: Pases en el último tercio}
+      - {id: pase_ultimo_tercio_pct, tipo: proporcion, num: Pases en el último tercio logrados, den: Pases en el último tercio}
+
+  FB_005:
+    indicadores: &duelo_def_wy
+      - {id: duelos_def_90, tipo: por90, num: Duelos defensivos}
+      - {id: duelos_def_pct, tipo: proporcion, num: Duelos defensivos ganados, den: Duelos defensivos}
+      - {id: entradas_90, tipo: por90, num: Entradas a ras de suelo}
+      - {id: entradas_pct, tipo: proporcion, num: Entradas a ras de suelo logradas, den: Entradas a ras de suelo}
+
+  FB_006:
+    indicadores: &aereo_wy
+      - {id: aereos_90, tipo: por90, num: Duelos aéreos}
+      - {id: aereos_pct, tipo: proporcion, num: Duelos aéreos ganados, den: Duelos aéreos}
+
+  FB_012:
+    indicadores:
+      - {id: centros_90, tipo: por90, num: Centros}
+      - {id: centros_pct, tipo: proporcion, num: Centros precisos, den: Centros}
+      - {id: pases_largos_90, tipo: por90, num: Pases largos}
+      - {id: pase_largo_pct, tipo: proporcion, num: Pases largos logrados, den: Pases largos}
+
+  FB_013:
+    indicadores: &desequilibrio_wy
+      - {id: regates_90, tipo: por90, num: Regates}
+      - {id: regate_pct, tipo: proporcion, num: Regates logrados, den: Regates}
+      - {id: duelos_of_90, tipo: por90, num: Duelos ofensivos}
+      - {id: duelos_of_pct, tipo: proporcion, num: Duelos ofensivos ganados, den: Duelos ofensivos}
+
+  DM_003:
+    # El mapeo trae Pases logrados sin Pases: se usa su volumen (§5.17, a revisar).
+    indicadores:
+      - {id: pases_adelante_90, tipo: por90, num: Pases hacia adelante}
+      - {id: pase_adelante_pct, tipo: proporcion, num: Pases hacia adelante logrados, den: Pases hacia adelante}
+      - {id: pases_logrados_90, tipo: por90, num: Pases logrados}
+      - {id: pases_ultimo_tercio_90, tipo: por90, num: Pases en el último tercio}
+      - {id: pase_ultimo_tercio_pct, tipo: proporcion, num: Pases en el último tercio logrados, den: Pases en el último tercio}
+
+  DM_004:
+    indicadores:
+      - {id: pases_90, tipo: por90, num: Pases}
+      - {id: pase_pct, tipo: proporcion, num: Pases logrados, den: Pases}
+      - {id: pases_recibidos_90, tipo: por90, num: Pases recibidos}
+      - {id: perdidas_campo_propio_90, tipo: por90, num: Balones perdidos en propia mitad, sentido: menos}
+
+  DM_005:
+    indicadores:
+      - {id: pases_largos_90, tipo: por90, num: Pases largos}
+      - {id: pase_largo_pct, tipo: proporcion, num: Pases largos logrados, den: Pases largos}
+      - {id: pases_adelante_90, tipo: por90, num: Pases hacia adelante}
+
+  DM_007:
+    indicadores:
+      - {id: toques_area_90, tipo: por90, num: Toques en el área de penalti}
+      - {id: tiros_90, tipo: por90, num: Tiros}
+      - {id: xg_90, tipo: por90, num: xG}
+      - {id: carreras_profundidad_90, tipo: por90, num: Carreras en profundidad}
+
+  TH_004:
+    indicadores:
+      - {id: toques_area_90, tipo: por90, num: Toques en el área de penalti}
+      - {id: tiros_90, tipo: por90, num: Tiros}
+      - {id: xg_90, tipo: por90, num: xG}
+
+  TH_007:
+    indicadores: *desequilibrio_wy
+
+  TH_008:
+    indicadores:
+      - {id: asistencias_90, tipo: por90, num: Asistencias}
+      - {id: asistencias_tiro_90, tipo: por90, num: Asistencias a tiro}
+      - {id: xa_90, tipo: por90, num: xA}
+      - {id: second_assists_90, tipo: por90, num: Second assists}
+      - {id: pases_al_area_90, tipo: por90, num: Pases hacia el área de penalti}
+      - {id: pase_al_area_pct, tipo: proporcion, num: Pases hacia el área de penalti precisos, den: Pases hacia el área de penalti}
+
+  WG_013:
+    indicadores: *desequilibrio_wy
+
+  WG_006:
+    indicadores:
+      - {id: centros_90, tipo: por90, num: Centros}
+      - {id: centros_pct, tipo: proporcion, num: Centros precisos, den: Centros}
+      - {id: tiros_90, tipo: por90, num: Tiros}
+      - {id: tiros_a_puerta_pct, tipo: proporcion, num: Tiros a puerta, den: Tiros}
+      - {id: xg_90, tipo: por90, num: xG}
+
+  WG_011:
+    indicadores: *duelo_def_wy
+
+  ST_002:
+    indicadores: *aereo_wy
+
+  ST_006:
+    indicadores:
+      - {id: tiros_90, tipo: por90, num: Tiros}
+      - {id: tiros_a_puerta_pct, tipo: proporcion, num: Tiros a puerta, den: Tiros}
+      - {id: conversion_pct, tipo: proporcion, num: Goles, den: Tiros}
+      - {id: goles_sobre_xg_90, tipo: diferencia_por90, num: Goles, resta: xG}
+
+  ST_008:
+    indicadores:
+      - {id: regates_90, tipo: por90, num: Regates}
+      - {id: regate_pct, tipo: proporcion, num: Regates logrados, den: Regates}
+      - {id: tiros_90, tipo: por90, num: Tiros}
+      - {id: xg_90, tipo: por90, num: xG}

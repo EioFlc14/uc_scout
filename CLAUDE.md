@@ -13,8 +13,9 @@ puestos**) · definición propia criterio → métricas adoptada, **por proveedo
 revisable · cobertura de proveedores confirmada por el club · **`config/` en YAML
 generado y verificado, ahora con `perfiles.yaml`** · repositorio bajo git ·
 **implementación en curso: ingesta (SICS JSON y CSV, Wyscout), minutos, puestos,
-tabla maestra y motor de shrinkage + percentil, 28 tests en verde** (§7.2, puntos
-10, 10b, 10c y 13). Falta: indicadores por criterio, scoring y dashboard
+tabla maestra, recetas JSON verificadas, indicadores de 21 criterios y motor de
+scoring de punta a punta, 41 tests en verde** (§7.2, puntos 10 a 14). Falta:
+indicadores de los otros 70 criterios, dashboard y más partidos
 **Última actualización:** 2026-09-27
 
 ---
@@ -1855,7 +1856,51 @@ de esa decisión.
     juego el problema crece, no se encoge: conviene resolverlo con los pocos
     jugadores que hay ahora.
 
-14. **Fórmula de cada criterio**, empezando por los **21 que ambas fuentes cubren
+14. **Hecho a medias el 2026-09-27: los 21 criterios del bloque 1, con motor de
+    scoring de punta a punta.** Lo que hay:
+
+    - **Recetas JSON → columna del CSV** (`analysis/gen_recetas.py` →
+      `config/recetas_sics_json.yaml`), por §4.2: el JSON es la fuente primaria
+      de los conteos. Cada receta la escribe una persona con criterio semántico
+      (no por búsqueda ciega: con un partido, columnas casi vacías coinciden con
+      recetas absurdas) y el generador **calcula su estado** contra los pares
+      JSON + CSV del mismo partido. **47 `verificadas`** (exactas en los 12
+      jugadores y con ≥ 3 jugadores con valor > 0), **16 `coherentes`** (exactas
+      pero con poca evidencia; se sigue usando el CSV) y **0 fallidas**. Hallazgos:
+      los totales de duelos son `Duel Won` + `Duel Lost` con el tag del tipo; "en
+      campo propio" es `x_ini < 52,5`; "en el área" es el **punto final** del pase
+      dentro del área rival. **Los `Touches…` no se reproducen con ninguna
+      combinación de hasta 4 tipos de evento**: salen del CSV.
+    - **`Shot Quality` = `xGOT − xG` exacto** en la muestra: es aditiva y es
+      justo el KPI de `ST_006`.
+    - **El CSV de J24 es solo de la Cato**, no de los dos equipos. Con el JSON los
+      conteos existen para los 31 jugadores; lo que sale del CSV (xG, toques,
+      **puesto**) solo para 12. **Sin CSV no hay puesto en SICS**, y un jugador sin
+      puesto no se puede evaluar. Es un argumento directo para la opción D de §5.20.
+    - **Indicadores** en `config/indicadores_sics.yaml` y
+      `config/indicadores_wyscout.yaml`. Un test exige que solo usen métricas del
+      mapeo de ese criterio y que toda métrica del mapeo se use o se justifique en
+      `no_usadas` (§4.11). Dos asimetrías del mapeo salen a la luz: `DM_005` en
+      SICS y `DM_003` en Wyscout traen la métrica "lograda" sin el total, así que
+      el % no es calculable (§5.17, a revisar).
+    - **Motor** (`src/uc_scout/scoring/motor.py`): temporada → shrinkage →
+      percentil en liga × temporada × puesto → criterio → perfil, con
+      `proveedor`, `perfil` y `version_config` (huella de `config/`) en cada fila.
+      Un nulo en un partido anula esa columna en la temporada; un indicador sin
+      dato deja el criterio `sin_dato`, no se promedia lo que haya. Cada criterio
+      sale con estado `medido` / `sin_dato` / `no_mide` / `sin_indicadores_aun`.
+    - **Probado, no validado**: caso sintético con ganador conocido, invariantes
+      (sin renormalizar, el defecto es la media de los perfiles) y corrida real
+      sobre las dos muestras. Con un partido los grupos son de 1-3 jugadores: los
+      números no significan nada todavía.
+
+    **Pendiente, sin decisión en este documento:** método de shrinkage para las
+    métricas de modelo (xG, xT…), que no son conteos y pueden ser negativas; hoy
+    van sin shrinkage. Y el sentido de los indicadores de estilo (`sentido:
+    sin_definir`, p. ej. reparto de saques cortos/largos del arquero), que se
+    muestran pero no puntúan.
+
+    Texto original del punto: **Fórmula de cada criterio**, empezando por los **21 que ambas fuentes cubren
     completos** (§4.7, bloque 1) y priorizando dentro de ellos **por peso máximo
     entre perfiles**: un criterio que pesa 3 % en un perfil y 17 % en otro es tan
     urgente como uno que pesa 17 % en los dos. La columna "Cómo se calcula (KPI)"
@@ -1907,6 +1952,8 @@ uc_scout/
 │   ├── gen_comparacion.py               → Comparacion_mapeos.xlsx (§4.9)
 │   ├── gen_config.py                    → config/*.yaml; verifica lo que emite
 │   ├── gen_criterios_metricas.py        → UC_Criterios_y_Metricas_por_proveedor.xlsx
+│   ├── gen_recetas.py                   → config/recetas_sics_json.yaml; calcula
+│   │                                      el estado de cada receta contra el CSV
 │   ├── gen_perfiles.py                  → Perfiles_y_cobertura.xlsx; verifica que
 │   │                                      los 12 perfiles sumen 1.00
 │   ├── Cobertura_Wyscout_vs_SICS.xlsx   qué cubre cada fuente (§4.7)
@@ -1925,6 +1972,8 @@ uc_scout/
 │   ├── export_wyscout.yaml     pares de encabezado del export de Wyscout
 │   ├── puestos.yaml            código de posición → puesto del club (a validar)
 │   ├── maestra_manual.yaml     correcciones manuales de la tabla maestra
+│   ├── recetas_sics_json.yaml  JSON → columna del CSV, con estado verificado
+│   ├── indicadores_<proveedor>.yaml  criterio → indicadores (21 de 91 hoy)
 │   ├── pesos_contexto.yaml         factores por liga y equipo
 │   └── filtros.yaml                filtros a demanda (§5.9)
 ├── pyproject.toml             dependencias; entorno con `uv sync`
@@ -1941,9 +1990,12 @@ uc_scout/
 │   │   ├── sics_csv.py        CSV por partido, desalineado corregido (hecho)
 │   │   └── api.py             cliente de API — cuando exista
 │   ├── metrics/               métricas derivadas del eventing
-│   │   └── minutos.py         minutos jugados desde el JSON (hecho)
+│   │   ├── minutos.py         minutos jugados desde el JSON (hecho)
+│   │   ├── recetas.py         aplica recetas JSON → columnas (hecho)
+│   │   └── tabla_sics.py      jugador × partido, JSON o CSV por columna (hecho)
 │   ├── scoring/               criterio → score → ranking, por proveedor y perfil
-│   │   └── estadistica.py     shrinkage bayes empírico + percentil (hecho)
+│   │   ├── estadistica.py     shrinkage bayes empírico + percentil (hecho)
+│   │   └── motor.py           temporada → criterio → perfil (hecho)
 │   └── app/                   dashboard Streamlit local (§5.13)
 └── notebooks/
 ```
@@ -1976,6 +2028,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-09-27 | **Indicadores de los 21 criterios del bloque 1 y motor de scoring de punta a punta** → §7.2, punto 14. 47 recetas JSON verificadas contra el CSV, 16 coherentes, 0 fallidas; los `Touches…` no se reproducen desde el JSON. `Shot Quality` resulta ser `xGOT − xG`. El CSV de J24 es solo de la Cato: sin CSV no hay puesto en SICS, lo que refuerza la opción D de §5.20. Indicadores atados por test al mapeo de cada criterio; salen dos asimetrías del mapeo (`DM_005` SICS, `DM_003` Wyscout). Motor probado con caso sintético y sobre las muestras; no validado, con un partido no se puede. 41 tests en verde. |
 | 2026-09-27 | **Puestos, tabla maestra y motor estadístico** → §7.2, puntos 10c y 13. `config/puestos.yaml` traduce códigos de Wyscout y del CSV de SICS a los 8 puestos, con 11 correspondencias `a_validar`. Parser del CSV de SICS con el desalineado corregido. Tabla maestra SICS ↔ Wyscout por partido + equipo + apellido + inicial: enlaza a Londoño y no enlaza homónimos. Shrinkage Beta-Binomial / Gamma-Poisson y percentil, verificados por simulación. 28 tests en verde. |
 | 2026-09-27 | **Confirmados** el percentil como escala común y el desdoble volumen/90 + % de cada par → §5.21. **Supuesto de trabajo: sin límite de descarga**; los límites de §6 no condicionan el diseño por ahora. |
 | 2026-09-27 | **Decidida la cadena dato → score** → §5.21: agregación de temporada como suma de sumas, indicadores equiponderados dentro de cada criterio, shrinkage por bayes empírico (Beta-Binomial para %, Gamma-Poisson para conteos por 90, prior estimado del grupo) y regla de enlace de la tabla maestra. Quedan como propuesta el percentil como escala común, el desdoble volumen/90 + % de cada par, y la asignación de puesto por código de posición con tabla validada por el club. |
