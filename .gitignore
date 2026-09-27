@@ -11,3 +11,7 @@ venv/
 
 # Sistema
 .DS_Store
+
+# Datos derivados: se regeneran desde data/raw y data/ con el pipeline
+data/interim/
+data/processed/

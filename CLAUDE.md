@@ -11,8 +11,9 @@ criterios **cerrado** (91 criterios) y **ponderado por perfil**
 (`260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx`, **12 perfiles sobre 8
 puestos**) · definición propia criterio → métricas adoptada, **por proveedor** y
 revisable · cobertura de proveedores confirmada por el club · **`config/` en YAML
-generado y verificado, ahora con `perfiles.yaml`** · repositorio bajo git · sin
-código de pipeline todavía
+generado y verificado, ahora con `perfiles.yaml`** · repositorio bajo git ·
+**implementación iniciada: ingesta SICS JSON → Parquet, con tests de aceptación**
+(§7.2, punto 10)
 **Última actualización:** 2026-09-27
 
 ---
@@ -362,12 +363,37 @@ Hechos verificados en la muestra:
   106 cada uno, Shot 34, Pressure 31, Ball Carry 22.
 - **Cancha 105 × 68**, coordenadas `"x;y"` como string. `*PointNorm` es la
   posición **normalizada a dirección de ataque** (espejo `105-x, 68-y` cuando el
-  equipo ataca de derecha a izquierda): 1.520 eventos con norm = raw y 1.351 con
-  norm = espejo. **Usar siempre las Norm** para cualquier métrica espacial.
+  equipo ataca de derecha a izquierda): **1.517 eventos con norm = raw y 1.354
+  con norm = espejo** (total 2.871). **Usar siempre las Norm** para cualquier
+  métrica espacial.
+
+  > **Corregido el 2026-09-27.** Este documento decía 1.520 / 1.351, que no se
+  > pudo reproducir con ningún método de conteo. Lo verificado por el parser
+  > (`tests/test_sics_json.py`): **la Norm es relativa al equipo del evento**, y
+  > se espeja exactamente cuando ese equipo no es el que `attackingDirection`
+  > marca como `leftToRight` en ese período. Son 1.517 eventos, sin una excepción.
 - **Todo evento está espejado**: cada acción genera su gemela contraria
   (`Shot`/`Shot Against`, `Killer Pass`/`Killer Pass Against`, `Duel Won`/
   `Duel Lost`, `Set Pieces`/`Set Pieces Against`). **Riesgo de doble conteo**:
   filtrar siempre por equipo + tipo de evento propio.
+
+  **Verificado el 2026-09-27: los eventos `… Against` llevan el equipo que
+  DEFIENDE**, no el que ejecuta, y sus coordenadas Norm son las de ese equipo.
+  `Shot Against` lleva además como jugador **al arquero que enfrenta el tiro**.
+  Por eso el parser no los borra, solo los marca con `es_espejo`: para acciones
+  propias se filtran fuera, pero sirven para las métricas del defensor.
+  Hay seis: `Assist`, `Killer Pass`, `One-Two`, `Set Pieces`, `Shot`,
+  `Side Balls` + ` Against`. `Duel Won`/`Duel Lost` **no** son espejo en ese
+  sentido: cada uno es el evento propio de uno de los dos duelistas.
+- **Dos claves que esta auditoría no había registrado** (2026-09-27):
+  `result` (`POS`/`NEG`, 103 eventos: duelos y regates) e
+  **`intersectionPoint` / `intersectionPointNorm`** (`x;y;z`, 74 eventos: solo
+  `Shot`, `Shot Against`, `Goal`, `Goal Suffered`), el punto donde el tiro cruza
+  la línea de gol **con su altura**. Es insumo directo para un xG propio (§5.20,
+  opción C).
+- **Los cambios y expulsiones sí están en el JSON**: `Player In` / `Player Out`
+  (9 y 9) y `Red Card` (2), con minuto. Es lo que permite calcular minutos
+  jugados sin depender del CSV.
 - **`idGroup` enlaza los eventos de una misma jugada** (la acción, su espejo y
   los eventos de contexto). Es la llave para reconstruir secuencias: pase →
   remate, pérdida → presión, conducción → centro.
@@ -1697,10 +1723,22 @@ de esa decisión.
    proveedores (§5.3). Coste casi cero y gana semanas. La Copa Ecuador solo está
    en SICS (§4.12), así que esos partidos hay que sacarlos de ahí sí o sí.
 
-10. **Parser del JSON** → tabla larga de eventos: evento, tags, jugador, equipo,
-   coordenadas **Norm**, período, **minuto absoluto** (el del archivo reinicia por
-   tiempo), `idGroup`. Con el filtro de espejos por equipo para no doblar conteos
-   (§4.1). Es la base de todo lo demás y no depende de ninguna decisión pendiente.
+10. ~~**Parser del JSON**~~ **Hecho el 2026-09-27**: `src/uc_scout/ingest/sics_json.py`
+   → `data/interim/sics/<partido_id>_eventos.parquet` y `_alineaciones.parquet`.
+   Una fila por evento, con tags, jugador, receptor, equipo, coordenadas Norm (y
+   crudas con sufijo `_raw`), punto de línea de gol, período, **tiempo continuo**
+   (`t_ini_s`, `t_fin_s`), `id_grupo` y la marca `es_espejo`. La duración de cada
+   período es el final de su último evento, **una aproximación**: el JSON no trae
+   el pitido final. Se ejecuta con
+   `uv run python -m uc_scout.ingest.sics_json <archivo.json>`.
+
+   **Aceptación, `tests/test_sics_json.py`, 9 tests en verde:** reproduce
+   **exactamente** el CSV de SICS en pases, pases precisos, tiros, dribles,
+   killer passes **y recuperaciones** para los 12 jugadores (§4.2); 3.081
+   eventos, 46 tipos, 85 tags, 567 sin jugador, las 31 `Pressure` sin jugador y
+   31 jugadores con eventos (§4.1). Siguiente paso natural: **minutos jugados**
+   desde `Player In`/`Player Out`/`Red Card`, contrastados con el `Play Time` del
+   CSV (§4.5).
 
 11. ~~**Migrar catálogo, pesos y mapeo a `config/`.**~~ **Hecho el 2026-08-30,
     ampliado con perfiles el 2026-09-20**, con `analysis/gen_config.py`, que es
@@ -1761,8 +1799,12 @@ de esa decisión.
 
 ## 8. Estructura del repositorio
 
-**Estado real hoy:** existen `CLAUDE.md`, `data/` (con los insumos sueltos, sin
-subcarpetas), `analysis/` y `config/`. Falta todo `src/` y `notebooks/`. El
+**Estado real hoy (2026-09-27):** existen `CLAUDE.md`, `data/` (insumos sueltos,
+más `raw/sics/` y `raw/wyscout/` vacías para las descargas nuevas), `analysis/`,
+`config/`, `src/uc_scout/` con la ingesta SICS y `tests/`. Faltan métricas,
+scoring, app y `notebooks/`. Las muestras se quedan en `data/` porque los
+generadores de `analysis/` leen de ahí. `data/interim/` y `data/processed/` son
+derivados y no se versionan. El
 repositorio está bajo git desde el 2026-08-30, con copia privada en
 `github.com/EioFlc14/uc_scout`.
 
@@ -1800,10 +1842,14 @@ uc_scout/
 │   ├── diccionario_<proveedor>.yaml  nombre citado → columna real
 │   ├── pesos_contexto.yaml         factores por liga y equipo
 │   └── filtros.yaml                filtros a demanda (§5.9)
-├── src/
+├── pyproject.toml             dependencias; entorno con `uv sync`
+├── tests/                     aceptación contra las cifras verificadas
+├── src/uc_scout/
+│   ├── rutas.py               rutas del repo, en un solo sitio
 │   ├── ingest/                interfaz única: (proveedor × medio)
 │   │   ├── base.py            obtener(proveedor, partido/jugador) → crudo
 │   │   ├── archivos.py        carpeta de descargas manuales — hoy, todo
+│   │   ├── sics_json.py       JSON de eventing → Parquet (hecho)
 │   │   └── api.py             cliente de API — cuando exista
 │   ├── metrics/               métricas derivadas del eventing
 │   ├── scoring/               criterio → score → ranking, por proveedor y perfil
@@ -1812,6 +1858,8 @@ uc_scout/
 ```
 
 Stack: Python, pandas, Parquet + DuckDB. Streamlit local como entregable (§5.13).
+Entorno gestionado con **uv**; `uv sync` creó el venv con **Python 3.12.13**, no
+con el 3.14 del sistema (`requires-python >= 3.12`). Tests: `uv run pytest`.
 PostgreSQL solo si aparece aplicación multiusuario.
 
 ### Convenciones
@@ -1837,6 +1885,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-09-27 | **Arranca la implementación: fases 0 y 1.** `pyproject.toml` + uv, paquete `src/uc_scout/`, interfaz de ingesta proveedor × medio (§5.8) y **parser del JSON de SICS → Parquet** (§7.2, punto 10). Aceptación en verde: **reproduce exactamente el CSV** en 5 métricas + recuperaciones para los 12 jugadores, y todas las cifras de §4.1 salvo una. **Corregida §4.1**: norm = raw son **1.517** y espejo **1.354**, no 1.520 / 1.351; la cifra anterior no se pudo reproducir, y la nueva cuadra exacta con `attackingDirection`. Registrado lo que la auditoría no tenía: los `… Against` van con el **equipo que defiende** (y `Shot Against` con su arquero); existen `result` e `intersectionPoint` (con altura del tiro); y `Player In`/`Out` y `Red Card` permiten calcular minutos. |
 | 2026-09-27 | **Documentadas las opciones de IA del TFM** → §5.20: A valor de la acción (red neuronal, supervisada), B embeddings + similaridad + arquetipos, C xG propio, D clasificador de puesto; y lo descartado por el diseño (nota del ojeador, traducción entre proveedores, criterios sin dato, autoría de presiones). Preferencia por B, sin decidir. |
 | 2026-09-27 | **El entregable pasa a ser un dashboard en Streamlit local, no un PDF** → §5.13, §8. **El proyecto es un TFM de IA aplicada al deporte**: el componente de ML o redes neuronales es requisito y lo central del trabajo; cuál es queda abierto → §1, §6. |
 | 2026-09-20 | **Segunda descarga del Excel de perfiles: no cambia nada del contenido.** Comparadas las dos versiones celda por celda en las cinco hojas: **una sola diferencia**, y es un rótulo —`1.Criterios!E21`, la etiqueta `TOTAL` de la columna del Mediocentro, sustituida por tres espacios; la fórmula de suma de al lado sigue intacta—. Los 91 criterios, los 12 perfiles y los 12 vectores de peso son idénticos, y al regenerar sale lo mismo: los cinco Excel de `analysis/` **sin una sola celda distinta** y los ocho YAML de `config/` **byte a byte iguales** (verificado). Lo único accionable: ese rótulo borrado **rompía la verificación de `gen_config.py`**, que cerraba cada bloque de perfiles al ver `TOTAL` en su propia columna y sin él seguía leyendo hasta el bloque siguiente. Corregido — la fila de cierre se busca sobre la fila entera y una celda con solo espacios cuenta como vacía—, y comprobado que el guardia sigue fallando si `catalogo.py` se desincroniza del Excel. El archivo de `data/` se reemplaza por esta segunda descarga → §2, §3.4. |
