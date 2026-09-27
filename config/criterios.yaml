@@ -1,11 +1,11 @@
 # CATÁLOGO DE CRITERIOS DEL CLUB · PESOS POR DEFECTO
-# Generado por analysis/gen_config.py el 2026-09-20. No editar a mano
+# Generado por analysis/gen_config.py el 2026-09-27. No editar a mano
 # salvo que se sepa lo que se hace: hay un generador que lo sobrescribe.
 # Fuente: data/260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx via analysis/catalogo.py
 #
 # peso_defecto = media simple de los perfiles del puesto (§5.19), que es lo que usa el ranking por defecto. Para ordenar por un perfil concreto, ver config/perfiles.yaml. Los pesos los fija el club y cambian con el tiempo (§5.7). Cada puesto suma 1.00; el generador lo verifica.
 
-version: '2026-09-20'
+version: '2026-09-27'
 fuente: data/260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx (hoja 1.Criterios)
 total: 91
 puestos:

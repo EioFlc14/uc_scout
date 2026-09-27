@@ -1,11 +1,11 @@
 # PERFILES POR PUESTO · UN VECTOR DE PESOS POR PERFIL
-# Generado por analysis/gen_config.py el 2026-09-20. No editar a mano
+# Generado por analysis/gen_config.py el 2026-09-27. No editar a mano
 # salvo que se sepa lo que se hace: hay un generador que lo sobrescribe.
 # Fuente: data/260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx via analysis/catalogo.py
 #
 # Un perfil NO cambia el catálogo de criterios del puesto: usa los mismos criterio_id y solo cambia cuánto pesa cada uno (§3.4). Cada perfil suma 1.00. El ranking por defecto es la media simple de los perfiles del puesto; "Ordenar por perfil X" usa el vector de X (§5.19). Añadir o repesar un perfil es editar esto, nunca el pipeline (§5.7).
 
-version: '2026-09-20'
+version: '2026-09-27'
 fuente: data/260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx (hoja 1.Criterios)
 total: 12
 regla_ranking_defecto: media simple de los perfiles del puesto

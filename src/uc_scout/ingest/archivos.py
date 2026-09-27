@@ -29,3 +29,30 @@ class SicsJsonArchivos(Fuente):
 
     def listar(self) -> list[str]:
         return sorted(p.name for p in self.carpeta.glob('*.json'))
+
+
+@registrar
+class WyscoutXlsxArchivos(Fuente):
+    """Export "Player stats" de Wyscout, un .xlsx por jugador (§4.4).
+
+    El export no contiene la identidad del jugador: solo está en el nombre del
+    archivo, así que el crudo lo lleva junto a las filas.
+    """
+    proveedor = 'wyscout'
+    medio = 'archivos'
+
+    def __init__(self, carpeta: Path | str = RAW / 'wyscout'):
+        self.carpeta = Path(carpeta)
+
+    def _ruta(self, ref: str) -> Path:
+        p = Path(ref)
+        return p if p.is_file() else self.carpeta / ref
+
+    def obtener(self, ref: str) -> dict:
+        import openpyxl
+        ruta = self._ruta(ref)
+        ws = openpyxl.load_workbook(ruta, data_only=True, read_only=True).worksheets[0]
+        return {'archivo': ruta.name, 'filas': [list(r) for r in ws.iter_rows(values_only=True)]}
+
+    def listar(self) -> list[str]:
+        return sorted(p.name for p in self.carpeta.glob('*.xlsx'))

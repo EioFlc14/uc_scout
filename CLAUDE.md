@@ -12,8 +12,8 @@ criterios **cerrado** (91 criterios) y **ponderado por perfil**
 puestos**) · definición propia criterio → métricas adoptada, **por proveedor** y
 revisable · cobertura de proveedores confirmada por el club · **`config/` en YAML
 generado y verificado, ahora con `perfiles.yaml`** · repositorio bajo git ·
-**implementación iniciada: ingesta SICS JSON → Parquet, con tests de aceptación**
-(§7.2, punto 10)
+**implementación iniciada: ingesta SICS JSON y Wyscout → Parquet y minutos
+jugados, con tests de aceptación** (§7.2, puntos 10 y 10b)
 **Última actualización:** 2026-09-27
 
 ---
@@ -481,6 +481,10 @@ Mismo jugador, mismo partido (Londoño, Libertad-UC, 55 minutos):
   minutos).
 - **El archivo no contiene el nombre ni el id del jugador**: la identidad está
   solo en el nombre del archivo. El parser debe extraerla de ahí.
+- **El marcador de `Partido` puede llevar sufijo** (verificado el 2026-09-27):
+  `1:1 (P)` en 2 filas y `4:1 (E)` en 1. Su significado no está documentado en lo
+  que tenemos (¿penaltis, prórroga?); el parser lo guarda tal cual en
+  `sufijo_marcador` sin interpretarlo.
 
 ### 4.5 SICS — CSV por partido
 
@@ -1612,6 +1616,8 @@ Del proveedor y sus límites:
 - [ ] ¿**API** en SICS, Wyscout, SkillCorner u Opta? Cambia la ingesta, no el
       resto del pipeline (§5.8).
 - [ ] Confirmar con SICS por qué el CSV de J24 trae 12 de 16 jugadores.
+      **Descartado que sea un filtro por minutos** (2026-09-27): falta Martínez,
+      titular con 75,4 min, y están Cacciabue (50,8) y Mina (75,7).
 - [ ] Criterio para gastar los **45 JSON semanales**: ¿qué partidos se priorizan?
       Con la Copa Ecuador solo en SICS, entra en la cuenta.
 
@@ -1736,9 +1742,20 @@ de esa decisión.
    **exactamente** el CSV de SICS en pases, pases precisos, tiros, dribles,
    killer passes **y recuperaciones** para los 12 jugadores (§4.2); 3.081
    eventos, 46 tipos, 85 tags, 567 sin jugador, las 31 `Pressure` sin jugador y
-   31 jugadores con eventos (§4.1). Siguiente paso natural: **minutos jugados**
-   desde `Player In`/`Player Out`/`Red Card`, contrastados con el `Play Time` del
-   CSV (§4.5).
+   31 jugadores con eventos (§4.1).
+
+10b. ~~**Minutos jugados y parser de Wyscout.**~~ **Hecho el 2026-09-27.**
+
+   - `src/uc_scout/metrics/minutos.py`: entra en 0 (titular) o en su
+     `Player In`; sale en el primero de `Player Out` / `Red Card`, o al final.
+     **Reproduce exacto el `Play Time` del CSV, redondeado al minuto, en los 12
+     jugadores** (`tests/test_minutos.py`); las dos rojas de Libertad cortan bien.
+   - `src/uc_scout/ingest/wyscout_xlsx.py`: export "Player stats" → tabla
+     jugador × partido, identidad desde el nombre del archivo, pares de
+     encabezado desdoblados con `config/export_wyscout.yaml`. Verificado contra
+     §4.4 (188 filas, 72 columnas, 13 competiciones, 4 posiciones nulas) y los
+     valores de §4.3; **las métricas que cita `mapeo_wyscout.yaml` existen todas**
+     (`tests/test_wyscout_xlsx.py`).
 
 11. ~~**Migrar catálogo, pesos y mapeo a `config/`.**~~ **Hecho el 2026-08-30,
     ampliado con perfiles el 2026-09-20**, con `analysis/gen_config.py`, que es
@@ -1751,6 +1768,7 @@ de esa decisión.
     | `config/mapeo_wyscout.yaml` | criterio → columnas de Wyscout, con su fidelidad |
     | `config/mapeo_sics.yaml` | criterio → columnas del CSV y referencias al eventing |
     | `config/diccionario_*.yaml` | nombre citado por el club → columna real, por proveedor |
+    | `config/export_wyscout.yaml` | los 21 pares de encabezado combinado del export → nombre de cada columna (2026-09-27); el generador falla si no coinciden con el export real |
     | `config/pesos_contexto.yaml` | plantilla vacía: factores por liga y equipo, los define el club |
     | `config/filtros.yaml` | filtros a demanda (§5.9), apagados por defecto |
 
@@ -1840,6 +1858,7 @@ uc_scout/
 │   ├── perfiles.yaml               los 12 perfiles y su vector de pesos (§5.19)
 │   ├── mapeo_<proveedor>.yaml      criterio → métricas, UNO POR PROVEEDOR (§5.1)
 │   ├── diccionario_<proveedor>.yaml  nombre citado → columna real
+│   ├── export_wyscout.yaml     pares de encabezado del export de Wyscout
 │   ├── pesos_contexto.yaml         factores por liga y equipo
 │   └── filtros.yaml                filtros a demanda (§5.9)
 ├── pyproject.toml             dependencias; entorno con `uv sync`
@@ -1850,8 +1869,10 @@ uc_scout/
 │   │   ├── base.py            obtener(proveedor, partido/jugador) → crudo
 │   │   ├── archivos.py        carpeta de descargas manuales — hoy, todo
 │   │   ├── sics_json.py       JSON de eventing → Parquet (hecho)
+│   │   ├── wyscout_xlsx.py    export "Player stats" → Parquet (hecho)
 │   │   └── api.py             cliente de API — cuando exista
 │   ├── metrics/               métricas derivadas del eventing
+│   │   └── minutos.py         minutos jugados desde el JSON (hecho)
 │   ├── scoring/               criterio → score → ranking, por proveedor y perfil
 │   └── app/                   dashboard Streamlit local (§5.13)
 └── notebooks/
@@ -1885,6 +1906,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-09-27 | **Minutos jugados y parser de Wyscout** → §7.2, punto 10b. Los minutos calculados solo con el JSON **reproducen exacto el `Play Time` del CSV** en los 12 jugadores; eso **descarta que el CSV filtre por minutos** (§6): falta un titular de 75 min y está uno de 51. El parser de Wyscout pasa §4.3 y §4.4 y encuentra las métricas del mapeo en el export. `gen_config.py` emite `config/export_wyscout.yaml` con los 21 pares de encabezado y comprueba que coincidan con el export; versión de `config/` → 2026-09-27, sin cambios de contenido en los otros ocho YAML. Hallado: el marcador de Wyscout puede llevar sufijo `(P)` / `(E)`, sin significado documentado. |
 | 2026-09-27 | **Arranca la implementación: fases 0 y 1.** `pyproject.toml` + uv, paquete `src/uc_scout/`, interfaz de ingesta proveedor × medio (§5.8) y **parser del JSON de SICS → Parquet** (§7.2, punto 10). Aceptación en verde: **reproduce exactamente el CSV** en 5 métricas + recuperaciones para los 12 jugadores, y todas las cifras de §4.1 salvo una. **Corregida §4.1**: norm = raw son **1.517** y espejo **1.354**, no 1.520 / 1.351; la cifra anterior no se pudo reproducir, y la nueva cuadra exacta con `attackingDirection`. Registrado lo que la auditoría no tenía: los `… Against` van con el **equipo que defiende** (y `Shot Against` con su arquero); existen `result` e `intersectionPoint` (con altura del tiro); y `Player In`/`Out` y `Red Card` permiten calcular minutos. |
 | 2026-09-27 | **Documentadas las opciones de IA del TFM** → §5.20: A valor de la acción (red neuronal, supervisada), B embeddings + similaridad + arquetipos, C xG propio, D clasificador de puesto; y lo descartado por el diseño (nota del ojeador, traducción entre proveedores, criterios sin dato, autoría de presiones). Preferencia por B, sin decidir. |
 | 2026-09-27 | **El entregable pasa a ser un dashboard en Streamlit local, no un PDF** → §5.13, §8. **El proyecto es un TFM de IA aplicada al deporte**: el componente de ML o redes neuronales es requisito y lo central del trabajo; cuál es queda abierto → §1, §6. |

@@ -11,6 +11,7 @@ Salidas:
   config/mapeo_sics.yaml             criterio -> columnas del CSV y del eventing
   config/diccionario_wyscout.yaml    nombre citado por el club -> columna real
   config/diccionario_sics.yaml       ídem para SICS
+  config/export_wyscout.yaml         estructura del export: pares de encabezado
   config/pesos_contexto.yaml         factores por liga y equipo (plantilla vacía)
   config/filtros.yaml                filtros a demanda (§5.9)
 
@@ -33,10 +34,10 @@ sys.path.insert(0, 'analysis')
 
 from catalogo import (CATALOGO, PESOS, PERFILES, PERFILES_POR_PUESTO,  # noqa: E402
                       NOMBRES_PDF, RETIRADOS_CATALOGO)
-from metricas_por_criterio import M                                    # noqa: E402
+from metricas_por_criterio import M, PARES_WY                          # noqa: E402
 
 OUT = 'config/'
-VERSION = '2026-09-20'
+VERSION = '2026-09-27'
 FUENTE_XLSX = 'data/260825_TFM_UC_Criterios&Metricas+Perfiles.xlsx'
 ORDEN = ['Arquero', 'Central', 'Lateral', 'Mediocentro',
          '2 altura', '3 altura', 'Extremo', 'Delantero']
@@ -156,6 +157,19 @@ for prov, dic, arch in [('wyscout', DIC_WY, 'diccionario_wyscout.yaml'),
             'entradas': len(dic), 'sin_columna_real': sin_col,
             'traduccion': dict(sorted(dic.items()))})
 
+# ---------------- estructura del export de Wyscout ----------------
+# El export trae encabezados combinados de dos celdas ("Pases / logrados"): la
+# segunda columna llega sin nombre. El parser de src/ los desdobla con esto, y
+# así produce exactamente los nombres que usa mapeo_wyscout.yaml (§4.4).
+volcar('export_wyscout.yaml',
+       cab('ESTRUCTURA DEL EXPORT DE WYSCOUT · PARES DE ENCABEZADO',
+           'analysis/metricas_por_criterio.py (PARES_WY)',
+           'Encabezado combinado del export -> nombre de cada una de sus dos columnas. '
+           'Ojo: no todos son total/éxito; "Balones perdidos / propia mitad" es total '
+           'y subconjunto por zona (§4.4).'),
+       {'version': VERSION, 'proveedor': 'wyscout',
+        'pares': {k: list(v) for k, v in PARES_WY.items()}})
+
 # ---------------- plantillas a rellenar ----------------
 volcar('pesos_contexto.yaml',
        cab('FACTORES DE AJUSTE POR LIGA Y POR EQUIPO', 'pendiente: los define el club (§5.7)',
@@ -246,6 +260,14 @@ for _hdr in (1, 23):                       # los dos bloques de perfiles del Exc
 if _visto != set(PERFILES):
     err.append(f'perfiles en catalogo.py que el Excel no trae: '
                f'{sorted(set(PERFILES) - _visto)}')
+# los pares deben ser exactamente los encabezados combinados del export real
+_wy = openpyxl.load_workbook('data/Player stats A. Londoño - Wyscout.xlsx',
+                             data_only=True).worksheets[0]
+_h = [c.value for c in _wy[1]]
+_comb = {_h[i].strip() for i in range(len(_h) - 1) if _h[i] and _h[i + 1] is None}
+if _comb != set(PARES_WY):
+    err.append(f'PARES_WY no coincide con los encabezados combinados del export: '
+               f'sobran {sorted(set(PARES_WY) - _comb)}, faltan {sorted(_comb - set(PARES_WY))}')
 if len(CATALOGO) != len({c for _, c, _ in CATALOGO}):
     err.append('hay criterio_id repetidos')
 faltan = [c for _, c, _ in CATALOGO if c not in M]
@@ -258,4 +280,4 @@ if err:
     sys.exit(1)
 print(f'\nOK · {len(CATALOGO)} criterios · 8 puestos · {len(PERFILES)} perfiles, '
       f'todos suman 1.00 y coinciden con el Excel del club · '
-      f'2 mapeos por proveedor · 2 diccionarios')
+      f'2 mapeos por proveedor · 2 diccionarios · {len(PARES_WY)} pares del export Wyscout')

@@ -1,0 +1,73 @@
+# ESTRUCTURA DEL EXPORT DE WYSCOUT · PARES DE ENCABEZADO
+# Generado por analysis/gen_config.py el 2026-09-27. No editar a mano
+# salvo que se sepa lo que se hace: hay un generador que lo sobrescribe.
+# Fuente: analysis/metricas_por_criterio.py (PARES_WY)
+#
+# Encabezado combinado del export -> nombre de cada una de sus dos columnas. Ojo: no todos son total/éxito; "Balones perdidos / propia mitad" es total y subconjunto por zona (§4.4).
+
+version: '2026-09-27'
+proveedor: wyscout
+pares:
+  Acciones totales / logradas:
+  - Acciones totales
+  - Acciones logradas
+  Tiros / logrados:
+  - Tiros
+  - Tiros a puerta
+  Pases / logrados:
+  - Pases
+  - Pases logrados
+  Pases largos / logrados:
+  - Pases largos
+  - Pases largos logrados
+  Centros / precisos:
+  - Centros
+  - Centros precisos
+  Regates / logrados:
+  - Regates
+  - Regates logrados
+  Duelos / ganados:
+  - Duelos
+  - Duelos ganados
+  Duelos aéreos / ganados:
+  - Duelos aéreos
+  - Duelos aéreos ganados
+  Balones perdidos / propia mitad:
+  - Balones perdidos
+  - Balones perdidos en propia mitad
+  Balones recuperados / mitad adv.:
+  - Balones recuperados
+  - Balones recuperados en mitad adv.
+  Duelos defensivos / ganados:
+  - Duelos defensivos
+  - Duelos defensivos ganados
+  Duelos por balón perdido / ganados:
+  - Duelos por balón perdido
+  - Duelos por balón perdido ganados
+  Entradas a ras de suelo / logradas:
+  - Entradas a ras de suelo
+  - Entradas a ras de suelo logradas
+  Duelos ofensivos / ganados:
+  - Duelos ofensivos
+  - Duelos ofensivos ganados
+  Pases en profundidad / logrados:
+  - Pases en profundidad
+  - Pases en profundidad logrados
+  Pases en el último tercio / logrados:
+  - Pases en el último tercio
+  - Pases en el último tercio logrados
+  Pases hacia el área de penalti/precisos:
+  - Pases hacia el área de penalti
+  - Pases hacia el área de penalti precisos
+  Pases hacia adelante / logrados:
+  - Pases hacia adelante
+  - Pases hacia adelante logrados
+  Pases hacia atrás / logrados:
+  - Pases hacia atrás
+  - Pases hacia atrás logrados
+  Paradas / de reflejos:
+  - Paradas
+  - Paradas de reflejos
+  Cesión al arquero / logrados:
+  - Cesión al arquero
+  - Cesión al arquero logrados
