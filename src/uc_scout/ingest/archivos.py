@@ -56,3 +56,27 @@ class WyscoutXlsxArchivos(Fuente):
 
     def listar(self) -> list[str]:
         return sorted(p.name for p in self.carpeta.glob('*.xlsx'))
+
+
+@registrar
+class SicsCsvArchivos(Fuente):
+    """CSV de SICS por partido (§4.5). No dice de qué equipo ni de qué partido es:
+    eso solo está en el nombre del archivo, que viaja con el crudo."""
+    proveedor = 'sics_csv'
+    medio = 'archivos'
+
+    def __init__(self, carpeta: Path | str = RAW / 'sics'):
+        self.carpeta = Path(carpeta)
+
+    def _ruta(self, ref: str) -> Path:
+        p = Path(ref)
+        return p if p.is_file() else self.carpeta / ref
+
+    def obtener(self, ref: str) -> dict:
+        import csv
+        ruta = self._ruta(ref)
+        with open(ruta, encoding='utf-8', newline='') as f:
+            return {'archivo': ruta.name, 'filas': list(csv.reader(f))}
+
+    def listar(self) -> list[str]:
+        return sorted(p.name for p in self.carpeta.glob('*.csv'))

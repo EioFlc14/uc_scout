@@ -1,0 +1,72 @@
+# CÓDIGO DE POSICIÓN DEL PROVEEDOR → PUESTO DEL CLUB
+# Archivo editado a mano (no lo genera gen_config.py). Lo valida el club (§5.21).
+#
+# Regla: el puesto de un jugador en un partido sale del código de posición que da
+# el proveedor; su puesto de temporada es aquel donde sumó más minutos.
+#
+# Cada código lleva:
+#   puesto     uno de los 8 puestos del club (§3.1)
+#   visto      true si el código aparece en las muestras de data/; false si se toma
+#              de la nomenclatura del proveedor sin haberlo visto aún en un export
+#   a_validar  true si la correspondencia no es obvia y la tiene que confirmar el club
+#
+# Un código que no esté aquí NO se adivina: el partido queda sin puesto y el
+# pipeline lo reporta (src/uc_scout/puestos.py).
+
+version: '2026-09-27'
+puestos: [Arquero, Central, Lateral, Mediocentro, 2 altura, 3 altura, Extremo, Delantero]
+
+wyscout:
+  # Columna "Posición específica". Puede traer varios códigos en un mismo partido
+  # ("CF, RW"). El orden no está documentado, así que no se asume que el primero
+  # sea el principal: los minutos se reparten a partes iguales entre los puestos
+  # distintos que resulten.
+  multi_codigo: reparto_igual
+  codigos:
+    GK:    {puesto: Arquero,     visto: false, a_validar: false}
+    CB:    {puesto: Central,     visto: false, a_validar: false}
+    LCB:   {puesto: Central,     visto: false, a_validar: false}
+    RCB:   {puesto: Central,     visto: false, a_validar: false}
+    LCB3:  {puesto: Central,     visto: false, a_validar: false}
+    RCB3:  {puesto: Central,     visto: false, a_validar: false}
+    LB:    {puesto: Lateral,     visto: false, a_validar: false}
+    RB:    {puesto: Lateral,     visto: false, a_validar: false}
+    LB5:   {puesto: Lateral,     visto: false, a_validar: true, nota: "lateral de línea de 5"}
+    RB5:   {puesto: Lateral,     visto: false, a_validar: true, nota: "lateral de línea de 5"}
+    LWB:   {puesto: Lateral,     visto: false, a_validar: true, nota: "carrilero; ¿lateral o extremo?"}
+    RWB:   {puesto: Lateral,     visto: false, a_validar: true, nota: "carrilero; ¿lateral o extremo?"}
+    DMF:   {puesto: Mediocentro, visto: true,  a_validar: false, nota: "pivote único"}
+    LDMF:  {puesto: Mediocentro, visto: false, a_validar: true, nota: "doble pivote; ¿mediocentro o 2 altura?"}
+    RDMF:  {puesto: Mediocentro, visto: false, a_validar: true, nota: "doble pivote; ¿mediocentro o 2 altura?"}
+    LCMF3: {puesto: 2 altura,    visto: true,  a_validar: false, nota: "interior de un medio del 4-3-3 (§3.1)"}
+    RCMF3: {puesto: 2 altura,    visto: true,  a_validar: false, nota: "interior de un medio del 4-3-3 (§3.1)"}
+    LCMF:  {puesto: 2 altura,    visto: true,  a_validar: true, nota: "medio centro de un medio de dos"}
+    RCMF:  {puesto: 2 altura,    visto: true,  a_validar: true, nota: "medio centro de un medio de dos"}
+    AMF:   {puesto: 3 altura,    visto: true,  a_validar: false, nota: "entre líneas, cerca del área (§3.1)"}
+    LAMF:  {puesto: Extremo,     visto: true,  a_validar: true, nota: "mediapunta abierto; ¿extremo o 3 altura?"}
+    RAMF:  {puesto: Extremo,     visto: true,  a_validar: true, nota: "mediapunta abierto; ¿extremo o 3 altura?"}
+    LW:    {puesto: Extremo,     visto: true,  a_validar: false}
+    RW:    {puesto: Extremo,     visto: true,  a_validar: false}
+    LWF:   {puesto: Extremo,     visto: true,  a_validar: false}
+    RWF:   {puesto: Extremo,     visto: true,  a_validar: false}
+    CF:    {puesto: Delantero,   visto: true,  a_validar: false}
+    SS:    {puesto: Delantero,   visto: false, a_validar: true, nota: "segundo delantero; ¿delantero o 3 altura?"}
+
+sics_csv:
+  # Columna "Position" del CSV por partido (que por el desalineado de §4.5 trae la
+  # posición detallada). Solo los valores vistos en la muestra: el vocabulario
+  # completo de SICS no lo conocemos todavía.
+  # El JSON de SICS no trae posición detallada (solo 4 macropuestos y el hueco en
+  # la formación), así que el puesto de SICS sale del CSV (§5.21: se descargan ambos).
+  codigos:
+    Centre-Back:          {puesto: Central,     visto: true, a_validar: false}
+    Left-Back:            {puesto: Lateral,     visto: true, a_validar: false}
+    Right-Back:           {puesto: Lateral,     visto: true, a_validar: false}
+    Defensive Midfielder: {puesto: Mediocentro, visto: true, a_validar: true, nota: "¿pivote único o doble pivote?"}
+    Attacking Midfielder: {puesto: 3 altura,    visto: true, a_validar: true, nota: "¿3 altura o 2 altura?"}
+    Left Winger:          {puesto: Extremo,     visto: true, a_validar: false}
+    Right Winger:         {puesto: Extremo,     visto: true, a_validar: false}
+    Centre-Forward:       {puesto: Delantero,   visto: true, a_validar: false}
+  # El arquero llega con "Position" vacía y "Goalkeeper" como macropuesto.
+  macro_si_vacio:
+    Goalkeeper: Arquero

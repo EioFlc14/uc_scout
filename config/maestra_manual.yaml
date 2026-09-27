@@ -1,0 +1,16 @@
+# CORRECCIONES MANUALES DE LA TABLA MAESTRA DE JUGADORES (§4.6, §5.21)
+# Archivo editado a mano. Manda sobre el enlace automático.
+#
+#   forzar:  enlaza un nombre de Wyscout con un id de SICS aunque la regla no lo
+#            encuentre o encuentre varios candidatos.
+#   impedir: evita un enlace que la regla haría y es falso (homónimos).
+#
+# Formato:
+#   forzar:
+#     - {wyscout: "A. Londoño", sics_id: 12345, nota: "por qué"}
+#   impedir:
+#     - {wyscout: "J. Pérez", sics_id: 67890, nota: "por qué"}
+
+version: '2026-09-27'
+forzar: []
+impedir: []

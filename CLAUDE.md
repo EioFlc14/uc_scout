@@ -12,8 +12,9 @@ criterios **cerrado** (91 criterios) y **ponderado por perfil**
 puestos**) · definición propia criterio → métricas adoptada, **por proveedor** y
 revisable · cobertura de proveedores confirmada por el club · **`config/` en YAML
 generado y verificado, ahora con `perfiles.yaml`** · repositorio bajo git ·
-**implementación iniciada: ingesta SICS JSON y Wyscout → Parquet y minutos
-jugados, con tests de aceptación** (§7.2, puntos 10 y 10b)
+**implementación en curso: ingesta (SICS JSON y CSV, Wyscout), minutos, puestos,
+tabla maestra y motor de shrinkage + percentil, 28 tests en verde** (§7.2, puntos
+10, 10b, 10c y 13). Falta: indicadores por criterio, scoring y dashboard
 **Última actualización:** 2026-09-27
 
 ---
@@ -1594,19 +1595,25 @@ criterio del club menciona.
       por **mismo partido (fecha + rival) + mismo equipo + apellido sin tildes +
       inicial**, con un archivo de correcciones manuales en `config/`.
 
-    **Propuesto, pendiente de confirmar:**
-
-    - **Escala común = percentil dentro del grupo de comparación** (§5.4). Hace
-      falta porque los indicadores tienen unidades distintas (%, por 90, xG) y hay
-      que sumarlos: primero dentro del criterio, después entre criterios con los
-      pesos del perfil.
-    - **Cada par total/éxito da dos indicadores: volumen por 90 y % de éxito.** Así
-      el porcentaje no esconde el volumen. Por eso el "indicador" no es la columna
-      cruda: `Pases` y `Pases logrados` juntas no son dos indicadores de volumen.
+    - **Escala común = percentil dentro del grupo de comparación** (§5.4),
+      confirmado el 2026-09-27. Hace falta porque los indicadores tienen unidades
+      distintas (%, por 90, xG) y hay que sumarlos: primero dentro del criterio,
+      después entre criterios con los pesos del perfil. Los indicadores donde
+      "menos es mejor" (pérdidas, regates sufridos) se invierten.
+    - **Cada par total/éxito da dos indicadores: volumen por 90 y % de éxito**,
+      confirmado el 2026-09-27. Así el porcentaje no esconde el volumen. Por eso el
+      "indicador" no es la columna cruda: `Pases` y `Pases logrados` juntas no son
+      dos indicadores de volumen.
     - **Puesto por partido desde el código de posición del proveedor, y puesto de
-      temporada = el de más minutos.** La tabla de correspondencias va en
-      `config/` y la valida el club: Mediocentro, 2 altura y 3 altura no tienen una
-      traducción obvia.
+      temporada = el de más minutos** → `config/puestos.yaml`. La tabla la valida
+      el club: Mediocentro, 2 altura, 3 altura y los carrileros no tienen una
+      traducción obvia, y van marcados `a_validar`.
+
+    **Supuesto de trabajo: sin límite de descarga** (decisión del 2026-09-27). Se
+    diseña como si se pudiera descargar todo lo necesario: ligas enteras para los
+    grupos de comparación y, en SICS, el JSON **y** el CSV de cada partido. El
+    tope de ~45 JSON por semana y la duda del export masivo de Wyscout (§6) no
+    condicionan el diseño; si luego aprietan, se resuelve entonces.
 
 
 ---
@@ -1821,7 +1828,29 @@ de esa decisión.
     **`analysis/Perfiles_y_cobertura.xlsx`**, que es la cobertura ponderada por
     perfil (§4.10) y el material para llevarle §4.13 al club.
 
-13. **Tabla maestra de jugadores**: SICS id ↔ nombre Wyscout ↔ Transfermarkt id,
+10c. ~~**Puestos, CSV de SICS y motor estadístico.**~~ **Hecho el 2026-09-27.**
+
+   - `config/puestos.yaml` + `src/uc_scout/puestos.py`: código de posición →
+     puesto del club; puesto de temporada = el de más minutos, con su cuota. Un
+     código desconocido no se adivina. En Wyscout, varios códigos en un partido
+     reparten los minutos a partes iguales, porque el orden de los códigos no está
+     documentado. **11 correspondencias van `a_validar` por el club.** Un test
+     comprueba que las marcas `visto` coincidan exactamente con los códigos de las
+     muestras.
+   - `src/uc_scout/ingest/sics_csv.py`: corrige el desalineado de §4.5 y extrae el
+     año de nacimiento de `Citizenship`. Es la única fuente de posición detallada
+     en SICS: el JSON solo trae 4 macropuestos, que además **no siempre coinciden
+     con los del CSV** (Mejía es `Midfielder` en el JSON y `Forward` en el CSV).
+   - `src/uc_scout/scoring/estadistica.py`: Beta-Binomial, Gamma-Poisson y
+     percentil de rango medio (§5.21). Probado contra el ejemplo de §5.21 y contra
+     simulaciones con la verdad conocida: recupera el prior y reduce el error
+     frente a la tasa cruda.
+
+13. ~~**Tabla maestra de jugadores**~~ **Hecha el 2026-09-27** para SICS ↔ Wyscout
+    (`src/uc_scout/maestra.py`, correcciones en `config/maestra_manual.yaml`):
+    enlaza A. Londoño con su id de SICS, marca los homónimos como `conflicto` y no
+    los enlaza. Transfermarkt, pendiente. Texto original del punto:
+    SICS id ↔ nombre Wyscout ↔ Transfermarkt id,
     resuelta por nombre + año de nacimiento + club (§4.6). Con más proveedores en
     juego el problema crece, no se encoge: conviene resolverlo con los pocos
     jugadores que hay ahora.
@@ -1894,21 +1923,27 @@ uc_scout/
 │   ├── mapeo_<proveedor>.yaml      criterio → métricas, UNO POR PROVEEDOR (§5.1)
 │   ├── diccionario_<proveedor>.yaml  nombre citado → columna real
 │   ├── export_wyscout.yaml     pares de encabezado del export de Wyscout
+│   ├── puestos.yaml            código de posición → puesto del club (a validar)
+│   ├── maestra_manual.yaml     correcciones manuales de la tabla maestra
 │   ├── pesos_contexto.yaml         factores por liga y equipo
 │   └── filtros.yaml                filtros a demanda (§5.9)
 ├── pyproject.toml             dependencias; entorno con `uv sync`
 ├── tests/                     aceptación contra las cifras verificadas
 ├── src/uc_scout/
 │   ├── rutas.py               rutas del repo, en un solo sitio
+│   ├── puestos.py             código de posición → puesto (hecho)
+│   ├── maestra.py             tabla maestra SICS ↔ Wyscout (hecho)
 │   ├── ingest/                interfaz única: (proveedor × medio)
 │   │   ├── base.py            obtener(proveedor, partido/jugador) → crudo
 │   │   ├── archivos.py        carpeta de descargas manuales — hoy, todo
 │   │   ├── sics_json.py       JSON de eventing → Parquet (hecho)
 │   │   ├── wyscout_xlsx.py    export "Player stats" → Parquet (hecho)
+│   │   ├── sics_csv.py        CSV por partido, desalineado corregido (hecho)
 │   │   └── api.py             cliente de API — cuando exista
 │   ├── metrics/               métricas derivadas del eventing
 │   │   └── minutos.py         minutos jugados desde el JSON (hecho)
 │   ├── scoring/               criterio → score → ranking, por proveedor y perfil
+│   │   └── estadistica.py     shrinkage bayes empírico + percentil (hecho)
 │   └── app/                   dashboard Streamlit local (§5.13)
 └── notebooks/
 ```
@@ -1941,6 +1976,8 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-09-27 | **Puestos, tabla maestra y motor estadístico** → §7.2, puntos 10c y 13. `config/puestos.yaml` traduce códigos de Wyscout y del CSV de SICS a los 8 puestos, con 11 correspondencias `a_validar`. Parser del CSV de SICS con el desalineado corregido. Tabla maestra SICS ↔ Wyscout por partido + equipo + apellido + inicial: enlaza a Londoño y no enlaza homónimos. Shrinkage Beta-Binomial / Gamma-Poisson y percentil, verificados por simulación. 28 tests en verde. |
+| 2026-09-27 | **Confirmados** el percentil como escala común y el desdoble volumen/90 + % de cada par → §5.21. **Supuesto de trabajo: sin límite de descarga**; los límites de §6 no condicionan el diseño por ahora. |
 | 2026-09-27 | **Decidida la cadena dato → score** → §5.21: agregación de temporada como suma de sumas, indicadores equiponderados dentro de cada criterio, shrinkage por bayes empírico (Beta-Binomial para %, Gamma-Poisson para conteos por 90, prior estimado del grupo) y regla de enlace de la tabla maestra. Quedan como propuesta el percentil como escala común, el desdoble volumen/90 + % de cada par, y la asignación de puesto por código de posición con tabla validada por el club. |
 | 2026-09-27 | **Minutos jugados y parser de Wyscout** → §7.2, punto 10b. Los minutos calculados solo con el JSON **reproducen exacto el `Play Time` del CSV** en los 12 jugadores; eso **descarta que el CSV filtre por minutos** (§6): falta un titular de 75 min y está uno de 51. El parser de Wyscout pasa §4.3 y §4.4 y encuentra las métricas del mapeo en el export. `gen_config.py` emite `config/export_wyscout.yaml` con los 21 pares de encabezado y comprueba que coincidan con el export; versión de `config/` → 2026-09-27, sin cambios de contenido en los otros ocho YAML. Hallado: el marcador de Wyscout puede llevar sufijo `(P)` / `(E)`, sin significado documentado. |
 | 2026-09-27 | **Arranca la implementación: fases 0 y 1.** `pyproject.toml` + uv, paquete `src/uc_scout/`, interfaz de ingesta proveedor × medio (§5.8) y **parser del JSON de SICS → Parquet** (§7.2, punto 10). Aceptación en verde: **reproduce exactamente el CSV** en 5 métricas + recuperaciones para los 12 jugadores, y todas las cifras de §4.1 salvo una. **Corregida §4.1**: norm = raw son **1.517** y espejo **1.354**, no 1.520 / 1.351; la cifra anterior no se pudo reproducir, y la nueva cuadra exacta con `attackingDirection`. Registrado lo que la auditoría no tenía: los `… Against` van con el **equipo que defiende** (y `Shot Against` con su arquero); existen `result` e `intersectionPoint` (con altura del tiro); y `Player In`/`Out` y `Red Card` permiten calcular minutos. |
