@@ -12,7 +12,8 @@ from uc_scout.ingest.sics_json import parsear as p_json
 from uc_scout.ingest.wyscout_xlsx import parsear as p_wy
 from uc_scout.metrics.tabla_sics import tabla_partido
 from uc_scout.rutas import DATA
-from uc_scout.scoring.motor import _yaml, columnas_usadas, perfil_defecto, puntuar, temporada
+from uc_scout.scoring.motor import (_yaml, columnas_usadas, perfil_defecto, puntuar, repartir,
+                                    temporada, vectores_puesto)
 
 CFG = _yaml('indicadores_sics.yaml')
 COLS = columnas_usadas(CFG)
@@ -60,10 +61,31 @@ def test_estados_y_cobertura(res):
     p = res.perfiles[res.perfiles.jugador == 'J0'].set_index('perfil')
     assert set(p.index) == {'central_area', 'central_espacios', 'central_defecto'}
     pesos = _yaml('perfiles.yaml')['perfiles']['central_area']['pesos']
+    medibles = set(c.index[c.estado != 'no_mide'])
     medidos = c.index[c.estado == 'medido']
-    assert p.loc['central_area', 'cobertura'] == pytest.approx(sum(pesos[k] for k in medidos))
-    # sin renormalizar: los puntos nunca superan 100 × cobertura (§5.18)
+    total = sum(pesos[k] for k in medibles)
+    # el peso de lo que SICS no mide se reparte entre lo que sí (§5.18)
+    assert p.loc['central_area', 'cobertura'] == pytest.approx(sum(pesos[k] for k in medidos) / total)
+    assert p.loc['central_area', 'peso_medible'] == pytest.approx(total)
     assert (res.perfiles.puntos <= 100 * res.perfiles.cobertura + 1e-9).all()
+
+
+@pytest.mark.parametrize('proveedor', ['sics', 'wyscout'])
+def test_reparto_del_peso_no_medible(proveedor):
+    mapeo = _yaml(f'mapeo_{proveedor}.yaml')['criterios']
+    medibles = {cid for cid, m in mapeo.items() if m['fidelidad'] != 'no mide'}
+    perfiles = _yaml('perfiles.yaml')['perfiles']
+    for puesto in _yaml('criterios.yaml')['puestos']:
+        for pid, (w, medible) in vectores_puesto(puesto, perfiles, medibles).items():
+            assert w.sum() == pytest.approx(1)
+            assert set(w.index[w > 0]) <= medibles             # lo no medible pesa 0
+            assert 0 < medible <= 1
+    # proporcional: entre dos criterios medibles se conserva la razón que puso el club
+    w, medible = repartir(perfiles['extremo_profundo']['pesos'], medibles)
+    orig = perfiles['extremo_profundo']['pesos']
+    assert w['WG_013'] / w['WG_006'] == pytest.approx(orig['WG_013'] / orig['WG_006'])
+    if proveedor == 'sics':
+        assert medible == pytest.approx(0.45)                   # §4.10
 
 
 def test_defecto_es_la_media_de_los_perfiles(res):

@@ -13,8 +13,12 @@ que citan los indicadores.
      → percentil en el grupo, invertido si "menos es mejor".
   4. Criterio = media simple de sus indicadores con sentido definido. Si falta
      alguno, el criterio queda sin dato: no se promedia lo que haya.
-  5. Perfil: puntos = Σ peso × score de los criterios con dato; cobertura = Σ peso
-     de esos criterios. NO se renormaliza (§5.18): "41 sobre 45".
+  5. Perfil: los criterios que el proveedor no mide (`no mide` en su mapeo) se
+     conocen de antemano y salen del vector; el peso del club se reparte en
+     proporción entre los que sí mide, por perfil y por proveedor (§5.18).
+     puntos = Σ peso ajustado × score de los criterios con dato; cobertura = Σ peso
+     ajustado de esos criterios (1 si todo lo medible tiene dato). `peso_medible`
+     es la parte del vector original del club que el proveedor puede medir.
 """
 import hashlib
 from dataclasses import dataclass
@@ -53,6 +57,29 @@ class Resultado:
     indicadores: pd.DataFrame
     criterios: pd.DataFrame
     perfiles: pd.DataFrame
+
+
+def repartir(pesos: dict, medibles: set[str]) -> tuple[pd.Series, float]:
+    """Vector del club sin los criterios que el proveedor no mide, vuelto a sumar 1 (§5.18).
+
+    Devuelve (pesos ajustados, fracción del vector original que es medible).
+    """
+    w = pd.Series(pesos, dtype=float)
+    base = w[w.index.isin(medibles)]
+    return base / base.sum(), float(base.sum())
+
+
+def vectores_puesto(puesto: str, perfiles: dict, medibles: set[str]) -> dict:
+    """Perfiles del puesto + `<puesto>_defecto`, ya ajustados a lo medible.
+
+    El defecto es la media simple de los vectores ajustados de los perfiles: así
+    sigue valiendo que su score es la media de los scores de perfil (§5.19).
+    """
+    v = {pid: repartir(p['pesos'], medibles) for pid, p in perfiles.items()
+         if p['puesto'] == puesto}
+    w = pd.concat([w for w, _ in v.values()], axis=1).fillna(0).mean(axis=1)
+    v[perfil_defecto(puesto)] = (w, float(np.mean([m for _, m in v.values()])))
+    return v
 
 
 def columnas_usadas(cfg: dict) -> set[str]:
@@ -170,19 +197,16 @@ def puntuar(temp: pd.DataFrame, proveedor: str, umbral_minutos: float | None = N
                           'fidelidad': mapeo[cid]['fidelidad']})
     cri_df = pd.DataFrame(filas)
 
-    # ---- perfiles del puesto + el vector por defecto (§5.19)
+    # ---- perfiles del puesto + el vector por defecto (§5.19), ajustados a lo medible
+    medibles = {cid for cid, m in mapeo.items() if m['fidelidad'] != 'no mide'}
     filas = []
     for (jug, liga, temp_, puesto), g in cri_df.groupby(['jugador', 'liga', 'temporada', 'puesto']):
         s = g.set_index('criterio_id').score
-        vectores = {pid: p['pesos'] for pid, p in perfiles.items() if p['puesto'] == puesto}
-        vectores[perfil_defecto(puesto)] = {
-            c['id']: c['peso_defecto'] for c in criterios_cat[puesto]['criterios']}
-        for pid, w in vectores.items():
-            w = pd.Series(w)
+        for pid, (w, medible) in vectores_puesto(puesto, perfiles, medibles).items():
             con = s.reindex(w.index).notna()
             filas.append({'jugador': jug, 'liga': liga, 'temporada': temp_, 'puesto': puesto,
                           'perfil': pid, 'puntos': float((w[con] * s.reindex(w.index)[con]).sum()),
-                          'cobertura': float(w[con].sum())})
+                          'cobertura': float(w[con].sum()), 'peso_medible': medible})
     per_df = pd.DataFrame(filas)
 
     for d in (ind_df, cri_df, per_df):

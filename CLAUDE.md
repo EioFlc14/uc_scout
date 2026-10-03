@@ -14,9 +14,9 @@ revisable · cobertura de proveedores confirmada por el club · **`config/` en Y
 generado y verificado, ahora con `perfiles.yaml`** · repositorio bajo git ·
 **implementación en curso: ingesta (SICS JSON y CSV, Wyscout), minutos, puestos,
 tabla maestra, recetas JSON verificadas, indicadores de 21 criterios y motor de
-scoring de punta a punta, 41 tests en verde** (§7.2, puntos 10 a 14). Falta:
+scoring de punta a punta, 43 tests en verde** (§7.2, puntos 10 a 14). Falta:
 indicadores de los otros 70 criterios, dashboard y más partidos
-**Última actualización:** 2026-09-27
+**Última actualización:** 2026-10-02
 
 ---
 
@@ -995,10 +995,10 @@ Dos lecturas prácticas:
 - **Comparar perfiles por su score no es comparar lo mismo.** El 0-100 ya es
   relativo a puesto y liga (§5.4), y además está construido sobre fracciones muy
   distintas del perfil: 95 % del delantero de posición, 45 % del extremo profundo.
-- **Falta la decisión sobre el peso huérfano**, desarrollada en **§4.13** con las
-  dos opciones, el efecto medido en cada perfil y las preguntas concretas para el
-  club. Hasta que respondan, la regla es no renormalizar y reportar la cobertura
-  ponderada de esta tabla junto a cada score (§5.18).
+- **El peso huérfano se reparte entre lo medible** (decidido el 2026-10-02,
+  §4.13, §5.18). La cobertura de esta tabla se sigue mostrando como
+  `peso_medible`, para que se vea sobre qué fracción del vector del club se
+  construyó cada score.
 
 ### 4.11 Las hojas de métricas del Excel del club
 
@@ -1104,6 +1104,13 @@ Ninguno de los dos está contratado. Lo que sí queda fijado es que **el diseño
 puede asumir dos proveedores** (§5.1, §5.8).
 
 ### 4.13 El peso huérfano: qué pasa si nadie decide
+
+> **Decidido el 2026-10-02: opción A, renormalizar.** Lo que un proveedor no mide
+> se sabe de antemano —está en su mapeo— y no depende del jugador. Por eso esos
+> criterios salen del vector y su peso se reparte **en proporción** entre los que
+> sí se miden, por perfil y por proveedor. Se acepta conscientemente que eso
+> desfavorezca o desdibuje algunos perfiles, empezando por `Extremo profundo`.
+> El análisis de abajo se conserva como registro de lo que implica (§5.18).
 
 Es la pregunta abierta más importante que hay hoy, y la única que **se resuelve
 sola en la peor dirección si no se plantea**. Esta sección es el material para
@@ -1216,10 +1223,9 @@ No "A o B", sino cuatro preguntas concretas y en este orden:
    perfiles" (5 %), que no es tracking sino saber con qué pie se ejecuta cada
    acción. **Es la única opción que vuelve innecesarias las anteriores** (§4.12).
 
-> **Mientras no haya respuesta**, la regla provisional es la opción B: no
-> renormalizar y reportar la cobertura junto a cada score, **una cobertura por
-> perfil** (§5.6, §5.18). Es la única que no toma en silencio una decisión que es
-> del club.
+> ~~**Mientras no haya respuesta**, la regla provisional es la opción B~~.
+> **Sustituido el 2026-10-02 por la opción A** (ver la nota al inicio de esta
+> sección y §5.18). Las preguntas 2 a 4 siguen en pie.
 
 ### 4.14 El archivo de entrega: criterios × métricas por proveedor
 
@@ -1495,12 +1501,29 @@ criterio del club menciona.
     pudo medirse — **por perfil, que es donde el número cambia** (§4.10). Ni se
     inventa un proxy, ni se esconde: se muestra.
 
-    **Regla provisional sobre el peso huérfano, hasta que el club decida (§4.13):
-    no se renormaliza.** El score se calcula sobre la cobertura real y se reporta
-    junto a ella. Renormalizar por defecto sería tomar en silencio una decisión
-    que es del club, y en `Extremo profundo` borraría el criterio que define el
-    perfil —velocidad, 23 %, el más caro que el club asignó ahí— para entregar en
-    su lugar un ranking casi idéntico al de `Extremo de juego`.
+    **El peso huérfano se renormaliza** (decisión del 2026-10-02, sustituye a la
+    regla provisional de no renormalizar). Qué criterios no mide cada proveedor
+    se sabe desde el inicio —`fidelidad: no mide` en su `mapeo_<proveedor>.yaml`—,
+    así que:
+
+    - esos criterios **salen del vector** de cada perfil, para ese proveedor;
+    - su peso se **reparte en proporción** entre los criterios medibles: el
+      vector ajustado vuelve a sumar 1 y conserva las razones que puso el club;
+    - **se acepta que eso desfavorezca a algunos puestos o perfiles.** En
+      `Extremo profundo` (SICS) solo es medible el 45 % del vector, y velocidad
+      (23 %) pasa a valer 0; el ranking se parece mucho al de `Extremo de juego`
+      (§4.13).
+
+    Lo que **no** cambia: dentro de un criterio solo existen los indicadores con
+    métrica (§5.21), y un dato que falta **en un jugador concreto** —nulo en un
+    partido, criterio medible aún sin indicadores— no se renormaliza: baja la
+    `cobertura` de ese jugador, que va de 0 a 1 sobre lo medible.
+
+    En la salida del motor, por perfil: `puntos` (0-100 sobre el vector
+    ajustado), `cobertura` (parte del vector ajustado con dato en ese jugador) y
+    `peso_medible` (parte del vector original del club que el proveedor puede
+    medir, la tabla de §4.10). La cobertura ponderada sigue a la vista; lo que
+    cambia es que ya no recorta el score.
 19. **Un puesto tiene N perfiles; el ranking por defecto es su media simple**
     (decisión del 2026-09-20). Un perfil es un vector de pesos sobre los mismos
     criterios del puesto (§3.4). Hay 12 sobre 8 puestos, y los cuatro puestos con
@@ -1524,10 +1547,12 @@ criterio del club menciona.
     > a los jugadores por perfil, y etiquetarlos a mano sería justo lo que §5.11
     > evita. El perfil dice qué se premia, no contra quién se mide.
 
-    Como el score es una media ponderada lineal y **no se renormaliza** (§5.18),
-    promediar los N scores de perfil y puntuar con la media de los N vectores dan
-    el mismo número. Por eso el defecto se implementa como un vector más
-    (`PESOS` en `analysis/catalogo.py`) y no como un post-proceso.
+    Con la renormalización (§5.18) el vector por defecto es la **media de los
+    vectores ya ajustados** de los perfiles —no la media original ajustada—. Así
+    sigue valiendo que promediar los N scores de perfil y puntuar con el vector
+    por defecto dan el mismo número, y cada perfil sigue pesando igual. Se
+    implementa como un vector más (`vectores_puesto` en
+    `src/uc_scout/scoring/motor.py`), no como un post-proceso.
 
     Lo que obliga: **todo score lleva `perfil` en su clave**, junto a `proveedor` y
     `version_config` (§8 Convenciones). Un ranking por defecto y uno por perfil son
@@ -1621,14 +1646,8 @@ criterio del club menciona.
 
 ## 6. Preguntas abiertas
 
-**Las cuatro primeras son las que bloquean.**
+**Las tres primeras son las que bloquean.**
 
-- [ ] **Qué hacer con el peso huérfano** — el de los criterios sin dato.
-      **Desarrollada entera en §4.13**, con las dos opciones, el efecto medido en
-      cada perfil y las cuatro preguntas que hay que hacerle al club. Resumen: el
-      club puso **55 % del perfil `Extremo profundo`** sobre criterios que ninguna
-      fuente de eventos mide, y renormalizar borra en silencio el criterio que
-      define ese perfil. Se resuelve sola en la peor dirección si no se plantea.
 - [ ] **¿Se ofrece `Extremo profundo` como perfil?** Pregunta nueva, y la más
       incómoda que traen los perfiles: **está definido por lo que no se puede
       medir**. Con datos de eventos, ordenar por él devuelve casi la misma lista
@@ -1687,6 +1706,12 @@ Del catálogo:
 - [ ] **Qué componente de ML o redes neuronales lleva el TFM** (§1). Las cuatro
       opciones y lo descartado están en **§5.20**. Preferencia actual: **B,
       similaridad y arquetipos**, sin decidir.
+
+### Resueltas (2026-10-02)
+
+| Pregunta | Respuesta |
+|---|---|
+| ¿Qué hacer con el peso huérfano? | **Renormalizar.** Lo que el proveedor no mide se sabe de antemano: sale del vector y su peso se reparte en proporción entre lo medible, aunque desfavorezca a algún puesto → §4.13, §5.18. |
 
 ### Resueltas (2026-09-27)
 
@@ -1752,7 +1777,7 @@ de esa decisión.
 
 | # | Acción | Por qué |
 |---|---|---|
-| 1 | **Llevar §4.13 al club.** Está listo para eso: las dos opciones, el efecto medido perfil por perfil y las cuatro preguntas concretas. `analysis/Perfiles_y_cobertura.xlsx` es el material de apoyo. No hay que preparar nada más. | El club acaba de repesar, y otra vez sin saber qué se puede medir. Es la decisión que define **qué significa** el score de cada perfil, y no la podemos tomar nosotros. Además se resuelve sola —y mal— si nadie la plantea. |
+| 1 | ~~**Llevar §4.13 al club.**~~ **Resuelto el 2026-10-02: se renormaliza** (§5.18). Siguen abiertas las preguntas 2-4 de §4.13. | — |
 | 2 | **Preguntar qué se hace con `Extremo profundo`.** El 55 % de su peso no lo mide nadie, y quitando eso ordena casi igual que `Extremo de juego` (§4.10). | Es el caso donde ofrecer el selector de perfil sin decir nada sería engañar: el usuario cree estar ordenando por velocidad y está ordenando por otra cosa. |
 | 3 | **Decisión sobre SkillCorner.** Es lo único que convierte en medible el 55 % de `Extremo profundo` (§4.12). | Sin ella ese perfil se entrega con más de la mitad vacía, y el club acaba de señalarlo como una de sus dos formas de extremo. |
 | 4 | **Jugadores de referencia y anti-referencias**, ahora **por perfil**. Pedido el 2026-08-18, sin respuesta. | Sin ellos el ranking se valida contra el vacío. Y con perfiles tienen un segundo uso: comprobar que los dos vectores de un puesto ordenan de verdad distinto sobre jugadores reales. |
@@ -1890,7 +1915,8 @@ de esa decisión.
       dato deja el criterio `sin_dato`, no se promedia lo que haya. Cada criterio
       sale con estado `medido` / `sin_dato` / `no_mide` / `sin_indicadores_aun`.
     - **Probado, no validado**: caso sintético con ganador conocido, invariantes
-      (sin renormalizar, el defecto es la media de los perfiles) y corrida real
+      (reparto proporcional del peso no medible, el defecto es la media de los
+      perfiles) y corrida real
       sobre las dos muestras. Con un partido los grupos son de 1-3 jugadores: los
       números no significan nada todavía.
 
@@ -1918,9 +1944,7 @@ de esa decisión.
 
 > **Recomendación de arranque:** el **parser del JSON** (punto 10). No depende de
 > nada, opera sobre lo único que hay hoy, y sin él los puntos 13, 14 y 15 no
-> existen. En paralelo, el punto 1 —la pregunta del peso huérfano, ahora con los
-> perfiles encima— porque el club tarda y porque cambia el significado del
-> entregable.
+> existen. El punto 1, el peso huérfano, quedó resuelto el 2026-10-02 (§5.18).
 
 ---
 
@@ -2028,6 +2052,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-10-02 | **El peso huérfano se renormaliza** → §4.13, §5.18. Sustituye la regla provisional de no renormalizar. Lo que cada proveedor no mide se conoce de antemano por su mapeo: esos criterios salen del vector y su peso se reparte en proporción entre los medibles, por perfil y por proveedor, aceptando que desfavorezca a algún perfil (`Extremo profundo` pierde velocidad, 23 %). El defecto pasa a ser la media de los vectores ya ajustados, para que siga siendo la media de los scores de perfil. Un dato que falta en un jugador concreto no se renormaliza: baja su `cobertura`. El motor añade `peso_medible`. 43 tests en verde. |
 | 2026-09-27 | **Indicadores de los 21 criterios del bloque 1 y motor de scoring de punta a punta** → §7.2, punto 14. 47 recetas JSON verificadas contra el CSV, 16 coherentes, 0 fallidas; los `Touches…` no se reproducen desde el JSON. `Shot Quality` resulta ser `xGOT − xG`. El CSV de J24 es solo de la Cato: sin CSV no hay puesto en SICS, lo que refuerza la opción D de §5.20. Indicadores atados por test al mapeo de cada criterio; salen dos asimetrías del mapeo (`DM_005` SICS, `DM_003` Wyscout). Motor probado con caso sintético y sobre las muestras; no validado, con un partido no se puede. 41 tests en verde. |
 | 2026-09-27 | **Puestos, tabla maestra y motor estadístico** → §7.2, puntos 10c y 13. `config/puestos.yaml` traduce códigos de Wyscout y del CSV de SICS a los 8 puestos, con 11 correspondencias `a_validar`. Parser del CSV de SICS con el desalineado corregido. Tabla maestra SICS ↔ Wyscout por partido + equipo + apellido + inicial: enlaza a Londoño y no enlaza homónimos. Shrinkage Beta-Binomial / Gamma-Poisson y percentil, verificados por simulación. 28 tests en verde. |
 | 2026-09-27 | **Confirmados** el percentil como escala común y el desdoble volumen/90 + % de cada par → §5.21. **Supuesto de trabajo: sin límite de descarga**; los límites de §6 no condicionan el diseño por ahora. |
