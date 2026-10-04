@@ -55,13 +55,15 @@ def _tras(ev: pd.DataFrame, accion: pd.Series, gatillo: pd.Series, ventana: floa
           mismo_equipo: bool) -> pd.Series:
     """Marca las filas `accion` que ocurren en (0, ventana] s después de algún
     `gatillo` del equipo propio (mismo_equipo) o del rival, en el mismo período."""
+    cols = ['periodo', 'equipo_id', 't', 'orden']
+    a = ev.loc[accion, cols].reset_index(names='fila')
+    g = ev.loc[gatillo, cols].reset_index(names='fila_g')
+    x = a.merge(g, on='periodo', suffixes=('', '_g'))          # pares acción × gatillo del período
+    x = x[(x.fila != x.fila_g) & ((x.equipo_id == x.equipo_id_g) == mismo_equipo)]
+    dt = x.t - x.t_g
+    x = x[((dt > 0) & (dt <= ventana)) | ((dt == 0) & (x.orden_g < x.orden))]
     marca = pd.Series(False, index=ev.index)
-    g = ev[gatillo]
-    for i, a in ev[accion].iterrows():
-        cand = g[(g.periodo == a.periodo) & (g.index != i)]
-        cand = cand[(cand.equipo_id == a.equipo_id) == mismo_equipo]
-        dt = a.t - cand.t
-        marca[i] = bool(((dt > 0) & (dt <= ventana)).any() | ((dt == 0) & (cand.orden < a.orden)).any())
+    marca[x.fila.unique()] = True
     return marca
 
 
@@ -80,14 +82,13 @@ def _x_habitual(ev: pd.DataFrame) -> pd.Series:
 def _siguiente_propia(ev: pd.DataFrame, filas: pd.DataFrame, quien: str, max_s: float) -> pd.DataFrame:
     """Para cada fila, la siguiente acción con balón de `filas[quien]` en el mismo
     período y dentro de `max_s` s, si no hubo antes una acción con balón de otro."""
-    on = ev[ev.evento.isin(CON_BALON) & ~ev.es_espejo].sort_values('orden')
-    out = []
-    for i, r in filas.iterrows():
-        sig = on[(on.orden > r.orden) & (on.periodo == r.periodo) & (on.t - r.t <= max_s)]
-        if len(sig) and sig.iloc[0].jugador_id == r[quien]:
-            out.append((i, sig.index[0]))
-    idx = pd.DataFrame(out, columns=['fila', 'siguiente'])
-    return idx
+    on = ev.loc[ev.evento.isin(CON_BALON) & ~ev.es_espejo, ['periodo', 'orden', 't', 'jugador_id']]
+    f = filas[['periodo', 'orden', 't', quien]].reset_index(names='fila')
+    x = f.merge(on.reset_index(names='siguiente'), on='periodo', suffixes=('', '_s'))
+    x = x[(x.orden_s > x.orden) & (x.t_s - x.t <= max_s)]
+    x = x.sort_values('orden_s').groupby('fila', sort=False).first()     # la primera que sigue
+    x = x[x.jugador_id == x[quien]]
+    return x.reset_index()[['fila', 'siguiente']]
 
 
 def calcular(ev: pd.DataFrame) -> pd.DataFrame:
@@ -141,11 +142,12 @@ def calcular(ev: pd.DataFrame) -> pd.DataFrame:
     res['Recoveries after Team Loss'] = contar(_tras(ev, recup, perdida, p['tras_perdida_s'], mismo_equipo=True))
 
     # --- pase durante una fase de presión del rival (FB_014)
-    fases = ev[ev.evento == 'Pressure'][['equipo_id', 'periodo', 't_ini_s', 't_fin_s']]
+    fases = ev.loc[ev.evento == 'Pressure', ['equipo_id', 'periodo', 't_ini_s', 't_fin_s']]
+    x = ev.loc[pase, ['equipo_id', 'periodo', 't']].reset_index(names='fila').merge(
+        fases, on='periodo', suffixes=('', '_f'))
+    x = x[(x.equipo_id != x.equipo_id_f) & (x.t_ini_s <= x.t) & (x.t <= x.t_fin_s)]
     bajo = pd.Series(False, index=ev.index)
-    for i, r in ev[pase].iterrows():
-        f = fases[(fases.equipo_id != r.equipo_id) & (fases.periodo == r.periodo)]
-        bajo[i] = bool(((f.t_ini_s <= r.t) & (r.t <= f.t_fin_s)).any())
+    bajo[x.fila.unique()] = True
     res['Passes under Pressure'] = contar(bajo)
     res['Accurate Passes under Pressure'] = contar(bajo & preciso)
 

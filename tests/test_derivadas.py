@@ -93,3 +93,24 @@ def test_tempo_plausible(d):
     assert 1 <= media <= 6
     assert (con['Retention Seconds'] <= con['Receptions followed by Pass']
             * derivadas.config()['parametros']['retencion_max_s']).all()
+
+
+def test_totales_de_la_muestra(d):
+    """Totales del partido de muestra con los parámetros de 2026-10-04. La versión
+    vectorizada reprodujo celda por celda la de bucles; esto fija el resultado
+    para que una optimización futura no lo cambie sin que se note. Si se cambia
+    un parámetro de config/derivadas_sics.yaml, actualizar aquí a propósito."""
+    assert {k: int(v) for k, v in d.sum().items()} == {
+        'Defensive Actions in Own Box': 52, 'Defensive Duels in Own Box': 16,
+        'Defensive Duels Won in Own Box': 10, 'Defensive Duels Out of Position': 72,
+        'Defensive Duels Won Out of Position': 42, 'Interceptions Out of Position': 26,
+        'Defensive Actions after Opponent Cross': 26, 'Defensive Duels after Opponent Cross': 8,
+        'Defensive Duels Won after Opponent Cross': 6, 'Defensive Actions after Opponent One-Two': 2,
+        'Passes under Pressure': 308, 'Accurate Passes under Pressure': 284,
+        'Second Ball Recoveries': 2, 'Duels after Team Loss': 6, 'Recoveries after Team Loss': 7,
+        'Retention Seconds': 1806, 'Receptions followed by Pass': 599, 'Progressive Passes': 220,
+        'Receptions between Lines': 219, 'Receptions between Lines then Forward': 56,
+        'Passes from Inside Lane': 262, 'Accurate Passes from Inside Lane': 222,
+        'Receptions in Inside Lane': 246, 'Box Receptions from Far Side': 15,
+        'Same Lane Connections': 258, 'Actions in Opposite Box': 47,
+        'Productive Actions in Opposite Box': 16, 'Losses in Opposite Box': 20}

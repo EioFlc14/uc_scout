@@ -12,7 +12,6 @@ Salidas:
   config/diccionario_wyscout.yaml    nombre citado por el club -> columna real
   config/diccionario_sics.yaml       ídem para SICS
   config/export_wyscout.yaml         estructura del export: pares de encabezado
-  config/pesos_contexto.yaml         factores por liga y equipo (plantilla vacía)
   config/filtros.yaml                filtros a demanda (§5.9)
 
 Un archivo de mapeo por proveedor, como exige la decisión de §5.1: cada proveedor
@@ -171,16 +170,8 @@ volcar('export_wyscout.yaml',
         'pares': {k: list(v) for k, v in PARES_WY.items()}})
 
 # ---------------- plantillas a rellenar ----------------
-volcar('pesos_contexto.yaml',
-       cab('FACTORES DE AJUSTE POR LIGA Y POR EQUIPO', 'pendiente: los define el club (§5.7)',
-           'PLANTILLA VACÍA. Un 85 en Serie B ecuatoriana y un 85 en Primera de Uruguay '
-           'no son el mismo jugador (§5.4). El factor se aplica DESPUÉS del score y se '
-           'declara en el informe.'),
-       {'version': VERSION,
-        'ligas': {n: {'factor': None, 'nota': 'pendiente de definir con el club'}
-                  for n in ['Ecuador Serie A', 'Ecuador Serie B', 'Uruguay Primera',
-                            'Colombia Primera', 'Panama LPF', 'Venezuela Primera']},
-        'equipos': {}})
+# config/pesos_contexto.yaml ya NO se genera (2026-10-04): lo rellena el club a mano,
+# y regenerarlo borraría sus números. Ver src/uc_scout/scoring/contexto.py.
 
 volcar('filtros.yaml',
        cab('FILTROS A DEMANDA', 'CLAUDE.md §5.9',

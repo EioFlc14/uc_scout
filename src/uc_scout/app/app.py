@@ -31,6 +31,11 @@ def _arquetipos(proveedor: str, puesto: str, version: str):
     return m, a, ARQ.validar(m, a)
 
 
+def etiqueta(fila) -> str:
+    """Nombre del jugador; con la liga si el ranking junta varias."""
+    return f"{fila.nombre} · {fila.liga}" if entre_ligas else str(fila.nombre)
+
+
 def pct(x: float) -> str:
     return f'{x:.0%}'
 
@@ -51,7 +56,10 @@ with st.sidebar:
                     help='Cada proveedor es un modelo completo y aparte. Nunca se mezclan (§5.2).')
     d = _cargar(prov, man.get('version_config', ''))
     ligas = sorted(d.perfiles.liga.unique())
-    liga = st.selectbox('Liga', ligas)
+    entre_ligas = st.toggle('Comparar entre ligas', value=False,
+                            help='Junta las ligas con factor de ajuste (config/pesos_contexto.yaml) y ordena '
+                                 'por el score llevado a la liga de referencia (§5.4).')
+    liga = st.selectbox('Liga', ligas, disabled=entre_ligas)
     temps = sorted(d.perfiles[d.perfiles.liga == liga].temporada.unique(), reverse=True)
     temp = st.selectbox('Temporada', temps)
     puestos = [p for p in D.catalogo()['orden'] if p in set(d.perfiles.puesto)]
@@ -62,9 +70,13 @@ with st.sidebar:
     st.divider()
     st.subheader('Filtros')
     mer = D.mercado()
-    base = D.ranking(d, liga, temp, puesto, perfil, mer)
-    min_min = int(base.minutos.min()) if len(base) else 0
-    max_min = int(base.minutos.max()) if len(base) else 0
+    fuera_de_la_comparacion = []
+    if entre_ligas:
+        base, fuera_de_la_comparacion = D.ranking_entre_ligas(d, temp, puesto, perfil, mer)
+    else:
+        base = D.ranking(d, liga, temp, puesto, perfil, mer)
+    min_min = int(base.minutos.min()) if len(base) and base.minutos.notna().any() else 0
+    max_min = int(base.minutos.max()) if len(base) and base.minutos.notna().any() else 0
     minutos = st.slider('Minutos mínimos', min_min, max(max_min, min_min + 1), min_min, step=90)
     edad = None
     if 'edad' in base and base.edad.notna().any():
@@ -98,7 +110,15 @@ tab_rank, tab_ficha, tab_par, tab_cob = st.tabs(['Ranking', 'Ficha del jugador',
 # ---------------------------------------------------------------- ranking
 with tab_rank:
     st.header(f'{puesto} · {nombre_perfil}')
-    st.caption(f'{D.PROVEEDORES[prov]} · {liga} · {temp}')
+    if entre_ligas:
+        from uc_scout.scoring.contexto import config as _ctx
+        st.caption(f"{D.PROVEEDORES[prov]} · **varias ligas** · {temp} · escala de **{_ctx()['referencia']}**")
+        st.info('**Score ajustado = score en su liga × factor de liga × factor de equipo** (§5.4). '
+                'Se muestran los tres: el ajustado nunca va solo. Factores en `config/pesos_contexto.yaml`.')
+        if fuera_de_la_comparacion:
+            st.warning('Fuera de la comparación, sin factor: ' + '; '.join(fuera_de_la_comparacion))
+    else:
+        st.caption(f'{D.PROVEEDORES[prov]} · {liga} · {temp}')
 
     no_med = [c for c in D.catalogo()['orden'][puesto] if c not in w.index or w[c] == 0]
     orig = D.pesos_originales(puesto, perfil)
@@ -123,8 +143,11 @@ with tab_rank:
                          hide_index=True, column_config={
                              'Peso que puso el club': st.column_config.NumberColumn(format='percent')})
 
-    cols = ['posicion', 'nombre', 'equipo', 'edad', 'minutos', 'partidos', 'puntos', 'cobertura',
-            'valor_eur', 'contrato_hasta']
+    cols = (['posicion', 'nombre', 'equipo', 'liga', 'edad', 'minutos', 'puntos', 'factor_liga',
+             'factor_equipo', 'puntos_ajustados', 'cobertura', 'valor_eur']
+            if entre_ligas else
+            ['posicion', 'nombre', 'equipo', 'edad', 'minutos', 'partidos', 'puntos', 'cobertura',
+             'valor_eur', 'contrato_hasta'])
     st.dataframe(
         r[[c for c in cols if c in r]], hide_index=True, width='stretch',
         column_config={
@@ -138,7 +161,12 @@ with tab_rank:
                                                        help='Parte de lo medible con dato en este jugador.'),
             'valor_eur': st.column_config.NumberColumn('Valor (€)', format='euro',
                                                        help='Valor de mercado de Transfermarkt.'),
-            'contrato_hasta': 'Contrato hasta',
+            'contrato_hasta': 'Contrato hasta', 'liga': 'Liga',
+            'factor_liga': st.column_config.NumberColumn('Factor liga', format='%.2f'),
+            'factor_equipo': st.column_config.NumberColumn('Factor equipo', format='%.2f',
+                                                           help='Vacío = sin ajuste por equipo (1).'),
+            'puntos_ajustados': st.column_config.NumberColumn(
+                'Score ajustado', format='%.0f', help='Score × factor de liga × factor de equipo. Puede pasar de 100.'),
         })
 
 # ---------------------------------------------------------------- ficha
@@ -146,13 +174,16 @@ with tab_ficha:
     if r.empty:
         st.info('No hay jugadores con estos filtros.')
     else:
-        jug = st.selectbox('Jugador', r.jugador, format_func=lambda j: r.set_index('jugador').nombre[j])
-        fila = r.set_index('jugador').loc[jug]
+        sel = st.selectbox('Jugador', r.index, format_func=lambda i: etiqueta(r.loc[i]))
+        fila = r.loc[sel]
+        jug, liga_j = fila.jugador, fila.get('liga', liga)
         st.header(fila.nombre)
-        st.caption(f"{fila.get('equipo', '')} · {puesto} · {D.PROVEEDORES[prov]} · {liga} {temp}")
+        st.caption(f"{fila.get('equipo', '')} · {puesto} · {D.PROVEEDORES[prov]} · {liga_j} {temp}")
         k1, k2, k3, k4 = st.columns(4)
         k1.metric(f'Score · {nombre_perfil}', f'{fila.puntos:.0f}')
         k2.metric('Posición', f'{int(fila.posicion)} de {len(base)}')
+        if entre_ligas:
+            k1.caption(f"Ajustado: {fila.puntos_ajustados:.0f} (× {fila.factor_liga:.2f} liga)")
         k3.metric('Minutos', f'{fila.minutos:.0f}')
         k4.metric('Cobertura', pct(fila.cobertura))
         if pd.notna(fila.get('tm_metodo')):
@@ -167,7 +198,7 @@ with tab_ficha:
             else:
                 st.caption(f"**Transfermarkt**: sin enlace (`{fila.tm_metodo}`).")
 
-        fc = D.ficha_criterios(d, jug, liga, temp, perfil)
+        fc = D.ficha_criterios(d, jug, liga_j, temp, perfil)
         med = fc[fc.estado == 'medido']
         st.subheader('Criterios')
         st.caption('Barra = score del criterio (percentil 0-100 en su grupo). Ordenados por el peso '
@@ -195,7 +226,7 @@ with tab_ficha:
 
         st.subheader('Indicadores de un criterio')
         cid = st.selectbox('Criterio', med.criterio_id, format_func=lambda c: f'{c} · {cat[c]["nombre"]}')
-        fi = D.ficha_indicadores(d, jug, liga, temp, cid)
+        fi = D.ficha_indicadores(d, jug, liga_j, temp, cid)
         st.dataframe(
             fi[['indicador', 'valor', 'valor_encogido', 'percentil', 'sentido', 'tamano_grupo']],
             hide_index=True, width='stretch',
@@ -208,7 +239,7 @@ with tab_ficha:
                            'sentido': 'Sentido', 'tamano_grupo': 'Tamaño del grupo'})
         st.caption('`sin_definir` = rasgo de estilo: se muestra pero no puntúa hasta que el club lo defina.')
         with st.expander('De qué partidos sale este criterio'):
-            tz = D.traza(d, jug, liga, temp, cid)
+            tz = D.traza(d, jug, liga_j, temp, cid)
             if tz.empty:
                 st.caption('Sin tabla por partido en estos datos.')
             else:
@@ -247,14 +278,13 @@ with tab_par:
     else:
         m, a, val = _arquetipos(prov, puesto, man.get('version_config', ''))
         nombres = d.jugadores.set_index('jugador_id').nombre
-        ref_j = st.selectbox('Jugador de referencia', r.jugador,
-                             format_func=lambda j: r.set_index('jugador').nombre[j], key='ref')
+        ref_i = st.selectbox('Jugador de referencia', r.index, format_func=lambda i: etiqueta(r.loc[i]), key='ref')
         cA, cB, cC = st.columns(3)
         ponderar = cA.toggle(f'Ponderar por «{nombre_perfil}»', value=False,
                              help='Parecidos en lo que este perfil premia.')
         misma = cB.toggle('Solo su liga', value=False)
         n = cC.number_input('Cuántos', 5, 30, 10)
-        ref = (ref_j, liga, temp)
+        ref = (r.loc[ref_i].jugador, r.loc[ref_i].get('liga', liga), temp)
         if ref not in m.X.index:
             st.warning('Este jugador tiene demasiados criterios sin dato para compararlo.')
         else:

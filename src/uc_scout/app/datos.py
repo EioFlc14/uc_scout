@@ -182,6 +182,24 @@ def ranking(d: Datos, liga: str, temporada: str, puesto: str, perfil: str,
     return r
 
 
+def ranking_entre_ligas(d: Datos, temporada: str, puesto: str, perfil: str,
+                        mer: pd.DataFrame | None = None) -> tuple[pd.DataFrame, list[str]]:
+    """Ranking de un puesto juntando ligas, por score ajustado (§5.4). Solo entran
+    las ligas con factor; las demás se devuelven aparte, con el motivo."""
+    from uc_scout.scoring import contexto
+    p = d.perfiles[(d.perfiles.temporada == temporada) & (d.perfiles.puesto == puesto)]
+    partes = [ranking(d, l, temporada, puesto, perfil, mer) for l in sorted(p.liga.unique())]
+    if not partes:
+        return pd.DataFrame(), []
+    r = pd.concat(partes, ignore_index=True).drop(columns='posicion')
+    eq = d.jugadores.set_index('jugador_id').equipo if 'equipo' in d.jugadores else None
+    r = contexto.ajustar(r, d.proveedor, eq)
+    fuera = contexto.ligas_sin_factor(p, d.proveedor)
+    r = r[r.puntos_ajustados.notna()].sort_values('puntos_ajustados', ascending=False).reset_index(drop=True)
+    r.insert(0, 'posicion', r.index + 1)
+    return r, fuera
+
+
 def ficha_criterios(d: Datos, jugador: str, liga: str, temporada: str, perfil: str) -> pd.DataFrame:
     c = d.criterios[(d.criterios.jugador == jugador) & (d.criterios.liga == liga)
                     & (d.criterios.temporada == temporada)].copy()

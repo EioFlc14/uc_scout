@@ -1,28 +1,77 @@
-# FACTORES DE AJUSTE POR LIGA Y POR EQUIPO
-# Generado por analysis/gen_config.py el 2026-09-27. No editar a mano
-# salvo que se sepa lo que se hace: hay un generador que lo sobrescribe.
-# Fuente: pendiente: los define el club (§5.7)
+# FACTORES DE AJUSTE POR LIGA Y POR EQUIPO (§5.4, §5.7)
+# Archivo editado a mano desde el 2026-10-04: analysis/gen_config.py ya no lo
+# genera, para que los números del club no se borren al regenerar config/.
 #
-# PLANTILLA VACÍA. Un 85 en Serie B ecuatoriana y un 85 en Primera de Uruguay no son el mismo jugador (§5.4). El factor se aplica DESPUÉS del score y se declara en el informe.
+# Para qué sirven: el score 0-100 es un percentil DENTRO de su liga. Un 85 en
+# Serie B ecuatoriana y un 85 en Primera de Uruguay no son el mismo jugador.
+# Para ordenar jugadores de ligas distintas en un mismo ranking, el score se
+# lleva a la escala de la liga de referencia:
+#
+#     score ajustado = score × factor de su liga × factor de su equipo
+#
+#   · se aplica DESPUÉS del score y a la vista: el dashboard muestra el score en su
+#     liga, los factores y el ajustado, nunca solo el ajustado;
+#   · cambiar un factor no obliga a reprocesar nada: se aplica al consultar;
+#   · siempre dentro de un mismo proveedor (§5.2);
+#   · el ajustado NO se recorta a 100: con un factor > 1 puede pasar de 100.
+#
+# Liga sin factor (null): no entra en la comparación entre ligas, y el dashboard
+# lo dice. Nunca se supone 1.
+# Equipo sin factor o no listado: factor de equipo 1 (sin ajuste por equipo), y
+# se muestra como "—". El ajuste por equipo es un refinamiento opcional.
+#
+# QUÉ TIENE QUE RELLENAR EL CLUB: `factor` de cada liga (y de los equipos que
+# quiera). La liga de referencia vale 1 por definición.
+#
+# `alias`: cómo nombra cada proveedor esa liga o ese equipo en sus datos. Hay que
+# añadir los que vayan apareciendo; una liga cuyo nombre no esté en ningún alias
+# no tiene factor.
 
-version: '2026-09-27'
+version: '2026-10-04'
+referencia: Ecuador Serie A
+
 ligas:
   Ecuador Serie A:
-    factor: null
-    nota: pendiente de definir con el club
+    factor: 1.0
+    nota: referencia
+    alias:
+      sics: [LIGAPRO SERIE A]
+      wyscout: [Ecuador. Liga Pro, Ecuador. LigaPro Serie A]
   Ecuador Serie B:
     factor: null
     nota: pendiente de definir con el club
+    alias:
+      sics: [LIGAPRO SERIE B]
+      wyscout: [Ecuador. Liga Pro Serie B, Ecuador. LigaPro Serie B]
   Uruguay Primera:
     factor: null
     nota: pendiente de definir con el club
+    alias:
+      sics: []
+      wyscout: [Uruguay. Primera División]
   Colombia Primera:
     factor: null
     nota: pendiente de definir con el club
+    alias:
+      sics: []
+      wyscout: [Colombia. Primera A]
   Panama LPF:
     factor: null
     nota: pendiente de definir con el club
+    alias:
+      sics: []
+      wyscout: [Panama. LPF]
   Venezuela Primera:
     factor: null
     nota: pendiente de definir con el club
+    alias:
+      sics: []
+      wyscout: [Venezuela. Primera División]
+
+# Formato:
+#   equipos:
+#     Universidad Católica:
+#       factor: 1.05
+#       nota: por qué
+#       alias: {sics: [UNIVERSIDAD CATOLICA], wyscout: [U. Católica]}
 equipos: {}

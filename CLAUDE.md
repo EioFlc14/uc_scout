@@ -18,8 +18,9 @@ indicadores de todos los criterios medibles en los dos proveedores y motor de
 scoring de punta a punta, pipeline en lote, liga sintética de demostración y
 dashboard Streamlit, línea base del componente de ML (opción B), puesto por
 sistema + casilla para los dos equipos, comparación de proveedores lado a lado,
-trazabilidad hasta el partido y Transfermarkt con filtro de costo, 85 tests en
-verde** (§7.2, puntos 10 a 19). Falta: validar todo con más partidos, decidir y
+trazabilidad hasta el partido, Transfermarkt con filtro de costo y ajuste por
+liga y equipo listo para los factores del club, 93 tests en verde** (§7.2,
+puntos 10 a 20). Falta: validar todo con más partidos, decidir y
 entrenar el modelo neuronal del TFM
 **Última actualización:** 2026-10-04
 
@@ -1870,7 +1871,7 @@ de esa decisión.
     | `config/mapeo_sics.yaml` | criterio → columnas del CSV y referencias al eventing |
     | `config/diccionario_*.yaml` | nombre citado por el club → columna real, por proveedor |
     | `config/export_wyscout.yaml` | los 21 pares de encabezado combinado del export → nombre de cada columna (2026-09-27); el generador falla si no coinciden con el export real |
-    | `config/pesos_contexto.yaml` | plantilla vacía: factores por liga y equipo, los define el club |
+    | `config/pesos_contexto.yaml` | factores por liga y equipo, los define el club. **Desde el 2026-10-04 se edita a mano**: el generador ya no lo toca, para no borrar sus números (§7.2 punto 20) |
     | `config/filtros.yaml` | filtros a demanda (§5.9), apagados por defecto |
 
     **Un mapeo por proveedor**, como exige §5.1. Mover una métrica de criterio o
@@ -2129,6 +2130,27 @@ de esa decisión.
       en el ranking, y en la ficha valor, contrato, cesión, agente y club de
       Transfermarkt. El valor es una referencia, no el costo de un traspaso.
 
+20. ~~**Rendimiento, documento regenerable y ajuste por liga y equipo.**~~
+    **Hecho el 2026-10-04.**
+
+    - **Métricas derivadas vectorizadas**: de 4,4 s a 0,23 s por partido, con
+      resultado **idéntico celda por celda** a la versión con bucles. Un test fija
+      los totales de la muestra para que ninguna optimización los cambie sin verse.
+    - **Documento del gerente regenerable**: `analysis/doc_metricas_cuerpo.md` (texto
+      a mano, con marcadores) + `analysis/gen_doc_metricas.py` →
+      `Metricas_nuevas_y_decisiones.md`. Umbrales, pesos y número de criterios
+      salen de `config/`; un marcador desconocido hace fallar el generador.
+    - **Ajuste por liga y equipo** (§5.4), `src/uc_scout/scoring/contexto.py`:
+      *score ajustado = score × factor de liga × factor de equipo*, a la escala de
+      la liga de referencia (Serie A, factor 1). Se aplica al consultar: cambiar un
+      factor no reprocesa nada. **Liga sin factor no entra y nunca se supone 1**;
+      equipo sin factor, 1. El ajustado no se recorta a 100. Cada liga y equipo
+      lleva sus **alias por proveedor** (SICS dice `LIGAPRO SERIE A`, Wyscout
+      `Ecuador. Liga Pro`). Dashboard: interruptor **"Comparar entre ligas"** que
+      junta las ligas con factor y muestra score, factores y ajustado —el ajustado
+      nunca solo— y lista las ligas que quedan fuera con el motivo.
+      **Lo único que falta son los números del club** en `config/pesos_contexto.yaml`.
+
 ### 7.3 La prueba que decide si el mapeo sirve
 
 15. **Calcular los criterios del plantel de la Cato y enseñárselos al cuerpo
@@ -2175,6 +2197,8 @@ uc_scout/
 │   ├── gen_criterios_metricas.py        → UC_Criterios_y_Metricas_por_proveedor.xlsx
 │   ├── gen_recetas.py                   → config/recetas_sics_json.yaml; calcula
 │   │                                      el estado de cada receta contra el CSV
+│   ├── gen_doc_metricas.py              → Metricas_nuevas_y_decisiones.md, desde
+│   │                                      doc_metricas_cuerpo.md + config/
 │   ├── gen_perfiles.py                  → Perfiles_y_cobertura.xlsx; verifica que
 │   │                                      los 12 perfiles sumen 1.00
 │   ├── Cobertura_Wyscout_vs_SICS.xlsx   qué cubre cada fuente (§4.7)
@@ -2224,6 +2248,7 @@ uc_scout/
 │   │   └── tabla_sics.py      jugador × partido, JSON o CSV por columna (hecho)
 │   ├── scoring/               criterio → score → ranking, por proveedor y perfil
 │   │   ├── estadistica.py     shrinkage bayes empírico + percentil (hecho)
+│   │   ├── contexto.py        ajuste por liga y equipo (hecho; faltan los factores)
 │   │   └── motor.py           temporada → criterio → perfil (hecho)
 │   ├── ml/                    componente de ML del TFM, opción B (línea base)
 │   │   ├── matriz.py          jugador × criterio, un proveedor y un puesto
@@ -2266,6 +2291,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-10-04 | **Derivadas 19× más rápidas, documento regenerable y ajuste por liga y equipo** → §7.2 punto 20. Vectorización con resultado idéntico. El documento del gerente se regenera desde `config/`. Mecanismo completo de factores por liga y equipo, con alias por proveedor y comparación entre ligas en el dashboard; solo faltan los números del club. `pesos_contexto.yaml` pasa a editarse a mano. 93 tests en verde. |
 | 2026-10-04 | **Descartado el filtro negativo con proxies** → §5.16. Los proxies del club para criterios sin dato no entran ni como puntaje ni como alerta: una bandera junto al jugador se lee como castigo. |
 | 2026-10-04 | **Transfermarkt y filtro de costo** → §7.2 punto 19. Cliente con pausa de 6 s y caché de 30 días; `robots.txt` lo permite. Enlace por apellido + inicial + año de nacimiento, con `conflicto` si hay varios y correcciones manuales. Probado en vivo con 3 jugadores de la Cato, los 3 enlazados. Dashboard con filtro de costo, valor, contrato y cesión. 85 tests en verde. |
 | 2026-10-04 | **Puesto por sistema + casilla del JSON, proveedores lado a lado y trazabilidad** → §7.2 punto 18. El JSON trae el sistema y la casilla de cada titular; con 16 sistemas en `config/formaciones_sics.yaml` (todos `a_validar`), el puesto **coincide con el CSV en 12 de 12** y los suplentes heredan la casilla del reemplazado. Los rivales ya se pueden puntuar: 31 evaluables en la muestra en vez de 12. La opción D de §5.20 queda resuelta por regla, sin ML. Tabla maestra en el pipeline y comparación SICS/Wyscout en la ficha, sin promediar. Tabla por partido para llegar de un score a sus partidos. 78 tests en verde. |

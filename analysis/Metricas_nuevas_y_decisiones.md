@@ -1,8 +1,8 @@
 # Cómo se miden los criterios con datos: métricas nuevas y decisiones
 
 **Para:** gerente deportivo, CD Universidad Católica
-**Proyecto:** UC Scout · **Fecha:** 2026-10-04
-**Configuración de referencia:** `config/indicadores_sics.yaml`, `config/indicadores_wyscout.yaml` y `config/derivadas_sics.yaml`, versión 2026-10-04
+**Proyecto:** UC Scout · **Generado:** 2026-10-04
+**Configuración de referencia:** `config/indicadores_sics.yaml`, `config/indicadores_wyscout.yaml` y `config/derivadas_sics.yaml` · huella de `config/`: `195cdbad802e`
 
 ---
 
@@ -160,11 +160,11 @@ Están ordenadas por importancia. Cada una se resuelve **editando la configuraci
 |---|---|---|---|
 | Zona "entre líneas" | campo rival, por delante del área, dentro de su ancho | `SH_004` (20 %), `TH_001` (15 %) | ¿Restringimos a los 15-20 m antes del área? Hoy da 219 recepciones por partido |
 | "Fuera de la posición" del central | por delante de 30 m o fuera del ancho del área | `CB_005` (27 %) | ¿30 m es la línea correcta para un central que sale a cortar? |
-| Pase progresivo | avanza ≥ 10 m | `DM_008`, `SH_010` | ¿10 m, o una distancia relativa a dónde empieza? |
+| Pase progresivo | avanza ≥ 10 m | `DM_008` (7 %), `SH_010` (7 %) | ¿10 m, o una distancia relativa a dónde empieza? |
 | Ventana tras centro rival | 3 s | `FB_001` (12 %) | ¿Razonable? |
 | Ventana tras pérdida (contrapresión) | 5 s | `DM_002` (15 %) | ¿5 s, o menos? |
-| Ventana tras duelo aéreo (segunda jugada) | 3 s | `DM_002` | Sale escasa: ¿ampliamos? |
-| Margen de "lado contrario" | 10 m pasado el centro | `WG_007` | ¿Razonable? |
+| Ventana tras duelo aéreo (segunda jugada) | 3 s | `DM_002` (15 %) | Sale escasa: ¿ampliamos? |
+| Margen de "lado contrario" | 10 m pasado el centro | `WG_007` (5 %) | ¿Razonable? |
 
 *Entre paréntesis, el peso máximo del criterio en algún perfil.*
 
@@ -215,7 +215,7 @@ Todos los criterios que recibieron indicadores en esta etapa, agrupados por pues
 
 #### `GK_001` · Blocaje, desvio, despeje (calidad técnica)
 
-Peso máximo en algún perfil: **25 %** · tanda 1
+Peso máximo en algún perfil: **25 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -243,7 +243,7 @@ Métricas del mapeo que no entran:
 
 #### `GK_002` · Juego aéreo
 
-Peso máximo en algún perfil: **20 %** · tanda 1
+Peso máximo en algún perfil: **20 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -264,7 +264,7 @@ Peso máximo en algún perfil: **20 %** · tanda 1
 
 #### `GK_003` · 1X1
 
-Peso máximo en algún perfil: **12 %** · tanda 1
+Peso máximo en algún perfil: **12 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -289,7 +289,7 @@ Métricas del mapeo que no entran:
 
 #### `GK_004` · Juego de manos (saque, toma de decisión)
 
-Peso máximo en algún perfil: **7 %** · tanda 1
+Peso máximo en algún perfil: **7 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -310,7 +310,7 @@ Métricas del mapeo que no entran:
 
 #### `GK_006` · Dominio del espacio,relación con la línea (ubicación)
 
-Peso máximo en algún perfil: **15 %** · tanda 1
+Peso máximo en algún perfil: **15 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -336,7 +336,7 @@ Métricas del mapeo que no entran:
 
 #### `CB_001` · Defensa de área
 
-Peso máximo en algún perfil: **15 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **15 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
@@ -369,7 +369,7 @@ Métricas del mapeo que no entran:
 
 #### `CB_002` · Juego aéreo
 
-Peso máximo en algún perfil: **16 %** · tanda 1
+Peso máximo en algún perfil: **16 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -389,7 +389,7 @@ Peso máximo en algún perfil: **16 %** · tanda 1
 
 #### `CB_005` · Duelo Defensa fuera de la posición, contundente y expeditivo en el corte
 
-Peso máximo en algún perfil: **27 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **27 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
@@ -423,7 +423,7 @@ Métricas del mapeo que no entran:
 
 #### `CB_006` · Despejes orientados (laterales y dentro del campo)
 
-Peso máximo en algún perfil: **2 %** · tanda 1
+Peso máximo en algún perfil: **2 %** · columnas del proveedor
 
 
 **SICS:** no lo mide (`no mide`).
@@ -437,7 +437,7 @@ Peso máximo en algún perfil: **2 %** · tanda 1
 
 #### `CB_010` · ABP ofensivo
 
-Peso máximo en algún perfil: **6 %** · tanda 1
+Peso máximo en algún perfil: **6 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -462,7 +462,7 @@ Métricas del mapeo que no entran:
 
 #### `CB_011` · ABP defensivo
 
-Peso máximo en algún perfil: **7 %** · tanda 1
+Peso máximo en algún perfil: **7 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -483,7 +483,7 @@ Métricas del mapeo que no entran:
 
 #### `CB_012` · Continuidad en el juego
 
-Peso máximo en algún perfil: **2 %** · tanda 1
+Peso máximo en algún perfil: **2 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -510,7 +510,7 @@ Peso máximo en algún perfil: **2 %** · tanda 1
 
 #### `FB_001` · Orientación en balones laterales como próximo
 
-Peso máximo en algún perfil: **12 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **12 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
@@ -541,7 +541,7 @@ Métricas del mapeo que no entran:
 
 #### `FB_004` · Defensa de área, orientacion y marcaje
 
-Peso máximo en algún perfil: **10 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **10 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
@@ -573,7 +573,7 @@ Métricas del mapeo que no entran:
 
 #### `FB_007` · Relación con su extremo e interior
 
-Peso máximo en algún perfil: **6 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **6 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
@@ -593,7 +593,7 @@ Peso máximo en algún perfil: **6 %** · tanda 2 en SICS
 
 #### `FB_008` · Despejes orientados (laterales y dentro del campo)
 
-Peso máximo en algún perfil: **2 %** · tanda 1
+Peso máximo en algún perfil: **2 %** · columnas del proveedor
 
 
 **SICS:** no lo mide (`no mide`).
@@ -607,7 +607,7 @@ Peso máximo en algún perfil: **2 %** · tanda 1
 
 #### `FB_009` · Defensa de pared
 
-Peso máximo en algún perfil: **5 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **5 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
@@ -628,7 +628,7 @@ Métricas del mapeo que no entran:
 
 #### `FB_010` · ABP Defensivo
 
-Peso máximo en algún perfil: **8 %** · tanda 1
+Peso máximo en algún perfil: **8 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -648,7 +648,7 @@ Métricas del mapeo que no entran:
 
 #### `FB_011` · Con recorrido (Jugar desde el sitio)
 
-Peso máximo en algún perfil: **9 %** · tanda 1
+Peso máximo en algún perfil: **9 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -671,7 +671,7 @@ Peso máximo en algún perfil: **9 %** · tanda 1
 
 #### `FB_014` · Pase bajo presión
 
-Peso máximo en algún perfil: **5 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **5 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
@@ -693,7 +693,7 @@ Métricas del mapeo que no entran:
 
 #### `FB_015` · Continuidad en el juego
 
-Peso máximo en algún perfil: **2 %** · tanda 1
+Peso máximo en algún perfil: **2 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -719,7 +719,7 @@ Peso máximo en algún perfil: **2 %** · tanda 1
 
 #### `DM_002` · Equilibrio defensa ataque (ajustes para equilibrar equipo ante posibles descompensaciones, 2ªs jugadas)
 
-Peso máximo en algún perfil: **15 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **15 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
@@ -748,7 +748,7 @@ Métricas del mapeo que no entran:
 
 #### `DM_006` · Tiro exterior
 
-Peso máximo en algún perfil: **10 %** · tanda 1
+Peso máximo en algún perfil: **10 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -769,14 +769,14 @@ Métricas del mapeo que no entran:
 
 #### `DM_008` · Control del ritmo de juego
 
-Peso máximo en algún perfil: **7 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **7 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
 
 | Indicador | Cálculo | Sentido |
 |---|---|---|
-| retencion_media_s | `Retention Seconds` ★ / `Receptions followed by Pass` ★ (segundos por recepción) | se muestra, no puntúa |
+| retencion_media_s | `Retention Seconds` ★ / `Receptions followed by Pass` ★ | se muestra, no puntúa |
 | progresivos_pct | `Progressive Passes` ★ / `Passes` (%) | se muestra, no puntúa |
 | progresivos_90 | `Progressive Passes` ★ por 90' | más es mejor |
 | pases_90 | `Passes` por 90' | más es mejor |
@@ -788,7 +788,7 @@ Peso máximo en algún perfil: **7 %** · tanda 2 en SICS
 
 #### `DM_009` · Continuidad en el juego
 
-Peso máximo en algún perfil: **2 %** · tanda 1
+Peso máximo en algún perfil: **2 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -813,7 +813,7 @@ Peso máximo en algún perfil: **2 %** · tanda 1
 
 #### `SH_001` · Presión tras pérdida, evitar progresión
 
-Peso máximo en algún perfil: **7 %** · tanda 1
+Peso máximo en algún perfil: **7 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -842,7 +842,7 @@ Métricas del mapeo que no entran:
 
 #### `SH_004` · Ubicación sin balon, saber jugar entre líneas(Perfilarse para jugar hacia delante)
 
-Peso máximo en algún perfil: **20 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **20 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
@@ -864,7 +864,7 @@ Métricas del mapeo que no entran:
 
 #### `SH_005` · Juego al espacio (no solo al pie), verticalidad
 
-Peso máximo en algún perfil: **15 %** · tanda 1
+Peso máximo en algún perfil: **15 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -887,7 +887,7 @@ Peso máximo en algún perfil: **15 %** · tanda 1
 
 #### `SH_006` · Llegada a área (Entrada 2ª línea)
 
-Peso máximo en algún perfil: **10 %** · tanda 1
+Peso máximo en algún perfil: **10 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -911,7 +911,7 @@ Peso máximo en algún perfil: **10 %** · tanda 1
 
 #### `SH_007` · Tiro exterior
 
-Peso máximo en algún perfil: **10 %** · tanda 1
+Peso máximo en algún perfil: **10 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -932,7 +932,7 @@ Métricas del mapeo que no entran:
 
 #### `SH_008` · Capacidad de remate (dentro de área)
 
-Peso máximo en algún perfil: **10 %** · tanda 1
+Peso máximo en algún perfil: **10 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -955,7 +955,7 @@ Métricas del mapeo que no entran:
 
 #### `SH_009` · Calidad técnica; controles, pases, golpeos, tiros
 
-Peso máximo en algún perfil: **12 %** · tanda 1
+Peso máximo en algún perfil: **12 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -990,14 +990,14 @@ Métricas del mapeo que no entran:
 
 #### `SH_010` · Control del ritmo de juego
 
-Peso máximo en algún perfil: **7 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **7 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
 
 | Indicador | Cálculo | Sentido |
 |---|---|---|
-| retencion_media_s | `Retention Seconds` ★ / `Receptions followed by Pass` ★ (segundos por recepción) | se muestra, no puntúa |
+| retencion_media_s | `Retention Seconds` ★ / `Receptions followed by Pass` ★ | se muestra, no puntúa |
 | progresivos_pct | `Progressive Passes` ★ / `Passes` (%) | se muestra, no puntúa |
 | progresivos_90 | `Progressive Passes` ★ por 90' | más es mejor |
 | pases_90 | `Passes` por 90' | más es mejor |
@@ -1009,7 +1009,7 @@ Peso máximo en algún perfil: **7 %** · tanda 2 en SICS
 
 #### `SH_002` · Continuidad en el juego
 
-Peso máximo en algún perfil: **2 %** · tanda 1
+Peso máximo en algún perfil: **2 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -1036,7 +1036,7 @@ Peso máximo en algún perfil: **2 %** · tanda 1
 
 #### `TH_001` · Ubicación sin balon en MCB, saber jugar entre líneas (perfilarse para jugar hacia delante)
 
-Peso máximo en algún perfil: **15 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **15 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
@@ -1059,7 +1059,7 @@ Métricas del mapeo que no entran:
 
 #### `TH_002` · Juego al espacio (no solo al pie), verticalidad
 
-Peso máximo en algún perfil: **7 %** · tanda 1
+Peso máximo en algún perfil: **7 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -1080,7 +1080,7 @@ Peso máximo en algún perfil: **7 %** · tanda 1
 
 #### `TH_005` · Tiro exterior
 
-Peso máximo en algún perfil: **12 %** · tanda 1
+Peso máximo en algún perfil: **12 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -1100,7 +1100,7 @@ Métricas del mapeo que no entran:
 
 #### `TH_006` · Capacidad de remate (dentro de área)
 
-Peso máximo en algún perfil: **7 %** · tanda 1
+Peso máximo en algún perfil: **7 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -1121,7 +1121,7 @@ Métricas del mapeo que no entran:
 
 #### `TH_009` · Calidad técnica; controles, pases, golpeos, tiros
 
-Peso máximo en algún perfil: **7 %** · tanda 1
+Peso máximo en algún perfil: **7 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -1153,7 +1153,7 @@ Métricas del mapeo que no entran:
 
 #### `TH_010` · Control del ritmo de juego, acelerar en metros finales
 
-Peso máximo en algún perfil: **5 %** · tanda 1
+Peso máximo en algún perfil: **5 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -1181,7 +1181,7 @@ Métricas del mapeo que no entran:
 
 #### `TH_011` · Presión tras pérdida, evitar progresión
 
-Peso máximo en algún perfil: **5 %** · tanda 1
+Peso máximo en algún perfil: **5 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -1207,7 +1207,7 @@ Métricas del mapeo que no entran:
 
 #### `TH_013` · Continuidad en el juego
 
-Peso máximo en algún perfil: **2 %** · tanda 1
+Peso máximo en algún perfil: **2 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -1232,7 +1232,7 @@ Peso máximo en algún perfil: **2 %** · tanda 1
 
 #### `WG_003` · Juego interior (capacidad de asociarse por dentro)
 
-Peso máximo en algún perfil: **19 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **19 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
@@ -1256,7 +1256,7 @@ Métricas del mapeo que no entran:
 
 #### `WG_007` · Llegada a área desde lado contrario (intencion, ubicación y continuidad)
 
-Peso máximo en algún perfil: **5 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **5 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
@@ -1276,7 +1276,7 @@ Métricas del mapeo que no entran:
 
 #### `WG_009` · Presión tras pérdida, evitar progresión
 
-Peso máximo en algún perfil: **12 %** · tanda 1
+Peso máximo en algún perfil: **12 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -1302,7 +1302,7 @@ Métricas del mapeo que no entran:
 
 #### `WG_012` · Continuidad en el juego
 
-Peso máximo en algún perfil: **2 %** · tanda 1
+Peso máximo en algún perfil: **2 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -1327,7 +1327,7 @@ Peso máximo en algún perfil: **2 %** · tanda 1
 
 #### `ST_001` · Dar salida, juego de espaldas
 
-Peso máximo en algún perfil: **15 %** · tanda 1
+Peso máximo en algún perfil: **15 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -1355,7 +1355,7 @@ Métricas del mapeo que no entran:
 
 #### `ST_003` · Juego asociativo
 
-Peso máximo en algún perfil: **17 %** · tanda 1
+Peso máximo en algún perfil: **17 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -1381,7 +1381,7 @@ Peso máximo en algún perfil: **17 %** · tanda 1
 
 #### `ST_004` · Juego al espacio
 
-Peso máximo en algún perfil: **12 %** · tanda 1
+Peso máximo en algún perfil: **12 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -1404,7 +1404,7 @@ Peso máximo en algún perfil: **12 %** · tanda 1
 
 #### `ST_005` · Toma de decisión en área
 
-Peso máximo en algún perfil: **7 %** · tanda 2 en SICS
+Peso máximo en algún perfil: **7 %** · métricas nuevas en SICS
 
 
 **SICS** (fidelidad: aproxima)
@@ -1428,7 +1428,7 @@ Métricas del mapeo que no entran:
 
 #### `ST_007` · Remate de cabeza
 
-Peso máximo en algún perfil: **12 %** · tanda 1
+Peso máximo en algún perfil: **12 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -1447,7 +1447,7 @@ Métricas del mapeo que no entran:
 
 #### `ST_009` · Presencia defensiva
 
-Peso máximo en algún perfil: **5 %** · tanda 1
+Peso máximo en algún perfil: **5 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
@@ -1476,7 +1476,7 @@ Métricas del mapeo que no entran:
 
 #### `ST_012` · Difícil de superar
 
-Peso máximo en algún perfil: **2 %** · tanda 1
+Peso máximo en algún perfil: **2 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: mide)
@@ -1502,7 +1502,7 @@ Métricas del mapeo que no entran:
 
 #### `ST_013` · Continuidad en el juego
 
-Peso máximo en algún perfil: **2 %** · tanda 1
+Peso máximo en algún perfil: **2 %** · columnas del proveedor
 
 
 **SICS** (fidelidad: aproxima)
