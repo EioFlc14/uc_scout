@@ -12,6 +12,9 @@ dependencies = [
 ]
 
 [dependency-groups]
+app = [
+    "streamlit>=1.65.0",
+]
 dev = ["pytest"]
 
 [build-system]
@@ -23,3 +26,7 @@ packages = ["src/uc_scout"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.uv]
+# `uv sync` / `uv run` instalan también el dashboard (§5.13)
+default-groups = ["dev", "app"]

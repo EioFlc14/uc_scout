@@ -1,0 +1,152 @@
+"""Lectura de data/processed/ y del catálogo para el dashboard (§5.13).
+
+Sin Streamlit: se puede probar y reutilizar. El dashboard no recalcula scores:
+lee lo que escribió el pipeline (o la demo) y solo filtra, ordena y une.
+"""
+import json
+import os
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+
+import pandas as pd
+
+from uc_scout.rutas import PROCESSED
+from uc_scout.scoring.motor import _yaml as _leer_yaml
+from uc_scout.scoring.motor import perfil_defecto, vectores_puesto
+
+# Carpeta de scores: data/processed/, o la que diga UC_SCOUT_PROCESSED (tests, demo aparte)
+CARPETA = Path(os.environ.get('UC_SCOUT_PROCESSED', PROCESSED))
+PROVEEDORES = {'sics': 'SICS', 'wyscout': 'Wyscout'}
+ESTADOS = {'medido': 'Medido', 'sin_dato': 'Sin dato en este jugador',
+           'no_mide': 'El proveedor no lo mide', 'sin_indicadores_aun': 'Sin indicadores aún'}
+
+
+@cache
+def _yaml(nombre: str) -> dict:
+    """La config no cambia mientras corre el dashboard: se lee una vez."""
+    return _leer_yaml(nombre)
+
+
+@dataclass
+class Datos:
+    proveedor: str
+    indicadores: pd.DataFrame
+    criterios: pd.DataFrame
+    perfiles: pd.DataFrame
+    jugadores: pd.DataFrame
+    temporada: pd.DataFrame
+
+
+def manifiesto(carpeta: Path = CARPETA) -> dict:
+    p = carpeta / 'manifiesto.json'
+    return json.loads(p.read_text(encoding='utf-8')) if p.exists() else {}
+
+
+def disponibles(carpeta: Path = CARPETA) -> list[str]:
+    return [p for p in PROVEEDORES if (carpeta / f'{p}_perfiles.parquet').exists()]
+
+
+def cargar(proveedor: str, carpeta: Path = CARPETA) -> Datos:
+    def leer(nivel):
+        d = pd.read_parquet(carpeta / f'{proveedor}_{nivel}.parquet')
+        for c in ('jugador', 'jugador_id'):
+            if c in d:
+                d[c] = d[c].astype(str)
+        return d
+    return Datos(proveedor, leer('indicadores'), leer('criterios'), leer('perfiles'),
+                 leer('jugadores'), leer('temporada'))
+
+
+@cache
+def catalogo() -> dict:
+    """criterio_id → {nombre, puesto}; puesto → [criterio_id] en el orden del club."""
+    cri = _yaml('criterios.yaml')['puestos']
+    nombres = {c['id']: {'nombre': c['nombre'], 'puesto': p} for p, b in cri.items() for c in b['criterios']}
+    orden = {p: [c['id'] for c in b['criterios']] for p, b in cri.items()}
+    return {'criterios': nombres, 'orden': orden}
+
+
+def perfiles_de(puesto: str) -> dict[str, str]:
+    """perfil_id → nombre para mostrar; el de por defecto primero."""
+    per = _yaml('perfiles.yaml')['perfiles']
+    out = {perfil_defecto(puesto): 'Por defecto · media de los perfiles'}
+    out.update({pid: p['nombre'] for pid, p in per.items() if p['puesto'] == puesto})
+    return out
+
+
+@cache
+def medibles(proveedor: str) -> frozenset[str]:
+    m = _yaml(f'mapeo_{proveedor}.yaml')['criterios']
+    return frozenset(c for c, v in m.items() if v['fidelidad'] != 'no mide')
+
+
+def vector(proveedor: str, puesto: str, perfil: str) -> tuple[pd.Series, float]:
+    """Pesos del perfil ya ajustados a lo que mide el proveedor (§5.18) y la
+    fracción del vector original que es medible."""
+    per = _yaml('perfiles.yaml')['perfiles']
+    return vectores_puesto(puesto, per, medibles(proveedor))[perfil]
+
+
+def pesos_originales(puesto: str, perfil: str) -> pd.Series:
+    per = _yaml('perfiles.yaml')['perfiles']
+    if perfil in per:
+        return pd.Series(per[perfil]['pesos'], dtype=float)
+    vs = [pd.Series(p['pesos'], dtype=float) for p in per.values() if p['puesto'] == puesto]
+    return pd.concat(vs, axis=1).mean(axis=1)
+
+
+def ranking(d: Datos, liga: str, temporada: str, puesto: str, perfil: str) -> pd.DataFrame:
+    p = d.perfiles[(d.perfiles.liga == liga) & (d.perfiles.temporada == temporada)
+                   & (d.perfiles.puesto == puesto) & (d.perfiles.perfil == perfil)]
+    t = d.temporada[['jugador', 'liga', 'temporada', 'minutos', 'partidos']]
+    r = (p.merge(t, on=['jugador', 'liga', 'temporada'], how='left')
+          .merge(d.jugadores, left_on='jugador', right_on='jugador_id', how='left'))
+    r['nombre'] = r.nombre.fillna(r.jugador)
+    if 'anio_nacimiento' in r:
+        r['edad'] = pd.to_numeric(temporada, errors='coerce') - r.anio_nacimiento
+    r = r.sort_values('puntos', ascending=False).reset_index(drop=True)
+    r.insert(0, 'posicion', r.index + 1)
+    return r
+
+
+def ficha_criterios(d: Datos, jugador: str, liga: str, temporada: str, perfil: str) -> pd.DataFrame:
+    c = d.criterios[(d.criterios.jugador == jugador) & (d.criterios.liga == liga)
+                    & (d.criterios.temporada == temporada)].copy()
+    if c.empty:
+        return c
+    puesto = c.puesto.iloc[0]
+    w, _ = vector(d.proveedor, puesto, perfil)
+    orig = pesos_originales(puesto, perfil)
+    cat = catalogo()['criterios']
+    c['criterio'] = c.criterio_id.map(lambda x: cat[x]['nombre'])
+    c['peso_club'] = c.criterio_id.map(orig).fillna(0)
+    c['peso_aplicado'] = c.criterio_id.map(w).fillna(0)
+    c['estado_txt'] = c.estado.map(ESTADOS)
+    orden = {cid: i for i, cid in enumerate(catalogo()['orden'][puesto])}
+    return c.sort_values('criterio_id', key=lambda s: s.map(orden)).reset_index(drop=True)
+
+
+def ficha_indicadores(d: Datos, jugador: str, liga: str, temporada: str, criterio: str) -> pd.DataFrame:
+    i = d.indicadores
+    return i[(i.jugador == jugador) & (i.liga == liga) & (i.temporada == temporada)
+             & (i.criterio_id == criterio)].reset_index(drop=True)
+
+
+@cache
+def cobertura_perfiles() -> pd.DataFrame:
+    """Por perfil y proveedor: qué parte del vector del club se mide, se aproxima o
+    queda sin dato (§4.10). Sale de la configuración, no de los datos."""
+    per = _yaml('perfiles.yaml')['perfiles']
+    filas = []
+    for pid, p in per.items():
+        fila = {'perfil': p['nombre'], 'puesto': p['puesto']}
+        for prov, nom in PROVEEDORES.items():
+            m = _yaml(f'mapeo_{prov}.yaml')['criterios']
+            ind = _yaml(f'indicadores_{prov}.yaml')['criterios']
+            for f in ('mide', 'aproxima'):
+                fila[f'{nom} · {f}'] = sum(w for c, w in p['pesos'].items()
+                                           if c in ind and m[c]['fidelidad'] == f)
+            fila[f'{nom} · sin dato'] = 1 - fila[f'{nom} · mide'] - fila[f'{nom} · aproxima']
+        filas.append(fila)
+    return pd.DataFrame(filas)

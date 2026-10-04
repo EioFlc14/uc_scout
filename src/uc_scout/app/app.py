@@ -1,0 +1,184 @@
+"""Dashboard UC Scout (§5.13). Streamlit, local.
+
+Lee data/processed/ (pipeline o demo) y no recalcula nada. Proveedor, perfil y
+cobertura son parte de la vista, no opciones escondidas (§5.13, §5.18, §5.19).
+
+Uso:  uv run streamlit run src/uc_scout/app/app.py
+"""
+import altair as alt
+import pandas as pd
+import streamlit as st
+
+from uc_scout.app import datos as D
+
+AZUL = '#2a78d6'          # serie única (dataviz, palette.md slot 1)
+
+st.set_page_config(page_title='UC Scout', page_icon='⚽', layout='wide')
+
+
+@st.cache_data
+def _cargar(proveedor: str, version: str) -> D.Datos:
+    return D.cargar(proveedor)
+
+
+def pct(x: float) -> str:
+    return f'{x:.0%}'
+
+
+man = D.manifiesto()
+provs = D.disponibles()
+if not provs:
+    st.title('UC Scout')
+    st.warning('No hay scores calculados en `data/processed/`.\n\n'
+               '- Datos reales: `uv run python -m uc_scout.pipeline`\n'
+               '- Liga de demostración: `uv run python -m uc_scout.demo`')
+    st.stop()
+
+# ---------------------------------------------------------------- barra lateral
+with st.sidebar:
+    st.title('UC Scout')
+    prov = st.radio('Proveedor', provs, format_func=D.PROVEEDORES.get, horizontal=True,
+                    help='Cada proveedor es un modelo completo y aparte. Nunca se mezclan (§5.2).')
+    d = _cargar(prov, man.get('version_config', ''))
+    ligas = sorted(d.perfiles.liga.unique())
+    liga = st.selectbox('Liga', ligas)
+    temps = sorted(d.perfiles[d.perfiles.liga == liga].temporada.unique(), reverse=True)
+    temp = st.selectbox('Temporada', temps)
+    puestos = [p for p in D.catalogo()['orden'] if p in set(d.perfiles.puesto)]
+    puesto = st.selectbox('Puesto', puestos)
+    perfiles = D.perfiles_de(puesto)
+    perfil = st.selectbox('Ordenar por perfil', list(perfiles), format_func=perfiles.get)
+
+    st.divider()
+    st.subheader('Filtros')
+    base = D.ranking(d, liga, temp, puesto, perfil)
+    min_min = int(base.minutos.min()) if len(base) else 0
+    max_min = int(base.minutos.max()) if len(base) else 0
+    minutos = st.slider('Minutos mínimos', min_min, max(max_min, min_min + 1), min_min, step=90)
+    edad = None
+    if 'edad' in base and base.edad.notna().any():
+        lo, hi = int(base.edad.min()), int(base.edad.max())
+        edad = st.slider('Edad', lo, max(hi, lo + 1), (lo, max(hi, lo + 1)))
+    pie = None
+    if 'pie' in base and base.pie.notna().any():
+        pie = st.multiselect('Pie dominante', sorted(base.pie.dropna().unique()))
+    st.caption('Costo: pendiente de Transfermarkt (§5.14).')
+
+    st.divider()
+    st.caption(f"Configuración `{man.get('version_config', '?')}` · generado {man.get('generado', '?')}")
+
+if man.get('sintetico'):
+    st.error('**Liga sintética de demostración.** Ningún número describe a un jugador real: '
+             'sirve para ver el dashboard mientras no hay partidos (`uc_scout.demo`).', icon='🧪')
+
+w, medible = D.vector(prov, puesto, perfil)
+cat = D.catalogo()['criterios']
+nombre_perfil = perfiles[perfil]
+
+tab_rank, tab_ficha, tab_cob = st.tabs(['Ranking', 'Ficha del jugador', 'Cobertura'])
+
+# ---------------------------------------------------------------- ranking
+with tab_rank:
+    st.header(f'{puesto} · {nombre_perfil}')
+    st.caption(f'{D.PROVEEDORES[prov]} · {liga} · {temp}')
+
+    no_med = [c for c in D.catalogo()['orden'][puesto] if c not in w.index or w[c] == 0]
+    orig = D.pesos_originales(puesto, perfil)
+    c1, c2, c3 = st.columns(3)
+    c1.metric('Parte del perfil que mide este proveedor', pct(medible),
+              help='Peso del vector del club en criterios que este proveedor puede medir. '
+                   'El resto se reparte en proporción entre los medibles (§5.18).')
+    c2.metric('Criterios medibles', f'{len(w[w > 0])} de {len(orig)}')
+    r = base[base.minutos >= minutos]
+    if edad:
+        r = r[r.edad.between(*edad) | r.edad.isna()]
+    if pie:
+        r = r[r.pie.isin(pie)]
+    c3.metric('Jugadores en el ranking', len(r))
+
+    if no_med:
+        with st.expander(f'{len(no_med)} criterios sin dato en {D.PROVEEDORES[prov]}: los resuelve el ojeador'):
+            st.dataframe(pd.DataFrame({'Criterio': [cat[c]['nombre'] for c in no_med],
+                                       'Peso que puso el club': [orig.get(c, 0) for c in no_med]}),
+                         hide_index=True, column_config={
+                             'Peso que puso el club': st.column_config.NumberColumn(format='percent')})
+
+    cols = ['posicion', 'nombre', 'equipo', 'edad', 'minutos', 'partidos', 'puntos', 'cobertura']
+    st.dataframe(
+        r[[c for c in cols if c in r]], hide_index=True, width='stretch',
+        column_config={
+            'posicion': st.column_config.NumberColumn('#', width='small'),
+            'nombre': 'Jugador', 'equipo': 'Equipo', 'edad': st.column_config.NumberColumn('Edad'),
+            'minutos': st.column_config.NumberColumn('Minutos', format='%d'),
+            'partidos': st.column_config.NumberColumn('PJ'),
+            'puntos': st.column_config.ProgressColumn('Score 0-100', min_value=0, max_value=100, format='%.0f',
+                                                      help='Percentil ponderado por el perfil, dentro de puesto, liga y temporada (§5.4).'),
+            'cobertura': st.column_config.NumberColumn('Cobertura', format='percent',
+                                                       help='Parte de lo medible con dato en este jugador.'),
+        })
+
+# ---------------------------------------------------------------- ficha
+with tab_ficha:
+    if r.empty:
+        st.info('No hay jugadores con estos filtros.')
+    else:
+        jug = st.selectbox('Jugador', r.jugador, format_func=lambda j: r.set_index('jugador').nombre[j])
+        fila = r.set_index('jugador').loc[jug]
+        st.header(fila.nombre)
+        st.caption(f"{fila.get('equipo', '')} · {puesto} · {D.PROVEEDORES[prov]} · {liga} {temp}")
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric(f'Score · {nombre_perfil}', f'{fila.puntos:.0f}')
+        k2.metric('Posición', f'{int(fila.posicion)} de {len(base)}')
+        k3.metric('Minutos', f'{fila.minutos:.0f}')
+        k4.metric('Cobertura', pct(fila.cobertura))
+
+        fc = D.ficha_criterios(d, jug, liga, temp, perfil)
+        med = fc[fc.estado == 'medido']
+        st.subheader('Criterios')
+        st.caption('Barra = score del criterio (percentil 0-100 en su grupo). Ordenados por el peso '
+                   'que el perfil le da a cada uno; el peso aplicado ya incluye el reparto de lo no medible.')
+        graf = med.assign(peso=med.peso_aplicado).sort_values('peso', ascending=False)
+        ch = (alt.Chart(graf).mark_bar(color=AZUL, cornerRadiusEnd=4, height=14)
+              .encode(x=alt.X('score:Q', scale=alt.Scale(domain=[0, 100]), title='Score del criterio'),
+                      y=alt.Y('criterio:N', sort=list(graf.criterio), title=None, axis=alt.Axis(labelLimit=380)),
+                      tooltip=[alt.Tooltip('criterio:N', title='Criterio'),
+                               alt.Tooltip('score:Q', title='Score', format='.0f'),
+                               alt.Tooltip('peso_club:Q', title='Peso del club', format='.0%'),
+                               alt.Tooltip('peso_aplicado:Q', title='Peso aplicado', format='.0%'),
+                               alt.Tooltip('fidelidad:N', title='Fidelidad')]))
+        regla = alt.Chart(pd.DataFrame({'x': [50]})).mark_rule(strokeDash=[4, 4], opacity=0.5).encode(x='x:Q')
+        st.altair_chart((ch + regla).properties(height=max(120, 26 * len(graf))), width='stretch')
+
+        st.dataframe(
+            fc[['criterio_id', 'criterio', 'peso_club', 'peso_aplicado', 'score', 'fidelidad', 'estado_txt']],
+            hide_index=True, width='stretch',
+            column_config={'criterio_id': 'ID', 'criterio': 'Criterio',
+                           'peso_club': st.column_config.NumberColumn('Peso del club', format='percent'),
+                           'peso_aplicado': st.column_config.NumberColumn('Peso aplicado', format='percent'),
+                           'score': st.column_config.NumberColumn('Score', format='%.0f'),
+                           'fidelidad': 'Fidelidad', 'estado_txt': 'Estado'})
+
+        st.subheader('Indicadores de un criterio')
+        cid = st.selectbox('Criterio', med.criterio_id, format_func=lambda c: f'{c} · {cat[c]["nombre"]}')
+        fi = D.ficha_indicadores(d, jug, liga, temp, cid)
+        st.dataframe(
+            fi[['indicador', 'valor', 'valor_encogido', 'percentil', 'sentido', 'tamano_grupo']],
+            hide_index=True, width='stretch',
+            column_config={'indicador': 'Indicador',
+                           'valor': st.column_config.NumberColumn('Valor', format='%.2f'),
+                           'valor_encogido': st.column_config.NumberColumn(
+                               'Valor ajustado', format='%.2f',
+                               help='Con pocos minutos o intentos se acerca a la media del grupo (§5.21).'),
+                           'percentil': st.column_config.NumberColumn('Percentil', format='%.0f'),
+                           'sentido': 'Sentido', 'tamano_grupo': 'Tamaño del grupo'})
+        st.caption('`sin_definir` = rasgo de estilo: se muestra pero no puntúa hasta que el club lo defina.')
+
+# ---------------------------------------------------------------- cobertura
+with tab_cob:
+    st.header('Qué parte de cada perfil mide cada proveedor')
+    st.caption('Peso del vector del club en criterios que el proveedor mide, aproxima o no mide (§4.10). '
+               'Sale de la configuración, no de los datos.')
+    cob = D.cobertura_perfiles()
+    st.dataframe(cob, hide_index=True, width='stretch',
+                 column_config={c: st.column_config.NumberColumn(c, format='percent')
+                                for c in cob.columns if '·' in c})

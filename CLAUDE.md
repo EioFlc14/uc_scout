@@ -15,8 +15,9 @@ generado y verificado, ahora con `perfiles.yaml`** · repositorio bajo git ·
 **implementación en curso: ingesta (SICS JSON y CSV, Wyscout), minutos, puestos,
 tabla maestra, recetas JSON verificadas, métricas derivadas del JSON,
 indicadores de todos los criterios medibles en los dos proveedores y motor de
-scoring de punta a punta, 59 tests en verde** (§7.2, puntos 10 a 14). Falta:
-validar todo con más partidos, dashboard y el componente de ML
+scoring de punta a punta, pipeline en lote, liga sintética de demostración y
+dashboard Streamlit, 64 tests en verde** (§7.2, puntos 10 a 16). Falta:
+validar todo con más partidos y el componente de ML
 **Última actualización:** 2026-10-04
 
 ---
@@ -2006,6 +2007,31 @@ de esa decisión.
     urgente como uno que pesa 17 % en los dos. La columna "Cómo se calcula (KPI)"
     de `Metricas_por_criterio.xlsx` es el punto de partida.
 
+16. ~~**Pipeline en lote y dashboard.**~~ **Hecho el 2026-10-04.**
+
+    - `src/uc_scout/pipeline.py`: recorre `data/raw/<proveedor>/`, empareja cada
+      JSON de SICS con sus CSV **por el id de partido del nombre de archivo**
+      (convención de §8; varios CSV por partido se concatenan), puntúa con el
+      motor y escribe en `data/processed/` los scores por indicador, criterio y
+      perfil, los minutos de temporada, los jugadores y un `manifiesto.json` con la
+      versión de config. Un JSON sin CSV se procesa, pero sus jugadores no tienen
+      puesto. `uv run python -m uc_scout.pipeline`.
+    - `src/uc_scout/demo.py`: **liga sintética** (10 equipos, 30 jornadas, 240
+      jugadores) con las columnas de los indicadores, niveles tomados de la
+      muestra real, y el mismo motor. Marcada como sintética en la liga, los
+      nombres y el manifiesto; el dashboard lo avisa en cada página. Sirve para
+      desarrollar y enseñar mientras no hay partidos. No reproduce correlaciones
+      entre columnas ni diferencias entre puestos. `uv run python -m uc_scout.demo`.
+    - `src/uc_scout/app/`: dashboard. Lee `data/processed/` y no recalcula nada.
+      Barra lateral: proveedor, liga, temporada, puesto, perfil (por defecto
+      primero) y filtros de minutos, edad y pie. Pestañas: **Ranking** (con la
+      parte del perfil que mide el proveedor y los criterios sin dato listados
+      aparte), **Ficha del jugador** (criterios con su peso del club y el
+      aplicado, e indicadores con valor, valor ajustado y percentil) y
+      **Cobertura** (§4.10). `uv run streamlit run src/uc_scout/app/app.py`.
+    - Un test recorre el dashboard entero —2 proveedores × 8 puestos × todos los
+      perfiles— sobre una demo generada al vuelo.
+
 ### 7.3 La prueba que decide si el mapeo sirve
 
 15. **Calcular los criterios del plantel de la Cato y enseñárselos al cuerpo
@@ -2099,7 +2125,11 @@ uc_scout/
 │   ├── scoring/               criterio → score → ranking, por proveedor y perfil
 │   │   ├── estadistica.py     shrinkage bayes empírico + percentil (hecho)
 │   │   └── motor.py           temporada → criterio → perfil (hecho)
-│   └── app/                   dashboard Streamlit local (§5.13)
+│   ├── pipeline.py            data/raw → data/processed, en lote (hecho)
+│   ├── demo.py                liga sintética para el dashboard (hecho)
+│   └── app/                   dashboard Streamlit local (§5.13) (hecho)
+│       ├── datos.py           lectura de processed/ y del catálogo
+│       └── app.py             la interfaz
 └── notebooks/
 ```
 
@@ -2131,6 +2161,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-10-04 | **Pipeline en lote, liga sintética y dashboard Streamlit** → §7.2 punto 16. El dashboard solo lee `data/processed/`; la demo pasa por el mismo motor y va marcada como sintética en todas partes. `uv` instala Streamlit por defecto (grupo `app`). 64 tests en verde. |
 | 2026-10-04 | **Tanda 2: métricas derivadas del JSON y SICS completo** → §4.1, §7.2 punto 14. 28 métricas de zona, secuencia y ventana para los 15 criterios que faltaban; cada una implementa un `deriv:` del mapeo, y un test lo exige. Halladas cuatro convenciones del dato: el clip está centrado en la acción (instante = mitad del clip), `Killer Pass`/`Side Balls`/`Assist`/`One-Two` anotan un `Pass` existente, `Pressure` es una fase del equipo que presiona, e `id_grupo` no es la posesión. Nuevo tipo `cociente`. Las derivadas son propuesta sin validar. 59 tests en verde. |
 | 2026-10-04 | **Tanda 1 de los criterios restantes** → §7.2, punto 14. Wyscout completo (55 de 55 medibles); SICS 58 de 73, y los 15 que faltan esperan métricas derivadas del JSON (tanda 2). 12 recetas nuevas; el motor de recetas acepta `espejo` y `sin_tags`. Hallado que un `Shot Against` bloqueado va al defensor que bloquea. `Aggression Index` y los `Set Pieces Conceded` quedan fuera, documentado en `no_usadas`. 43 tests en verde. |
 | 2026-10-02 | **El peso huérfano se renormaliza** → §4.13, §5.18. Sustituye la regla provisional de no renormalizar. Lo que cada proveedor no mide se conoce de antemano por su mapeo: esos criterios salen del vector y su peso se reparte en proporción entre los medibles, por perfil y por proveedor, aceptando que desfavorezca a algún perfil (`Extremo profundo` pierde velocidad, 23 %). El defecto pasa a ser la media de los vectores ya ajustados, para que siga siendo la media de los scores de perfil. Un dato que falta en un jugador concreto no se renormaliza: baja su `cobertura`. El motor añade `peso_medible`. 43 tests en verde. |
