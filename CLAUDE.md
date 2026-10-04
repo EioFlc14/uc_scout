@@ -1491,11 +1491,11 @@ criterio del club menciona.
     esfuerzo defensivo. Metido en un 0-100 no añade ruido: desordena el ranking, y
     sube la cobertura declarada sin subir la cobertura real.
 
-    **Sí tienen un lugar, como filtro negativo (§5.9), nunca como puntaje.**
-    Pueden falsar, no confirmar: un delantero con cero toques en su propia mitad
-    definitivamente no retorna; con muchos, no se sabe. Sirven para levantar una
-    bandera, fuera del cálculo y mostrados aparte del criterio para que nadie los
-    lea como su medición.
+    ~~**Sí tienen un lugar, como filtro negativo (§5.9), nunca como puntaje.**~~
+    **Descartado el 2026-10-04 (decisión del autor): no se usan tampoco como
+    filtro negativo.** Una alerta junto al jugador se lee como un castigo aunque
+    no toque el score, y solo podía falsar, nunca confirmar. Los criterios sin
+    dato se quedan en eso: sin dato, del ojeador.
 
     > **Matiz nuevo (2026-08-30):** esto vale para los proveedores de **eventos**.
     > Con SkillCorner sobre la mesa, "hace falta tracking" deja de ser una frase
@@ -2266,6 +2266,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-10-04 | **Descartado el filtro negativo con proxies** → §5.16. Los proxies del club para criterios sin dato no entran ni como puntaje ni como alerta: una bandera junto al jugador se lee como castigo. |
 | 2026-10-04 | **Transfermarkt y filtro de costo** → §7.2 punto 19. Cliente con pausa de 6 s y caché de 30 días; `robots.txt` lo permite. Enlace por apellido + inicial + año de nacimiento, con `conflicto` si hay varios y correcciones manuales. Probado en vivo con 3 jugadores de la Cato, los 3 enlazados. Dashboard con filtro de costo, valor, contrato y cesión. 85 tests en verde. |
 | 2026-10-04 | **Puesto por sistema + casilla del JSON, proveedores lado a lado y trazabilidad** → §7.2 punto 18. El JSON trae el sistema y la casilla de cada titular; con 16 sistemas en `config/formaciones_sics.yaml` (todos `a_validar`), el puesto **coincide con el CSV en 12 de 12** y los suplentes heredan la casilla del reemplazado. Los rivales ya se pueden puntuar: 31 evaluables en la muestra en vez de 12. La opción D de §5.20 queda resuelta por regla, sin ML. Tabla maestra en el pipeline y comparación SICS/Wyscout en la ficha, sin promediar. Tabla por partido para llegar de un score a sus partidos. 78 tests en verde. |
 | 2026-10-04 | **Línea base del componente de ML, opción B** → §5.20, §7.2 punto 17. Matriz jugador × criterio por proveedor y puesto, similaridad coseno (ponderable por perfil) y arquetipos por PCA + k-means sobre la forma del perfil. Tres hallazgos de método, cada uno con su test: sin quitar el nivel, el clustering separa buenos de flojos; los criterios idénticos (Wyscout `FB_001` = `FB_004`) pesan doble; y un eje continuo se corta en dos de forma estable, por lo que hace falta una referencia nula. En la demo no hay arquetipos fiables, como corresponde. Pestaña "Parecidos" en el dashboard. 73 tests en verde. |
