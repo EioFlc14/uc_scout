@@ -34,7 +34,7 @@ from uc_scout.ingest.sics_csv import parsear as parsear_csv
 from uc_scout.ingest.sics_json import parsear as parsear_json
 from uc_scout.ingest.wyscout_xlsx import parsear as parsear_wy
 from uc_scout.metrics.tabla_sics import tabla_partido
-from uc_scout.pipeline import escribir
+from uc_scout.pipeline import escribir, guardar_maestra
 from uc_scout.rutas import DATA, PROCESSED
 from uc_scout.scoring.motor import _yaml, columnas_usadas, puntuar, temporada, version_config
 
@@ -90,7 +90,8 @@ def partidos(jug: pd.DataFrame, rng) -> pd.DataFrame:
             if rng.random() < (0.85 if regular else 0.4):
                 minutos = float(rng.choice([90, 90, 90, 75, 60, 45, 20]) if regular else rng.choice([90, 60, 30, 15]))
                 filas.append({'jugador': j.jugador_id, 'liga': LIGA, 'temporada': TEMPORADA,
-                              'puesto': j.puesto, 'minutos': minutos, 'jornada': jor})
+                              'puesto': j.puesto, 'minutos': minutos, 'jornada': jor,
+                              'fecha': pd.Timestamp('2026-02-01') + pd.Timedelta(weeks=jor - 1)})
     return pd.DataFrame(filas)
 
 
@@ -167,8 +168,13 @@ def ejecutar(salida: Path = PROCESSED, semilla: int = 7) -> dict:
         d = fabricar(base, cols, nivel, tasas(muestra, restr), restr, set(cfg.get('metricas_modelo') or []), rng)
         t = temporada(d, 'jugador', 'liga', 'temporada', cols)
         r = puntuar(t, prov)
-        escribir(salida, prov, r, jug.drop(columns='puesto'), temp=t)
+        from uc_scout.pipeline import por_partido
+        pp = por_partido(d, 'jugador', 'liga', 'Jornada ' + d.jornada.astype(str), cols)
+        escribir(salida, prov, r, jug.drop(columns='puesto'), t, pp)
         info[prov] = {'jugadores': int(jug.shape[0]), 'evaluables': int(r.criterios.jugador.nunique())}
+    # en la demo, el mismo id en los dos proveedores: enlace trivial
+    guardar_maestra(salida, pd.DataFrame({'jugador_wyscout': jug.jugador_id, 'sics_id': jug.jugador_id,
+                                          'metodo': 'demo', 'evidencia': 'liga sintética'}))
     man = {'generado': datetime.datetime.now().isoformat(timespec='seconds'),
            'version_config': version_config(), 'sintetico': True, 'semilla': semilla,
            'aviso': 'Liga sintética: ningún número describe a un jugador real.', 'proveedores': info}

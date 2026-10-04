@@ -182,6 +182,34 @@ with tab_ficha:
                            'percentil': st.column_config.NumberColumn('Percentil', format='%.0f'),
                            'sentido': 'Sentido', 'tamano_grupo': 'Tamaño del grupo'})
         st.caption('`sin_definir` = rasgo de estilo: se muestra pero no puntúa hasta que el club lo defina.')
+        with st.expander('De qué partidos sale este criterio'):
+            tz = D.traza(d, jug, liga, temp, cid)
+            if tz.empty:
+                st.caption('Sin tabla por partido en estos datos.')
+            else:
+                st.caption('Columnas crudas que usan los indicadores, partido a partido; la temporada es la '
+                           'suma, y un nulo en un partido anula esa columna en la temporada (§5.15, §5.21).')
+                st.dataframe(tz, hide_index=True, width='stretch')
+
+        st.subheader('El mismo jugador en el otro proveedor')
+        otro = next((x for x in provs if x != prov), None)
+        jo = D.en_el_otro(prov, jug, D.maestra()) if otro else None
+        if otro is None:
+            st.caption('Solo hay datos de un proveedor.')
+        elif jo is None:
+            st.caption(f'No está enlazado con {D.PROVEEDORES[otro]} en la tabla maestra (§4.6).')
+        else:
+            lado = D.lado_a_lado(d, jug, _cargar(otro, man.get('version_config', '')), jo, temp)
+            if lado.empty:
+                st.caption(f'{D.PROVEEDORES[otro]} no tiene a este jugador en {temp}.')
+            else:
+                st.caption('Dos lecturas independientes: cada score es relativo a su propio grupo y a su '
+                           'propio dato, y **no se promedian** (§5.2). Si discrepan, la diferencia es '
+                           'información, no un error a corregir.')
+                st.caption(' · '.join(f'**{k}**: {v}' for k, v in lado.attrs['contexto'].items()))
+                st.dataframe(lado, hide_index=True, width='stretch',
+                             column_config={c: st.column_config.NumberColumn(c, format='%.0f')
+                                            for c in D.PROVEEDORES.values() if c in lado})
 
 # ---------------------------------------------------------------- parecidos
 with tab_par:

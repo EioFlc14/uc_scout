@@ -115,9 +115,10 @@ def test_muestra_real_sics_de_punta_a_punta():
     c = p_csv(obtener('sics_csv', str(DATA / 'SICS.tv-players J24.csv')))
     t = temporada(tabla_partido(p, c, COLS), 'jugador_id', 'competicion', 'temporada', COLS)
     r = puntuar(t, 'sics', umbral_minutos=0)
-    # evaluables = los que tienen puesto, que en SICS sale del CSV (12 de la UC)
+    # evaluables = los que tienen puesto: del CSV (12 de la UC) y, para el resto,
+    # del sistema + casilla del JSON (config/formaciones_sics.yaml): los 31
     assert set(r.criterios.jugador) == set(t[t.puesto.notna()].jugador)
-    assert len(set(r.criterios.jugador)) == 12
+    assert len(set(r.criterios.jugador)) == 31
     assert r.perfiles.cobertura.between(0, 1).all()
 
 

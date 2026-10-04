@@ -69,3 +69,52 @@ def puesto_temporada(minutos: pd.DataFrame, claves: list[str]) -> pd.DataFrame:
     m['cuota'] = m.minutos / tot
     m = m.sort_values(claves + ['minutos', 'puesto'], ascending=[True] * len(claves) + [False, True])
     return m.groupby(claves, as_index=False).first().rename(columns={'minutos': 'minutos_en_puesto'})
+
+
+@cache
+def formaciones() -> dict:
+    with open(CONFIG / 'formaciones_sics.yaml', encoding='utf-8') as f:
+        t = yaml.safe_load(f)
+    validos = set(tabla()['puestos'])
+    for sis, v in t['formaciones'].items():
+        lineas = [int(x) for x in sis.split('-')]
+        if len(v['casillas']) != 11 or sum(lineas) != 10:
+            raise ValueError(f'config/formaciones_sics.yaml · {sis}: 11 casillas y 10 de campo')
+        if set(v['casillas']) - validos:
+            raise ValueError(f'config/formaciones_sics.yaml · {sis}: {set(v["casillas"]) - validos}')
+    return t
+
+
+def puesto_sics_json(alineaciones: pd.DataFrame, eventos: pd.DataFrame) -> pd.DataFrame:
+    """Puesto por jugador en un partido, desde el sistema y la casilla del JSON.
+
+    Titular: puesto de su casilla en el sistema de su equipo. Suplente: hereda la
+    casilla del jugador al que reemplaza (pares Player Out → Player In en el mismo
+    instante, emparejados por orden). Sistema desconocido o suplente sin pareja:
+    sin puesto. Devuelve jugador_id, casilla, puesto y `origen_puesto`:
+      casilla | heredado      asignado por la regla
+      … + _dudoso             el macropuesto del JSON no es compatible con ese puesto
+    """
+    t = formaciones()
+    a = alineaciones.set_index('jugador_id')
+    casilla = a.module_position.where(a.estado == 'start').astype('Int64')
+    origen = pd.Series(pd.NA, index=a.index, dtype='object')
+    origen[casilla.notna()] = 'casilla'
+
+    cambios = eventos[eventos.evento.isin(['Player Out', 'Player In'])].sort_values('orden')
+    for (_, _, _), g in cambios.groupby(['equipo_id', 'periodo', 't_ini_s'], sort=False):
+        salen = g[g.evento == 'Player Out'].jugador_id.tolist()
+        entran = g[g.evento == 'Player In'].jugador_id.tolist()
+        for s, e in zip(salen, entran):
+            if s in casilla.index and e in casilla.index and pd.notna(casilla[s]):
+                casilla[e], origen[e] = casilla[s], 'heredado'
+
+    def puesto(j):
+        sis = t['formaciones'].get(a.modulo[j])
+        return sis['casillas'][int(casilla[j]) - 1] if sis is not None and pd.notna(casilla[j]) else None
+
+    out = pd.DataFrame({'casilla': casilla, 'puesto': [puesto(j) for j in a.index]}, index=a.index)
+    out['origen_puesto'] = origen.where(out.puesto.notna())
+    dudoso = [p is not None and m not in t['compatibles'][p] for p, m in zip(out.puesto, a.posicion)]
+    out.loc[dudoso, 'origen_puesto'] = out.loc[dudoso, 'origen_puesto'] + '_dudoso'
+    return out.reset_index()

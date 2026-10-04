@@ -1,0 +1,97 @@
+# SISTEMA + CASILLA DEL JSON DE SICS → PUESTO DEL CLUB
+# Archivo editado a mano (2026-10-04). Lo valida el club, como config/puestos.yaml.
+#
+# Por qué existe: el JSON no trae posición detallada, y el CSV —la otra fuente de
+# puesto— solo viene de un equipo (§7.2 punto 14). Sin esto, los rivales no
+# tienen puesto y no se pueden puntuar. Pero el JSON sí trae el SISTEMA de cada
+# equipo (`homeModule` / `awayModule`, p. ej. "4-2-3-1") y la CASILLA de cada
+# titular (`module_position`, 1-11).
+#
+# Orden de las casillas, verificado en la muestra (2026-10-04): 1 = arquero;
+# después cada línea, de atrás hacia delante y de derecha a izquierda. En el
+# 4-2-3-1 de la Cato coincide con el puesto del CSV en los 9 titulares que el CSV
+# trae. Como no se distingue lado (§5.11), solo importa en qué línea cae cada
+# casilla y si es extremo o centro de la línea.
+#
+# Suplentes: heredan la casilla del jugador al que reemplazan (pares
+# `Player Out` → `Player In` en el mismo instante, por orden). Verificado en los
+# 2 suplentes que el CSV trae.
+#
+# Un sistema que no esté aquí NO se adivina: el partido queda sin puesto y se
+# reporta. Si el CSV del equipo existe, manda el CSV.
+#
+# `a_validar: true` = la traducción de alguna casilla no es obvia (doble pivote,
+# carrileros, mediapuntas): la tiene que confirmar el club. `verificada` = se
+# contrastó contra el CSV.
+
+version: '2026-10-04'
+
+# Macropuesto del JSON (`position`) compatible con cada puesto. Si un jugador cae
+# en una casilla cuyo puesto no es compatible con su macropuesto, el puesto se
+# asigna igual pero se marca `dudoso` (p. ej. un "Forward" en casilla de lateral).
+compatibles:
+  Arquero:     [Goalkeeper]
+  Central:     [Defender]
+  Lateral:     [Defender, Midfielder]
+  Mediocentro: [Midfielder, Defender]
+  2 altura:    [Midfielder]
+  3 altura:    [Midfielder, Forward]
+  Extremo:     [Midfielder, Forward]
+  Delantero:   [Forward, Midfielder]
+
+formaciones:
+  '4-3-3':
+    casillas: [Arquero, Lateral, Central, Central, Lateral, 2 altura, Mediocentro, 2 altura, Extremo, Delantero, Extremo]
+    a_validar: true
+    nota: "el sistema del club (§3.1); orden del medio supuesto (interior, pivote, interior)"
+  '4-2-3-1':
+    casillas: [Arquero, Lateral, Central, Central, Lateral, Mediocentro, Mediocentro, Extremo, 3 altura, Extremo, Delantero]
+    a_validar: true
+    verificada: true
+    nota: "verificada contra el CSV en la Cato (casillas 1-6 y 8-11); el doble pivote como Mediocentro, a validar"
+  '4-1-4-1':
+    casillas: [Arquero, Lateral, Central, Central, Lateral, Mediocentro, Extremo, 2 altura, 2 altura, Extremo, Delantero]
+    a_validar: true
+  '4-4-2':
+    casillas: [Arquero, Lateral, Central, Central, Lateral, Extremo, Mediocentro, Mediocentro, Extremo, Delantero, Delantero]
+    a_validar: true
+    nota: "los dos medios centro como Mediocentro; ¿uno es 2 altura?"
+  '4-4-1-1':
+    casillas: [Arquero, Lateral, Central, Central, Lateral, Extremo, Mediocentro, Mediocentro, Extremo, 3 altura, Delantero]
+    a_validar: true
+  '4-5-1':
+    casillas: [Arquero, Lateral, Central, Central, Lateral, Extremo, 2 altura, Mediocentro, 2 altura, Extremo, Delantero]
+    a_validar: true
+  '4-3-1-2':
+    casillas: [Arquero, Lateral, Central, Central, Lateral, 2 altura, Mediocentro, 2 altura, 3 altura, Delantero, Delantero]
+    a_validar: true
+  '4-1-2-1-2':
+    casillas: [Arquero, Lateral, Central, Central, Lateral, Mediocentro, 2 altura, 2 altura, 3 altura, Delantero, Delantero]
+    a_validar: true
+  '4-2-2-2':
+    casillas: [Arquero, Lateral, Central, Central, Lateral, Mediocentro, Mediocentro, 3 altura, 3 altura, Delantero, Delantero]
+    a_validar: true
+  '3-5-2':
+    casillas: [Arquero, Central, Central, Central, Lateral, 2 altura, Mediocentro, 2 altura, Lateral, Delantero, Delantero]
+    a_validar: true
+    nota: "carrileros como Lateral"
+  '3-4-3':
+    casillas: [Arquero, Central, Central, Central, Lateral, Mediocentro, Mediocentro, Lateral, Extremo, Delantero, Extremo]
+    a_validar: true
+    nota: "carrileros como Lateral"
+  '3-4-2-1':
+    casillas: [Arquero, Central, Central, Central, Lateral, Mediocentro, Mediocentro, Lateral, 3 altura, 3 altura, Delantero]
+    a_validar: true
+  '3-4-1-2':
+    casillas: [Arquero, Central, Central, Central, Lateral, Mediocentro, Mediocentro, Lateral, 3 altura, Delantero, Delantero]
+    a_validar: true
+  '3-1-4-2':
+    casillas: [Arquero, Central, Central, Central, Mediocentro, Lateral, 2 altura, 2 altura, Lateral, Delantero, Delantero]
+    a_validar: true
+  '5-3-2':
+    casillas: [Arquero, Lateral, Central, Central, Central, Lateral, 2 altura, Mediocentro, 2 altura, Delantero, Delantero]
+    a_validar: true
+  '5-4-1':
+    casillas: [Arquero, Lateral, Central, Central, Central, Lateral, Extremo, Mediocentro, Mediocentro, Extremo, Delantero]
+    a_validar: true
+    nota: "en la muestra, Libertad juega 5-4-1 con dos «Forward» de carrileros (casillas 2 y 6), que salen dudoso"

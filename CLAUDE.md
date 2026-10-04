@@ -16,8 +16,9 @@ generado y verificado, ahora con `perfiles.yaml`** · repositorio bajo git ·
 tabla maestra, recetas JSON verificadas, métricas derivadas del JSON,
 indicadores de todos los criterios medibles en los dos proveedores y motor de
 scoring de punta a punta, pipeline en lote, liga sintética de demostración y
-dashboard Streamlit y línea base del componente de ML (opción B), 73 tests en
-verde** (§7.2, puntos 10 a 17). Falta: validar todo con más partidos, decidir y
+dashboard Streamlit, línea base del componente de ML (opción B), puesto por
+sistema + casilla para los dos equipos, comparación de proveedores lado a lado y
+trazabilidad hasta el partido, 78 tests en verde** (§7.2, puntos 10 a 18). Falta: validar todo con más partidos, decidir y
 entrenar el modelo neuronal del TFM
 **Última actualización:** 2026-10-04
 
@@ -1611,7 +1612,7 @@ criterio del club menciona.
     | **A** | Red neuronal de **valor de la acción** (tipo VAEP) sobre el eventing SICS: probabilidad de gol a favor / en contra en las N acciones siguientes | Supervisada; la etiqueta sale del propio JSON | Nueva métrica en `mapeo_sics.yaml` (§5.17), para criterios como `ST_008`, `TH_008`, `DM_003`. Sustituye la dependencia del CSV para xG/xT (§4.2). Un solo proveedor (§5.2) | Volumen: la muestra tiene 34 tiros y 3 goles en un partido. Necesita muchos partidos y el cupo es ~45 JSON/semana (§4.2) |
     | **B** | **Embeddings de jugador** (p. ej. autoencoder) → **arquetipos por clustering y búsqueda por similaridad** a un jugador de referencia | No supervisada. Validación prevista en §5.10: cruzar clústeres con los rankings por perfil. Y con los jugadores de referencia y anti-referencias por perfil (§6), cuando lleguen | Ya está en el diseño (§5.10): el dashboard ofrece "jugadores parecidos a X", **dentro de un mismo proveedor** (§5.2) | Validar sin etiquetas es más blando; los jugadores de referencia llevan pendientes desde el 2026-08-18 |
     | **C** | **xG propio** desde el JSON | Supervisada (`Shot` → `Goal`) | Métrica de `ST_006` y de los criterios de remate | Es A reducido: más validable, menos ambicioso. Mismo problema de volumen |
-    | **D** | **Clasificador de puesto** a partir de las acciones del jugador | Supervisada, con el puesto de la alineación | Resuelve cómo asignar cada jugador a uno de los 8 puestos del club, que el documento no define | Poco para ser el núcleo de un TFM; sirve como pieza auxiliar |
+    | **D** | **Clasificador de puesto** a partir de las acciones del jugador | Supervisada, con el puesto de la alineación | Resuelve cómo asignar cada jugador a uno de los 8 puestos del club, que el documento no define | Poco para ser el núcleo de un TFM; sirve como pieza auxiliar. **Resuelta sin ML el 2026-10-04** (§7.2 punto 18): sistema + casilla del JSON da el puesto exacto, 12 de 12 contra el CSV |
 
     **Lo común a las cuatro: dependen del volumen de partidos.** Con un partido no
     se entrena ni se valida nada. Por eso descargar partidos (§7.2, punto 9) pasa
@@ -1721,6 +1722,11 @@ Del catálogo:
       nosotros, no viene del club. Con perfiles pesan más y de forma desigual:
       `WG_013` **16 %** en `Extremo de juego` y 10 % en `Extremo profundo`,
       `WG_014` 7 % y **23 %**, `FB_016` 2 % y 5 %.
+- [ ] **Validar las tablas de puesto**: `config/puestos.yaml` (11 códigos
+      `a_validar`) y `config/formaciones_sics.yaml` (16 sistemas, todos
+      `a_validar`): ¿el doble pivote es Mediocentro o 2 altura? ¿Los carrileros son
+      Lateral o Extremo? ¿El mediapunta abierto es Extremo o 3 altura? Decide el
+      grupo de comparación de cada jugador, y en los rivales sale solo de aquí.
 - [ ] **Confirmar la errata `DELANTERO DE POISICIÓN`** en la hoja `1.Criterios`.
       Se muestra como "Delantero de posición"; el rótulo literal del archivo queda
       guardado en `config/perfiles.yaml` (`rotulo_archivo`) para trazabilidad.
@@ -2069,6 +2075,34 @@ de esa decisión.
     **Lo que falta para el TFM:** el modelo neuronal (autoencoder u otro embedding)
     medido contra esta base, y datos reales para validarlo.
 
+18. ~~**Puesto para los dos equipos, proveedores lado a lado y trazabilidad.**~~
+    **Hecho el 2026-10-04.**
+
+    - **Puesto desde el JSON** (`config/formaciones_sics.yaml`,
+      `puestos.puesto_sics_json`). El JSON trae el sistema de cada equipo
+      (`4-2-3-1`) y la casilla de cada titular (`module_position`): casilla 1 el
+      arquero, después cada línea de atrás hacia delante. **Coincide con el CSV en
+      los 12 jugadores que el CSV trae**, titulares y suplentes. Los suplentes
+      heredan la casilla del reemplazado (pares `Player Out` → `Player In`).
+      **Resuelve el hueco de §7.2 punto 14: los rivales ya tienen puesto**, y en la
+      muestra los evaluables pasan de 12 a 31. Si el CSV trae al jugador, manda el
+      CSV; la columna `origen_puesto` dice de dónde salió (`csv`, `casilla`,
+      `heredado`). Se marca `…_dudoso` cuando el macropuesto del JSON no encaja con
+      el puesto de la casilla: en la muestra, los dos "Forward" que Libertad usa de
+      carrileros en su 5-4-1, y delanteros que entran por un mediocentro o un
+      lateral. **No es ML**: con 12 etiquetas un modelo sería peor que la regla. 16
+      sistemas en la tabla; uno desconocido no se adivina. **Todos `a_validar`** por
+      el club (doble pivote, carrileros, mediapuntas); solo el 4-2-3-1 está
+      verificado. Limitación: el JSON da solo el sistema inicial; un cambio táctico
+      durante el partido no se ve.
+    - **Tabla maestra en el pipeline**: con datos de los dos proveedores, se
+      construye y se guarda en `processed/maestra.parquet`. El dashboard la usa en
+      la ficha: **el mismo jugador con SICS y con Wyscout, en columnas separadas,
+      sin promediar** (§5.2).
+    - **Trazabilidad hasta el partido** (§5.15): `processed/<proveedor>_partidos.parquet`
+      guarda jugador × partido con las columnas crudas de los indicadores. En la
+      ficha, cada criterio muestra de qué partidos sale y la suma de temporada.
+
 ### 7.3 La prueba que decide si el mapeo sirve
 
 15. **Calcular los criterios del plantel de la Cato y enseñárselos al cuerpo
@@ -2135,6 +2169,7 @@ uc_scout/
 │   ├── diccionario_<proveedor>.yaml  nombre citado → columna real
 │   ├── export_wyscout.yaml     pares de encabezado del export de Wyscout
 │   ├── puestos.yaml            código de posición → puesto del club (a validar)
+│   ├── formaciones_sics.yaml   sistema + casilla del JSON → puesto (a validar)
 │   ├── maestra_manual.yaml     correcciones manuales de la tabla maestra
 │   ├── recetas_sics_json.yaml  JSON → columna del CSV, con estado verificado
 │   ├── indicadores_<proveedor>.yaml  criterio → indicadores (SICS 73, Wyscout 55)
@@ -2202,6 +2237,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-10-04 | **Puesto por sistema + casilla del JSON, proveedores lado a lado y trazabilidad** → §7.2 punto 18. El JSON trae el sistema y la casilla de cada titular; con 16 sistemas en `config/formaciones_sics.yaml` (todos `a_validar`), el puesto **coincide con el CSV en 12 de 12** y los suplentes heredan la casilla del reemplazado. Los rivales ya se pueden puntuar: 31 evaluables en la muestra en vez de 12. La opción D de §5.20 queda resuelta por regla, sin ML. Tabla maestra en el pipeline y comparación SICS/Wyscout en la ficha, sin promediar. Tabla por partido para llegar de un score a sus partidos. 78 tests en verde. |
 | 2026-10-04 | **Línea base del componente de ML, opción B** → §5.20, §7.2 punto 17. Matriz jugador × criterio por proveedor y puesto, similaridad coseno (ponderable por perfil) y arquetipos por PCA + k-means sobre la forma del perfil. Tres hallazgos de método, cada uno con su test: sin quitar el nivel, el clustering separa buenos de flojos; los criterios idénticos (Wyscout `FB_001` = `FB_004`) pesan doble; y un eje continuo se corta en dos de forma estable, por lo que hace falta una referencia nula. En la demo no hay arquetipos fiables, como corresponde. Pestaña "Parecidos" en el dashboard. 73 tests en verde. |
 | 2026-10-04 | **Pipeline en lote, liga sintética y dashboard Streamlit** → §7.2 punto 16. El dashboard solo lee `data/processed/`; la demo pasa por el mismo motor y va marcada como sintética en todas partes. `uv` instala Streamlit por defecto (grupo `app`). 64 tests en verde. |
 | 2026-10-04 | **Tanda 2: métricas derivadas del JSON y SICS completo** → §4.1, §7.2 punto 14. 28 métricas de zona, secuencia y ventana para los 15 criterios que faltaban; cada una implementa un `deriv:` del mapeo, y un test lo exige. Halladas cuatro convenciones del dato: el clip está centrado en la acción (instante = mitad del clip), `Killer Pass`/`Side Balls`/`Assist`/`One-Two` anotan un `Pass` existente, `Pressure` es una fase del equipo que presiona, e `id_grupo` no es la posesión. Nuevo tipo `cociente`. Las derivadas son propuesta sin validar. 59 tests en verde. |

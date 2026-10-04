@@ -36,6 +36,7 @@ class Datos:
     perfiles: pd.DataFrame
     jugadores: pd.DataFrame
     temporada: pd.DataFrame
+    partidos: pd.DataFrame | None = None
 
 
 def manifiesto(carpeta: Path = CARPETA) -> dict:
@@ -54,8 +55,53 @@ def cargar(proveedor: str, carpeta: Path = CARPETA) -> Datos:
             if c in d:
                 d[c] = d[c].astype(str)
         return d
+    pp = leer('partidos') if (carpeta / f'{proveedor}_partidos.parquet').exists() else None
     return Datos(proveedor, leer('indicadores'), leer('criterios'), leer('perfiles'),
-                 leer('jugadores'), leer('temporada'))
+                 leer('jugadores'), leer('temporada'), pp)
+
+
+def maestra(carpeta: Path = CARPETA) -> pd.DataFrame:
+    p = carpeta / 'maestra.parquet'
+    return pd.read_parquet(p) if p.exists() else pd.DataFrame(columns=['jugador_wyscout', 'sics_id', 'metodo'])
+
+
+def en_el_otro(proveedor: str, jugador: str, m: pd.DataFrame) -> str | None:
+    """Id del mismo jugador en el otro proveedor, por la tabla maestra (§4.6).
+    Solo enlaces resueltos: un `conflicto` no se enlaza."""
+    ok = m[m.sics_id.notna()]
+    if proveedor == 'sics':
+        r = ok[ok.sics_id == jugador].jugador_wyscout
+    else:
+        r = ok[ok.jugador_wyscout == jugador].sics_id
+    return str(r.iloc[0]) if len(r) else None
+
+
+def lado_a_lado(a: Datos, ja: str, b: Datos, jb: str, temporada: str) -> pd.DataFrame:
+    """Score por criterio del mismo jugador en dos proveedores, en columnas
+    separadas. NUNCA se promedian (§5.2): cada uno es relativo a su propio grupo,
+    medido con su propio dato. Para el otro proveedor se toma su fila de esa
+    temporada con más minutos."""
+    def fila(d, j):
+        t = d.temporada[(d.temporada.jugador == j) & (d.temporada.temporada == temporada)]
+        if t.empty:
+            return None
+        t = t.sort_values('minutos').iloc[-1]
+        c = d.criterios[(d.criterios.jugador == j) & (d.criterios.liga == t.liga)
+                        & (d.criterios.temporada == temporada)]
+        return t, c.set_index('criterio_id')
+    fa, fb = fila(a, ja), fila(b, jb)
+    if fa is None or fb is None:
+        return pd.DataFrame()
+    cat = catalogo()['criterios']
+    ids = list(dict.fromkeys(list(fa[1].index) + list(fb[1].index)))
+    out = pd.DataFrame({'criterio_id': ids, 'criterio': [cat[c]['nombre'] for c in ids]})
+    for (t, c), d in ((fa, a), (fb, b)):
+        nom = PROVEEDORES[d.proveedor]
+        out[nom] = out.criterio_id.map(c.score)
+        out[f'{nom} · estado'] = out.criterio_id.map(c.estado).map(ESTADOS)
+    out.attrs['contexto'] = {PROVEEDORES[d.proveedor]: f'{t.liga} · {t.puesto} · {t.minutos:.0f} min'
+                             for (t, _), d in ((fa, a), (fb, b))}
+    return out
 
 
 @cache
@@ -131,6 +177,26 @@ def ficha_indicadores(d: Datos, jugador: str, liga: str, temporada: str, criteri
     i = d.indicadores
     return i[(i.jugador == jugador) & (i.liga == liga) & (i.temporada == temporada)
              & (i.criterio_id == criterio)].reset_index(drop=True)
+
+
+def columnas_criterio(proveedor: str, criterio: str) -> list[str]:
+    ind = _yaml(f'indicadores_{proveedor}.yaml')['criterios'].get(criterio, {}).get('indicadores', [])
+    return list(dict.fromkeys(i[k] for i in ind for k in ('num', 'den', 'resta') if k in i))
+
+
+def traza(d: Datos, jugador: str, liga: str, temporada: str, criterio: str) -> pd.DataFrame:
+    """Los partidos que componen el score de un criterio, con las columnas crudas
+    de sus indicadores y la suma de temporada al final (§5.15)."""
+    if d.partidos is None:
+        return pd.DataFrame()
+    p = d.partidos[(d.partidos.jugador == jugador) & (d.partidos.liga == liga)
+                   & (d.partidos.temporada == temporada)]
+    cols = [c for c in columnas_criterio(d.proveedor, criterio) if c in p]
+    base = [c for c in ('partido', 'fecha', 'minutos', 'puesto', 'origen_puesto') if c in p and p[c].notna().any()]
+    t = p[base + cols].sort_values('fecha' if 'fecha' in base else 'partido').reset_index(drop=True)
+    total = {c: t[c].sum(min_count=1) for c in ['minutos'] + cols}
+    total['partido'] = 'TOTAL TEMPORADA'
+    return pd.concat([t, pd.DataFrame([total])], ignore_index=True)
 
 
 @cache

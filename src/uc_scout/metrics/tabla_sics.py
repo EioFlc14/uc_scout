@@ -10,8 +10,11 @@ Si el jugador no está en el CSV (§4.5: el export trae 12 de 16) o no hay CSV,
 las columnas que salen del CSV quedan NULAS: no se rellenan con 0. Un nulo en un
 partido deja nula esa columna en la temporada (motor de scoring).
 
-El puesto del partido sale del CSV (config/puestos.yaml): el JSON no trae posición
-detallada. Sin CSV, el partido no tiene puesto.
+Puesto del partido, columna `origen_puesto`:
+  · `csv`                        del CSV, si trae al jugador (config/puestos.yaml);
+  · `casilla` / `heredado`       si no, del sistema y la casilla del JSON
+                                 (config/formaciones_sics.yaml), que sirve para los
+                                 dos equipos; `…_dudoso` si su macropuesto no encaja.
 """
 from functools import cache
 
@@ -61,13 +64,18 @@ def tabla_partido(p: PartidoSICS, csv: pd.DataFrame | None, columnas: set[str]) 
         d = derivadas.calcular(p.eventos)[del_deriv]
         t = t.join(d.reindex(t.index).fillna(0))
 
+    pj = puestos.puesto_sics_json(p.alineaciones, p.eventos).set_index('jugador_id')
+    t['puesto_json'] = pj.puesto.reindex(t.index)
+    t['origen_puesto'] = pj.origen_puesto.reindex(t.index)
     if csv is not None:
         c = csv.set_index('jugador')
-        t['puesto'] = t.nombre_sics.map(puestos.puesto_sics_csv(csv).set_axis(csv.jugador))
+        t['puesto_csv'] = t.nombre_sics.map(puestos.puesto_sics_csv(csv).set_axis(csv.jugador))
         for col in del_csv:
             t[col] = t.nombre_sics.map(c[col]) if col in c else pd.NA
     else:
-        t['puesto'] = None
+        t['puesto_csv'] = None
         for col in del_csv:
             t[col] = pd.NA
+    t['puesto'] = t.puesto_csv.where(t.puesto_csv.notna(), t.puesto_json)
+    t.loc[t.puesto_csv.notna(), 'origen_puesto'] = 'csv'
     return t.reset_index()

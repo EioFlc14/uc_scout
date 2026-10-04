@@ -1,5 +1,6 @@
 """config/puestos.yaml contra los datos: las marcas `visto` tienen que ser exactas
 y ningún código de las muestras puede quedar sin puesto."""
+import pandas as pd
 import pytest
 
 from uc_scout import puestos
@@ -49,3 +50,47 @@ def test_minutos_y_puesto_temporada_wyscout(wy):
     pt = puestos.puesto_temporada(m, ['jugador_wyscout', 'competicion'])
     assert pt.cuota.between(0, 1).all()
     assert pt.puesto.isin(puestos.tabla()['puestos']).all()
+
+
+# --- puesto desde el sistema y la casilla del JSON (config/formaciones_sics.yaml)
+
+def _muestra_json():
+    from uc_scout.ingest.sics_json import parsear as p_json
+    return p_json(obtener('sics', str(DATA / 'LIBERTAD FC - UNIVERSIDAD CATOLICA.json')))
+
+
+def test_formaciones_bien_formadas():
+    f = puestos.formaciones()
+    assert {'4-3-3', '4-2-3-1', '5-4-1'} <= set(f['formaciones'])
+    assert set(f['compatibles']) == set(puestos.tabla()['puestos'])
+
+
+def test_casilla_coincide_con_el_csv():
+    """Titulares por casilla y suplentes por herencia: los 12 que trae el CSV."""
+    from uc_scout.ingest.sics_csv import parsear as p_csv
+    p = _muestra_json()
+    r = puestos.puesto_sics_json(p.alineaciones, p.eventos)
+    a = p.alineaciones.set_index('jugador_id')
+    r['nombre'] = r.jugador_id.map(a.apellido + ' ' + a.nombre)
+    c = p_csv(obtener('sics_csv', str(DATA / 'SICS.tv-players J24.csv')))
+    csv = pd.Series(puestos.puesto_sics_csv(c).values, index=c.jugador.values)
+    x = r[r.nombre.isin(csv.index)]
+    assert len(x) == 12
+    assert (x.puesto.values == csv[x.nombre].values).all()
+    assert set(x[x.origen_puesto.str.startswith('heredado')].nombre) == {'CLAVIJO EMILIANO', 'LONDONO AZARIAS'}
+
+
+def test_todos_con_puesto_y_dudosos_marcados():
+    p = _muestra_json()
+    r = puestos.puesto_sics_json(p.alineaciones, p.eventos)
+    a = p.alineaciones.set_index('jugador_id')
+    assert r.puesto.notna().all() and len(r) == 31
+    dud = set(r[r.origen_puesto.str.endswith('_dudoso')].jugador_id.map(a.apellido))
+    assert {'PATTA', 'RODRIGUEZ'} <= dud                   # "Forward" de carrileros en el 5-4-1
+
+
+def test_sistema_desconocido_no_se_adivina():
+    p = _muestra_json()
+    al = p.alineaciones.assign(modulo='2-3-5')
+    r = puestos.puesto_sics_json(al, p.eventos)
+    assert r.puesto.isna().all() and r.origen_puesto.isna().all()

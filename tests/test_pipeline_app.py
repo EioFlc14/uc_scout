@@ -35,20 +35,51 @@ def test_pipeline_sobre_la_muestra(tmp_path):
     shutil.copy(DATA / 'Player stats A. Londoño - Wyscout.xlsx', raw / 'wyscout')
     man = pipeline.ejecutar(raw, tmp_path / 'proc', umbral=0)
     assert man['sintetico'] is False
-    assert man['proveedores']['sics'] == {'partidos': 1, 'con_csv': 1, 'sin_csv': [], 'evaluables': 12}
+    sics = man['proveedores']['sics']
+    assert {k: sics[k] for k in ('partidos', 'con_csv', 'sin_csv', 'evaluables')} == \
+        {'partidos': 1, 'con_csv': 1, 'sin_csv': [], 'evaluables': 31}
+    # 12 puestos del CSV y 19 del sistema + casilla del JSON (4 marcados dudosos)
+    assert sics['origen_puesto'] == {'csv': 12, 'casilla': 10, 'heredado': 5,
+                                     'casilla_dudoso': 2, 'heredado_dudoso': 2}
     assert man['proveedores']['wyscout']['evaluables'] == 1
     for prov in ('sics', 'wyscout'):
-        for nivel in ('indicadores', 'criterios', 'perfiles', 'jugadores', 'temporada'):
+        for nivel in ('indicadores', 'criterios', 'perfiles', 'jugadores', 'temporada', 'partidos'):
             assert (tmp_path / 'proc' / f'{prov}_{nivel}.parquet').exists()
     assert json.loads((tmp_path / 'proc' / 'manifiesto.json').read_text())['version_config'] == man['version_config']
+    # tabla maestra: Londoño enlazado entre los dos proveedores (§4.6)
+    m = pd.read_parquet(tmp_path / 'proc' / 'maestra.parquet')
+    assert m.set_index('jugador_wyscout').metodo['A. Londoño'] == 'auto'
+    # trazabilidad: la suma por partido reproduce la temporada (§5.15)
+    pp = pd.read_parquet(tmp_path / 'proc' / 'sics_partidos.parquet')
+    assert len(pp) == 31 and pp.partido.str.contains('5797668').all()
 
 
-def test_json_sin_csv_no_tiene_puesto(tmp_path):
+def test_lado_a_lado_y_traza(liga_demo):
+    from uc_scout.app import datos
+    salida, _ = liga_demo
+    a, b = datos.cargar('sics', salida), datos.cargar('wyscout', salida)
+    j = a.perfiles[a.perfiles.puesto == 'Central'].jugador.iloc[0]
+    jo = datos.en_el_otro('sics', j, datos.maestra(salida))
+    lado = datos.lado_a_lado(a, j, b, jo, '2026')
+    assert {'SICS', 'Wyscout'} <= set(lado.columns)
+    # CB_006 solo Wyscout, CB_010 solo SICS: nada se rellena con el otro (§5.2)
+    x = lado.set_index('criterio_id')
+    assert pd.isna(x.SICS['CB_006']) and pd.notna(x.Wyscout['CB_006'])
+    assert pd.notna(x.SICS['CB_010']) and pd.isna(x.Wyscout['CB_010'])
+    tz = datos.traza(a, j, 'DEMO · sintético', '2026', 'CB_004')
+    total = tz.iloc[-1]
+    assert total.partido == 'TOTAL TEMPORADA'
+    t = a.temporada.set_index('jugador').loc[j]
+    assert total.minutos == t.minutos
+
+
+def test_json_sin_csv_toma_el_puesto_del_sistema(tmp_path):
     (tmp_path / 'sics').mkdir()
     shutil.copy(DATA / 'LIBERTAD FC - UNIVERSIDAD CATOLICA.json', tmp_path / 'sics' / 'sics_json_l_2026_9.json')
-    tabla, _, info = pipeline.tabla_sics(tmp_path / 'sics')
+    tabla, _, info, _ = pipeline.tabla_sics(tmp_path / 'sics')
     assert info['sin_csv'] == ['sics_json_l_2026_9.json']
-    assert tabla.puesto.isna().all()
+    assert tabla.puesto.notna().all()
+    assert not (tabla.origen_puesto == 'csv').any()
 
 
 @pytest.fixture(scope='module')
