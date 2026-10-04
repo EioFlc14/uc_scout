@@ -16,8 +16,9 @@ generado y verificado, ahora con `perfiles.yaml`** · repositorio bajo git ·
 tabla maestra, recetas JSON verificadas, métricas derivadas del JSON,
 indicadores de todos los criterios medibles en los dos proveedores y motor de
 scoring de punta a punta, pipeline en lote, liga sintética de demostración y
-dashboard Streamlit, 64 tests en verde** (§7.2, puntos 10 a 16). Falta:
-validar todo con más partidos y el componente de ML
+dashboard Streamlit y línea base del componente de ML (opción B), 73 tests en
+verde** (§7.2, puntos 10 a 17). Falta: validar todo con más partidos, decidir y
+entrenar el modelo neuronal del TFM
 **Última actualización:** 2026-10-04
 
 ---
@@ -1618,7 +1619,12 @@ criterio del club menciona.
     primer paso elija la opción que se elija.
 
     Pendiente de comprobar antes de elegir framework: disponibilidad de PyTorch
-    para Python 3.14, que es la versión instalada.
+    para Python 3.14, que es la versión instalada. **Resuelto:** el entorno de uv
+    usa Python 3.12, donde PyTorch está disponible.
+
+    **Línea base de la opción B, hecha el 2026-10-04** (`src/uc_scout/ml/`, §7.2
+    punto 17). Es el punto de comparación del modelo neuronal: cualquier embedding
+    (autoencoder) tiene que superar estas mismas métricas de validación.
 21. **Del dato crudo al score del criterio** (2026-09-27). Orden de la cadena:
     **temporada → shrinkage → escala común → criterio → perfil.**
 
@@ -2032,6 +2038,37 @@ de esa decisión.
     - Un test recorre el dashboard entero —2 proveedores × 8 puestos × todos los
       perfiles— sobre una demo generada al vuelo.
 
+17. ~~**Esqueleto del componente de ML, opción B.**~~ **Línea base hecha el
+    2026-10-04** (`src/uc_scout/ml/`, scikit-learn):
+
+    - `matriz.py`: jugador × criterio con el score 0-100, **un proveedor y un
+      puesto por matriz** (§5.2, §5.19), sin los `no_mide`. Un `sin_dato` se imputa
+      con 50 y se cuenta; con más del 25 % imputado, la fila se descarta. **Los
+      criterios con scores idénticos se colapsan**: en Wyscout `FB_001` y `FB_004`
+      se miden igual, y duplicados pesaban doble y fabricaban grupos.
+    - `similaridad.py`: coseno sobre scores centrados en 50, opcionalmente
+      ponderado por el vector de un perfil; cada resultado dice en qué criterios
+      coinciden más.
+    - `arquetipos.py`: PCA + k-means por puesto, **sobre la forma del perfil y no
+      su nivel** (a cada jugador se le resta su media; si no, el clustering
+      separaba buenos de flojos, cosa que ya hace el ranking). Se declaran
+      **fiables** solo si (1) la silueta ≥ 0,25, (2) **supera el p95 de una
+      referencia nula** —gaussianas con la misma covarianza—, y (3) la estabilidad
+      al remuestrear da ARI ≥ 0,75. La referencia nula hace falta porque una
+      métrica repetida en varios criterios (Despejes, en cuatro del central de
+      Wyscout) crea un eje continuo que k-means corta en dos, de forma estable y
+      con buena silueta, sin que haya arquetipos.
+    - Validación: con tres arquetipos **sembrados** los recupera (ARI > 0,9); con
+      ruido, con un eje continuo o con solo diferencias de nivel, dice que no hay
+      arquetipos. **En la liga demo no encuentra ninguno fiable**, que es lo
+      correcto porque la demo no los tiene. Incluye el cruce con los perfiles del
+      club (§5.10).
+    - Dashboard: pestaña **Parecidos**, con los parecidos a un jugador y el
+      estado de los arquetipos de su puesto. Si no son fiables, no se muestran.
+
+    **Lo que falta para el TFM:** el modelo neuronal (autoencoder u otro embedding)
+    medido contra esta base, y datos reales para validarlo.
+
 ### 7.3 La prueba que decide si el mapeo sirve
 
 15. **Calcular los criterios del plantel de la Cato y enseñárselos al cuerpo
@@ -2125,6 +2162,10 @@ uc_scout/
 │   ├── scoring/               criterio → score → ranking, por proveedor y perfil
 │   │   ├── estadistica.py     shrinkage bayes empírico + percentil (hecho)
 │   │   └── motor.py           temporada → criterio → perfil (hecho)
+│   ├── ml/                    componente de ML del TFM, opción B (línea base)
+│   │   ├── matriz.py          jugador × criterio, un proveedor y un puesto
+│   │   ├── similaridad.py     parecidos a un jugador de referencia
+│   │   └── arquetipos.py      clustering + validación (silueta, nula, ARI)
 │   ├── pipeline.py            data/raw → data/processed, en lote (hecho)
 │   ├── demo.py                liga sintética para el dashboard (hecho)
 │   └── app/                   dashboard Streamlit local (§5.13) (hecho)
@@ -2161,6 +2202,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-10-04 | **Línea base del componente de ML, opción B** → §5.20, §7.2 punto 17. Matriz jugador × criterio por proveedor y puesto, similaridad coseno (ponderable por perfil) y arquetipos por PCA + k-means sobre la forma del perfil. Tres hallazgos de método, cada uno con su test: sin quitar el nivel, el clustering separa buenos de flojos; los criterios idénticos (Wyscout `FB_001` = `FB_004`) pesan doble; y un eje continuo se corta en dos de forma estable, por lo que hace falta una referencia nula. En la demo no hay arquetipos fiables, como corresponde. Pestaña "Parecidos" en el dashboard. 73 tests en verde. |
 | 2026-10-04 | **Pipeline en lote, liga sintética y dashboard Streamlit** → §7.2 punto 16. El dashboard solo lee `data/processed/`; la demo pasa por el mismo motor y va marcada como sintética en todas partes. `uv` instala Streamlit por defecto (grupo `app`). 64 tests en verde. |
 | 2026-10-04 | **Tanda 2: métricas derivadas del JSON y SICS completo** → §4.1, §7.2 punto 14. 28 métricas de zona, secuencia y ventana para los 15 criterios que faltaban; cada una implementa un `deriv:` del mapeo, y un test lo exige. Halladas cuatro convenciones del dato: el clip está centrado en la acción (instante = mitad del clip), `Killer Pass`/`Side Balls`/`Assist`/`One-Two` anotan un `Pass` existente, `Pressure` es una fase del equipo que presiona, e `id_grupo` no es la posesión. Nuevo tipo `cociente`. Las derivadas son propuesta sin validar. 59 tests en verde. |
 | 2026-10-04 | **Tanda 1 de los criterios restantes** → §7.2, punto 14. Wyscout completo (55 de 55 medibles); SICS 58 de 73, y los 15 que faltan esperan métricas derivadas del JSON (tanda 2). 12 recetas nuevas; el motor de recetas acepta `espejo` y `sin_tags`. Hallado que un `Shot Against` bloqueado va al defensor que bloquea. `Aggression Index` y los `Set Pieces Conceded` quedan fuera, documentado en `no_usadas`. 43 tests en verde. |

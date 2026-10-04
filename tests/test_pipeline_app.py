@@ -88,4 +88,7 @@ def test_dashboard_recorre_todo(liga_demo, monkeypatch):
             for perfil in datos.perfiles_de(puesto):
                 at.sidebar.selectbox[3].set_value(perfil).run()
                 assert not at.exception, (prov, puesto, perfil, at.exception)
+            at.toggle[0].set_value(True).run()            # parecidos ponderados por perfil
+            assert not at.exception, (prov, puesto, 'parecidos', at.exception)
+            at.toggle[0].set_value(False).run()
     importlib.reload(datos)

@@ -10,6 +10,9 @@ import pandas as pd
 import streamlit as st
 
 from uc_scout.app import datos as D
+from uc_scout.ml import arquetipos as ARQ
+from uc_scout.ml import matriz as MAT
+from uc_scout.ml import similaridad as SIM
 
 AZUL = '#2a78d6'          # serie única (dataviz, palette.md slot 1)
 
@@ -19,6 +22,13 @@ st.set_page_config(page_title='UC Scout', page_icon='⚽', layout='wide')
 @st.cache_data
 def _cargar(proveedor: str, version: str) -> D.Datos:
     return D.cargar(proveedor)
+
+
+@st.cache_data
+def _arquetipos(proveedor: str, puesto: str, version: str):
+    m = MAT.construir(_cargar(proveedor, version).criterios, puesto)
+    a = ARQ.ajustar(m)
+    return m, a, ARQ.validar(m, a)
 
 
 def pct(x: float) -> str:
@@ -75,7 +85,7 @@ w, medible = D.vector(prov, puesto, perfil)
 cat = D.catalogo()['criterios']
 nombre_perfil = perfiles[perfil]
 
-tab_rank, tab_ficha, tab_cob = st.tabs(['Ranking', 'Ficha del jugador', 'Cobertura'])
+tab_rank, tab_ficha, tab_par, tab_cob = st.tabs(['Ranking', 'Ficha del jugador', 'Parecidos', 'Cobertura'])
 
 # ---------------------------------------------------------------- ranking
 with tab_rank:
@@ -172,6 +182,59 @@ with tab_ficha:
                            'percentil': st.column_config.NumberColumn('Percentil', format='%.0f'),
                            'sentido': 'Sentido', 'tamano_grupo': 'Tamaño del grupo'})
         st.caption('`sin_definir` = rasgo de estilo: se muestra pero no puntúa hasta que el club lo defina.')
+
+# ---------------------------------------------------------------- parecidos
+with tab_par:
+    st.header('Jugadores parecidos')
+    st.caption(f'Mismo proveedor ({D.PROVEEDORES[prov]}) y mismo puesto. Se parecen si destacan y '
+               'flaquean en los mismos criterios, no por tener el mismo nivel. Componente de ML del '
+               'TFM, línea base (§5.20, opción B).')
+    if r.empty:
+        st.info('No hay jugadores con estos filtros.')
+    else:
+        m, a, val = _arquetipos(prov, puesto, man.get('version_config', ''))
+        nombres = d.jugadores.set_index('jugador_id').nombre
+        ref_j = st.selectbox('Jugador de referencia', r.jugador,
+                             format_func=lambda j: r.set_index('jugador').nombre[j], key='ref')
+        cA, cB, cC = st.columns(3)
+        ponderar = cA.toggle(f'Ponderar por «{nombre_perfil}»', value=False,
+                             help='Parecidos en lo que este perfil premia.')
+        misma = cB.toggle('Solo su liga', value=False)
+        n = cC.number_input('Cuántos', 5, 30, 10)
+        ref = (ref_j, liga, temp)
+        if ref not in m.X.index:
+            st.warning('Este jugador tiene demasiados criterios sin dato para compararlo.')
+        else:
+            par = SIM.parecidos(m, ref, n=int(n), pesos=w if ponderar else None, misma_liga=misma)
+            par['nombre'] = par.jugador.map(nombres).fillna(par.jugador)
+            par['coinciden_en'] = par.coinciden_en.map(
+                lambda t: ', '.join(cat.get(c, {'nombre': c})['nombre'] for c in t.split(', ')))
+            st.dataframe(par[['nombre', 'liga', 'temporada', 'similaridad', 'coinciden_en', 'imputados']],
+                         hide_index=True, width='stretch',
+                         column_config={'nombre': 'Jugador', 'liga': 'Liga', 'temporada': 'Temporada',
+                                        'similaridad': st.column_config.ProgressColumn(
+                                            'Similaridad', min_value=-1, max_value=1, format='%.2f'),
+                                        'coinciden_en': 'Más coinciden en',
+                                        'imputados': st.column_config.NumberColumn(
+                                            'Criterios imputados', help='Sin dato, completados con 50.')})
+        if m.duplicados:
+            st.caption('Criterios con scores idénticos, contados una vez: ' + ', '.join(
+                f'{k} = {v}' for k, v in m.duplicados.items()))
+
+        st.subheader(f'Arquetipos de {puesto}')
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric('Grupos', val['k'])
+        k2.metric('Separación (silueta)', f"{val['silueta']:.2f}",
+                  help=f"Referencia nula (p95): {val['silueta_nula_p95']:.2f}. Hay que superarla.")
+        k3.metric('Estabilidad (ARI)', f"{val['estabilidad_ari']:.2f}", help='Mínimo 0,75.')
+        k4.metric('¿Fiables?', 'Sí' if val['fiable'] else 'No')
+        if val['fiable']:
+            st.dataframe(a.describir({c: cat[c]['nombre'] for c in m.X.columns}), hide_index=True, width='stretch')
+            if ref in a.etiquetas.index:
+                st.caption(f'El jugador de referencia está en el arquetipo {a.etiquetas[ref]}.')
+        else:
+            st.info('Con estos datos no hay arquetipos fiables: los grupos no separan más que una nube '
+                    'sin estructura, o cambian al remuestrear. No se muestran para no inventarlos.')
 
 # ---------------------------------------------------------------- cobertura
 with tab_cob:

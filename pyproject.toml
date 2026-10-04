@@ -9,6 +9,7 @@ dependencies = [
     "duckdb",
     "pyyaml",
     "openpyxl",
+    "scikit-learn>=1.9.1",
 ]
 
 [dependency-groups]
