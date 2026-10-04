@@ -112,6 +112,7 @@ def test_dashboard_recorre_todo(liga_demo, monkeypatch):
     at = st.AppTest.from_file('../src/uc_scout/app/app.py', default_timeout=60).run()
     assert not at.exception
     assert 'sintética' in at.error[0].value
+    assert 'Valor de mercado máximo (M€)' in [x.label for x in at.sidebar.slider]   # filtro de costo (§5.9)
     for prov in ('sics', 'wyscout'):
         at.sidebar.radio[0].set_value(prov).run()
         for puesto in demo.PLANTILLA:

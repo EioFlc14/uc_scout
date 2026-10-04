@@ -60,6 +60,20 @@ def cargar(proveedor: str, carpeta: Path = CARPETA) -> Datos:
                  leer('jugadores'), leer('temporada'), pp)
 
 
+MERCADO = ['valor_eur', 'valor_fecha', 'contrato_hasta', 'cedido_por', 'agente', 'club',
+           'fecha_nacimiento', 'pie', 'altura_cm', 'nacionalidad', 'tm_id', 'metodo']
+
+
+def mercado(carpeta: Path = CARPETA) -> pd.DataFrame:
+    """Transfermarkt (uc_scout.mercado): una fila por proveedor × jugador."""
+    p = carpeta / 'mercado.parquet'
+    if not p.exists():
+        return pd.DataFrame(columns=['proveedor', 'jugador'] + MERCADO)
+    m = pd.read_parquet(p)
+    m['jugador'] = m.jugador.astype(str)
+    return m.reindex(columns=['proveedor', 'jugador'] + MERCADO)
+
+
 def maestra(carpeta: Path = CARPETA) -> pd.DataFrame:
     p = carpeta / 'maestra.parquet'
     return pd.read_parquet(p) if p.exists() else pd.DataFrame(columns=['jugador_wyscout', 'sics_id', 'metodo'])
@@ -142,13 +156,25 @@ def pesos_originales(puesto: str, perfil: str) -> pd.Series:
     return pd.concat(vs, axis=1).mean(axis=1)
 
 
-def ranking(d: Datos, liga: str, temporada: str, puesto: str, perfil: str) -> pd.DataFrame:
+def ranking(d: Datos, liga: str, temporada: str, puesto: str, perfil: str,
+            mer: pd.DataFrame | None = None) -> pd.DataFrame:
     p = d.perfiles[(d.perfiles.liga == liga) & (d.perfiles.temporada == temporada)
                    & (d.perfiles.puesto == puesto) & (d.perfiles.perfil == perfil)]
     t = d.temporada[['jugador', 'liga', 'temporada', 'minutos', 'partidos']]
     r = (p.merge(t, on=['jugador', 'liga', 'temporada'], how='left')
           .merge(d.jugadores, left_on='jugador', right_on='jugador_id', how='left'))
     r['nombre'] = r.nombre.fillna(r.jugador)
+    if mer is not None and len(mer):
+        m = mer[mer.proveedor == d.proveedor].drop(columns='proveedor').add_prefix('tm_')
+        r = r.merge(m, left_on='jugador', right_on='tm_jugador', how='left').drop(columns='tm_jugador')
+        r['valor_eur'] = r.tm_valor_eur
+        r['contrato_hasta'] = r.tm_contrato_hasta
+        r['cedido_por'] = r.tm_cedido_por
+        if 'pie' not in r:
+            r['pie'] = pd.NA
+        r['pie'] = r.pie.fillna(r.tm_pie)
+        nac = pd.to_datetime(r.tm_fecha_nacimiento, errors='coerce').dt.year
+        r['anio_nacimiento'] = (r.anio_nacimiento if 'anio_nacimiento' in r else nac).fillna(nac)
     if 'anio_nacimiento' in r:
         r['edad'] = pd.to_numeric(temporada, errors='coerce') - r.anio_nacimiento
     r = r.sort_values('puntos', ascending=False).reset_index(drop=True)

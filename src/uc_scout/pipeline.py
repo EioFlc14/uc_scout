@@ -75,7 +75,8 @@ def tabla_sics(carpeta: Path) -> tuple[pd.DataFrame, pd.DataFrame, dict, dict]:
         t = tabla_partido(p, csv, cols)
         t['partido_id'] = p.partido['partido_id']
         partidos.append(t)
-        j = t[['jugador_id', 'nombre_sics', 'equipo', 'fecha']].rename(columns={'nombre_sics': 'nombre'})
+        j = t[['jugador_id', 'nombre_sics', 'apellido', 'nombre', 'equipo', 'fecha']].rename(
+            columns={'nombre': 'nombre_pila'}).rename(columns={'nombre_sics': 'nombre'})
         if csv is not None and 'anio_nacimiento' in csv:
             j['anio_nacimiento'] = j.nombre.map(csv.drop_duplicates('jugador').set_index('jugador').anio_nacimiento)
         jugadores.append(j)

@@ -1,0 +1,23 @@
+# TRANSFERMARKT · SCRAPING PROPIO CON CACHÉ (§5.14)
+# Archivo editado a mano (2026-10-04).
+#
+# robots.txt de transfermarkt.es (consultado el 2026-10-04): "User-agent: * /
+# Allow: /". Aun así se va despacio y con caché: los datos de mercado cambian
+# lento y no justifican golpear el sitio (§5.14).
+
+version: '2026-10-04'
+dominio: https://www.transfermarkt.es
+# Segundos mínimos entre dos peticiones reales (la caché no cuenta).
+pausa_s: 6
+# Días que vale una página guardada antes de volver a pedirla.
+ttl_dias: 30
+# Con un agente de usuario "de bot" el sitio puede devolver páginas vacías.
+user_agent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+idioma: es-ES,es;q=0.9
+
+# Enlace jugador → Transfermarkt. Se acepta un candidato de la búsqueda si el
+# nombre es compatible (apellido sin tildes + inicial, como la tabla maestra) y,
+# cuando el dato existe, el año de nacimiento coincide. Varios candidatos que
+# cumplen → `conflicto`, no se enlaza: se resuelve en config/maestra_manual.yaml.
+enlace:
+  tolerancia_anio: 0

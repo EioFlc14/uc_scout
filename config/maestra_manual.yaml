@@ -14,3 +14,12 @@
 version: '2026-09-27'
 forzar: []
 impedir: []
+
+# Transfermarkt (uc_scout.mercado). `jugador` es el id del proveedor (SICS) o el
+# nombre de Wyscout; `tm_id`, el número de la URL del perfil.
+#   transfermarkt:
+#     forzar:  [{proveedor: sics, jugador: "67586", tm_id: 860998, nota: "por qué"}]
+#     impedir: [{proveedor: sics, jugador: "67586", tm_id: 123, nota: "homónimo"}]
+transfermarkt:
+  forzar: []
+  impedir: []

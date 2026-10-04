@@ -61,7 +61,8 @@ with st.sidebar:
 
     st.divider()
     st.subheader('Filtros')
-    base = D.ranking(d, liga, temp, puesto, perfil)
+    mer = D.mercado()
+    base = D.ranking(d, liga, temp, puesto, perfil, mer)
     min_min = int(base.minutos.min()) if len(base) else 0
     max_min = int(base.minutos.max()) if len(base) else 0
     minutos = st.slider('Minutos mínimos', min_min, max(max_min, min_min + 1), min_min, step=90)
@@ -72,7 +73,14 @@ with st.sidebar:
     pie = None
     if 'pie' in base and base.pie.notna().any():
         pie = st.multiselect('Pie dominante', sorted(base.pie.dropna().unique()))
-    st.caption('Costo: pendiente de Transfermarkt (§5.14).')
+    costo, sin_valor = None, True
+    if 'valor_eur' in base and base.valor_eur.notna().any():
+        tope = float(base.valor_eur.max()) / 1e6
+        costo = st.slider('Valor de mercado máximo (M€)', 0.0, max(tope, 0.1), max(tope, 0.1), step=0.05,
+                          help='Transfermarkt. Es una referencia, no el costo real de un traspaso.')
+        sin_valor = st.checkbox('Incluir jugadores sin valor', value=True)
+    else:
+        st.caption('Costo: sin datos de Transfermarkt (`uv run python -m uc_scout.mercado`).')
 
     st.divider()
     st.caption(f"Configuración `{man.get('version_config', '?')}` · generado {man.get('generado', '?')}")
@@ -104,6 +112,8 @@ with tab_rank:
         r = r[r.edad.between(*edad) | r.edad.isna()]
     if pie:
         r = r[r.pie.isin(pie)]
+    if costo is not None:
+        r = r[(r.valor_eur <= costo * 1e6) | (r.valor_eur.isna() & sin_valor)]
     c3.metric('Jugadores en el ranking', len(r))
 
     if no_med:
@@ -113,7 +123,8 @@ with tab_rank:
                          hide_index=True, column_config={
                              'Peso que puso el club': st.column_config.NumberColumn(format='percent')})
 
-    cols = ['posicion', 'nombre', 'equipo', 'edad', 'minutos', 'partidos', 'puntos', 'cobertura']
+    cols = ['posicion', 'nombre', 'equipo', 'edad', 'minutos', 'partidos', 'puntos', 'cobertura',
+            'valor_eur', 'contrato_hasta']
     st.dataframe(
         r[[c for c in cols if c in r]], hide_index=True, width='stretch',
         column_config={
@@ -125,6 +136,9 @@ with tab_rank:
                                                       help='Percentil ponderado por el perfil, dentro de puesto, liga y temporada (§5.4).'),
             'cobertura': st.column_config.NumberColumn('Cobertura', format='percent',
                                                        help='Parte de lo medible con dato en este jugador.'),
+            'valor_eur': st.column_config.NumberColumn('Valor (€)', format='euro',
+                                                       help='Valor de mercado de Transfermarkt.'),
+            'contrato_hasta': 'Contrato hasta',
         })
 
 # ---------------------------------------------------------------- ficha
@@ -141,6 +155,17 @@ with tab_ficha:
         k2.metric('Posición', f'{int(fila.posicion)} de {len(base)}')
         k3.metric('Minutos', f'{fila.minutos:.0f}')
         k4.metric('Cobertura', pct(fila.cobertura))
+        if pd.notna(fila.get('tm_metodo')):
+            if pd.notna(fila.get('tm_tm_id')):
+                partes = [f"Valor {fila.valor_eur / 1e6:.2f} M€" if pd.notna(fila.valor_eur) else None,
+                          f"contrato hasta {fila.contrato_hasta}" if pd.notna(fila.contrato_hasta) else None,
+                          f"cedido por {fila.cedido_por}" if pd.notna(fila.cedido_por) else None,
+                          f"agente {fila.tm_agente}" if pd.notna(fila.get('tm_agente')) else None,
+                          f"club en Transfermarkt: {fila.tm_club}" if pd.notna(fila.get('tm_club')) else None]
+                st.caption('**Transfermarkt** · ' + ' · '.join(p for p in partes if p)
+                           + f" · enlace `{fila.tm_metodo}`")
+            else:
+                st.caption(f"**Transfermarkt**: sin enlace (`{fila.tm_metodo}`).")
 
         fc = D.ficha_criterios(d, jug, liga, temp, perfil)
         med = fc[fc.estado == 'medido']

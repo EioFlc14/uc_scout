@@ -17,8 +17,9 @@ tabla maestra, recetas JSON verificadas, métricas derivadas del JSON,
 indicadores de todos los criterios medibles en los dos proveedores y motor de
 scoring de punta a punta, pipeline en lote, liga sintética de demostración y
 dashboard Streamlit, línea base del componente de ML (opción B), puesto por
-sistema + casilla para los dos equipos, comparación de proveedores lado a lado y
-trazabilidad hasta el partido, 78 tests en verde** (§7.2, puntos 10 a 18). Falta: validar todo con más partidos, decidir y
+sistema + casilla para los dos equipos, comparación de proveedores lado a lado,
+trazabilidad hasta el partido y Transfermarkt con filtro de costo, 85 tests en
+verde** (§7.2, puntos 10 a 19). Falta: validar todo con más partidos, decidir y
 entrenar el modelo neuronal del TFM
 **Última actualización:** 2026-10-04
 
@@ -2103,6 +2104,31 @@ de esa decisión.
       guarda jugador × partido con las columnas crudas de los indicadores. En la
       ficha, cada criterio muestra de qué partidos sale y la suma de temporada.
 
+19. ~~**Transfermarkt** (§5.14).~~ **Hecho el 2026-10-04.**
+
+    - `src/uc_scout/ingest/transfermarkt.py`: búsqueda y perfil. Toda la red pasa
+      por un solo método, con **6 s entre peticiones y caché de 30 días** en
+      `data/raw/transfermarkt/` (`config/transfermarkt.yaml`). `robots.txt` de
+      transfermarkt.es permite todo (`User-agent: * / Allow: /`, consultado el
+      2026-10-04). Del perfil se lee: nacimiento, altura, pie, nacionalidad,
+      posición, agente, club, fichaje, contrato, **cesión** y valor de mercado con
+      su fecha.
+    - **Enlace**: apellido + inicial (como la tabla maestra), contrastado con el
+      año de nacimiento si lo tenemos, y el club para desempatar. Varios
+      candidatos → `conflicto`, no se enlaza. Correcciones en
+      `config/maestra_manual.yaml`, sección `transfermarkt` (`forzar` / `impedir`).
+    - `src/uc_scout/mercado.py`: enriquece `processed/<proveedor>_jugadores` →
+      `processed/mercado.parquet`, acumulando entre corridas.
+      `uv run python -m uc_scout.mercado [--equipo CATOLICA] [--limite N]`. Dos
+      peticiones por jugador: un club son minutos, una liga, más.
+    - **Probado contra el sitio real** con 3 jugadores de la Cato: los 3 enlazados
+      `auto`. Hallado: un apóstrofo en el nombre de SICS (`JOSE'`) dejaba la
+      búsqueda vacía; la consulta va ahora sin tildes ni apóstrofos. Los tests no
+      usan la red: leen dos páginas guardadas en `tests/fixtures/transfermarkt/`.
+    - Dashboard: **filtro de costo** (§5.9) por valor de mercado, valor y contrato
+      en el ranking, y en la ficha valor, contrato, cesión, agente y club de
+      Transfermarkt. El valor es una referencia, no el costo de un traspaso.
+
 ### 7.3 La prueba que decide si el mapeo sirve
 
 15. **Calcular los criterios del plantel de la Cato y enseñárselos al cuerpo
@@ -2170,7 +2196,8 @@ uc_scout/
 │   ├── export_wyscout.yaml     pares de encabezado del export de Wyscout
 │   ├── puestos.yaml            código de posición → puesto del club (a validar)
 │   ├── formaciones_sics.yaml   sistema + casilla del JSON → puesto (a validar)
-│   ├── maestra_manual.yaml     correcciones manuales de la tabla maestra
+│   ├── maestra_manual.yaml     correcciones manuales de la tabla maestra (y de Transfermarkt)
+│   ├── transfermarkt.yaml      pausa, caché y reglas de enlace
 │   ├── recetas_sics_json.yaml  JSON → columna del CSV, con estado verificado
 │   ├── indicadores_<proveedor>.yaml  criterio → indicadores (SICS 73, Wyscout 55)
 │   ├── derivadas_sics.yaml     métricas de zona, secuencia y ventana del JSON
@@ -2188,6 +2215,7 @@ uc_scout/
 │   │   ├── sics_json.py       JSON de eventing → Parquet (hecho)
 │   │   ├── wyscout_xlsx.py    export "Player stats" → Parquet (hecho)
 │   │   ├── sics_csv.py        CSV por partido, desalineado corregido (hecho)
+│   │   ├── transfermarkt.py   búsqueda y perfil, con pausa y caché (hecho)
 │   │   └── api.py             cliente de API — cuando exista
 │   ├── metrics/               métricas derivadas del eventing
 │   │   ├── minutos.py         minutos jugados desde el JSON (hecho)
@@ -2202,6 +2230,7 @@ uc_scout/
 │   │   ├── similaridad.py     parecidos a un jugador de referencia
 │   │   └── arquetipos.py      clustering + validación (silueta, nula, ARI)
 │   ├── pipeline.py            data/raw → data/processed, en lote (hecho)
+│   ├── mercado.py             enriquecimiento con Transfermarkt (hecho)
 │   ├── demo.py                liga sintética para el dashboard (hecho)
 │   └── app/                   dashboard Streamlit local (§5.13) (hecho)
 │       ├── datos.py           lectura de processed/ y del catálogo
@@ -2237,6 +2266,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-10-04 | **Transfermarkt y filtro de costo** → §7.2 punto 19. Cliente con pausa de 6 s y caché de 30 días; `robots.txt` lo permite. Enlace por apellido + inicial + año de nacimiento, con `conflicto` si hay varios y correcciones manuales. Probado en vivo con 3 jugadores de la Cato, los 3 enlazados. Dashboard con filtro de costo, valor, contrato y cesión. 85 tests en verde. |
 | 2026-10-04 | **Puesto por sistema + casilla del JSON, proveedores lado a lado y trazabilidad** → §7.2 punto 18. El JSON trae el sistema y la casilla de cada titular; con 16 sistemas en `config/formaciones_sics.yaml` (todos `a_validar`), el puesto **coincide con el CSV en 12 de 12** y los suplentes heredan la casilla del reemplazado. Los rivales ya se pueden puntuar: 31 evaluables en la muestra en vez de 12. La opción D de §5.20 queda resuelta por regla, sin ML. Tabla maestra en el pipeline y comparación SICS/Wyscout en la ficha, sin promediar. Tabla por partido para llegar de un score a sus partidos. 78 tests en verde. |
 | 2026-10-04 | **Línea base del componente de ML, opción B** → §5.20, §7.2 punto 17. Matriz jugador × criterio por proveedor y puesto, similaridad coseno (ponderable por perfil) y arquetipos por PCA + k-means sobre la forma del perfil. Tres hallazgos de método, cada uno con su test: sin quitar el nivel, el clustering separa buenos de flojos; los criterios idénticos (Wyscout `FB_001` = `FB_004`) pesan doble; y un eje continuo se corta en dos de forma estable, por lo que hace falta una referencia nula. En la demo no hay arquetipos fiables, como corresponde. Pestaña "Parecidos" en el dashboard. 73 tests en verde. |
 | 2026-10-04 | **Pipeline en lote, liga sintética y dashboard Streamlit** → §7.2 punto 16. El dashboard solo lee `data/processed/`; la demo pasa por el mismo motor y va marcada como sintética en todas partes. `uv` instala Streamlit por defecto (grupo `app`). 64 tests en verde. |

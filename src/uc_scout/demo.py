@@ -172,6 +172,14 @@ def ejecutar(salida: Path = PROCESSED, semilla: int = 7) -> dict:
         pp = por_partido(d, 'jugador', 'liga', 'Jornada ' + d.jornada.astype(str), cols)
         escribir(salida, prov, r, jug.drop(columns='puesto'), t, pp)
         info[prov] = {'jugadores': int(jug.shape[0]), 'evaluables': int(r.criterios.jugador.nunique())}
+    # mercado sintético, para ver los filtros de costo (nunca un valor real)
+    n = len(jug)
+    mer = pd.DataFrame({'jugador': jug.jugador_id, 'metodo': 'demo', 'tm_id': range(1, n + 1),
+                        'valor_eur': np.round(rng.lognormal(12.5, 1.0, n), -4),
+                        'contrato_hasta': rng.choice(['2026-12-31', '2027-12-31', '2028-06-30'], n),
+                        'cedido_por': None, 'agente': None, 'club': jug.equipo,
+                        'fecha_nacimiento': jug.anio_nacimiento.astype(str) + '-06-15', 'pie': jug.pie})
+    pd.concat([mer.assign(proveedor=p) for p in ('sics', 'wyscout')]).to_parquet(salida / 'mercado.parquet', index=False)
     # en la demo, el mismo id en los dos proveedores: enlace trivial
     guardar_maestra(salida, pd.DataFrame({'jugador_wyscout': jug.jugador_id, 'sics_id': jug.jugador_id,
                                           'metodo': 'demo', 'evidencia': 'liga sintética'}))
