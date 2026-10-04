@@ -13,10 +13,10 @@ puestos**) · definición propia criterio → métricas adoptada, **por proveedo
 revisable · cobertura de proveedores confirmada por el club · **`config/` en YAML
 generado y verificado, ahora con `perfiles.yaml`** · repositorio bajo git ·
 **implementación en curso: ingesta (SICS JSON y CSV, Wyscout), minutos, puestos,
-tabla maestra, recetas JSON verificadas, indicadores de todos los criterios
-medibles salvo 15 de SICS, y motor de scoring de punta a punta, 43 tests en
-verde** (§7.2, puntos 10 a 14). Falta: los 15 criterios de SICS que necesitan
-métricas derivadas del JSON, dashboard y más partidos
+tabla maestra, recetas JSON verificadas, métricas derivadas del JSON,
+indicadores de todos los criterios medibles en los dos proveedores y motor de
+scoring de punta a punta, 59 tests en verde** (§7.2, puntos 10 a 14). Falta:
+validar todo con más partidos, dashboard y el componente de ML
 **Última actualización:** 2026-10-04
 
 ---
@@ -424,6 +424,24 @@ Hechos verificados en la muestra:
 - El minuto **reinicia por período** (1t: 0-50, 2t: 0-55). No es minuto absoluto.
 - **31 jugadores con eventos** (ambos equipos, titulares y suplentes).
 - No trae métricas de modelo: **no hay xG, xT ni xA en el JSON**.
+- **Convenciones de tiempo y de anotación** (verificadas el 2026-10-04, base de
+  `config/derivadas_sics.yaml`):
+  - `t_fin_s` es el **final del clip de vídeo**, no de la acción: cada tipo de
+    evento atómico tiene duración fija (`Pass` 8 s, `Duel` 12 s, `GK Play` 7 s).
+    **El clip está centrado en la acción**: el instante real es
+    `t_ini_s + (t_fin_s − t_ini_s) / 2`. Con esa corrección un `Pass` y su
+    `Killer Pass` caen en el mismo segundo; con `t_ini_s` a secas, con 2 s de
+    desfase. Resolución: 1 s.
+  - **`Killer Pass`, `Side Balls`, `Assist` y `One-Two` anotan el mismo pase que
+    un evento `Pass`** (62 de 62, 38 de 38, 22 de 22, 8 de 8). No son acciones
+    aparte: contarlos junto a `Pass` es contar dos veces.
+  - **`Pressure` es una fase de presión de un equipo** (16-75 s), con el equipo
+    que presiona. No es una acción individual: por eso ninguna tiene jugador. Sí
+    sirve para saber si un pase se dio bajo presión.
+  - **`id_grupo` no es la posesión**: la mediana es un evento por grupo. La
+    posesión hay que reconstruirla por orden y equipo.
+  - Tras un `Possession Lost` viene un `Ball Recovery` del rival al segundo en
+    120 de 122 casos.
 
 ### 4.2 Hallazgo principal: el JSON reproduce exactamente el CSV de SICS
 
@@ -1948,6 +1966,34 @@ de esa decisión.
       Más indicadores de estilo con `sentido: sin_definir` (reparto mano/pie del
       arquero, fueras de juego, faltas).
 
+    **Tanda 2, el 2026-10-04: SICS completo (73 de 73 medibles).** Los 15 criterios
+    cuya esencia es zona, secuencia o ventana usan **28 métricas derivadas del
+    JSON** (`src/uc_scout/metrics/derivadas.py`, parámetros y definiciones en
+    `config/derivadas_sics.yaml`): acciones defensivas en el área propia, duelos
+    del central fuera de su posición, acciones tras centro o pared rival, pases
+    durante una fase de presión rival, segundas jugadas y contrapresión, tiempo de
+    retención y pases progresivos, recepciones entre líneas y si sigue hacia
+    delante, carril interior, recepciones en el área desde el lado contrario,
+    conexiones con compañeros del mismo carril y decisiones en el área rival.
+
+    - **Son propuesta, no verificación.** No hay columna del CSV contra la que
+      compararlas; los tests (`tests/test_derivadas.py`) comprueban las
+      convenciones del dato (§4.1) y la coherencia interna. Las zonas y ventanas
+      son parámetros editables, y conviene revisarlas con el club: "entre líneas"
+      es hoy todo el campo rival por delante del área y dentro de su ancho, lo que
+      da 219 recepciones en un partido.
+    - Un test exige que cada derivada **implemente un `deriv:` del mapeo de ese
+      criterio**: la derivada hace calculable lo que el mapeo ya pedía, no añade
+      un criterio nuevo.
+    - Nuevo tipo de indicador `cociente` (Σ num / Σ den sin shrinkage) para razones
+      que no son tasas de éxito, como los segundos por recepción.
+    - **Control del ritmo** (`DM_008`, `SH_010`): el tiempo de retención y el % de
+      pases progresivos van con `sentido: sin_definir`, porque pausar y acelerar
+      son las dos caras del criterio. Puntúan el volumen de pases, de toques, de
+      pases progresivos y el xT.
+    - Segundas jugadas: SICS casi no registra la recuperación tras un duelo aéreo
+      (la mitad no tiene ninguna en 15 s), así que la métrica sale escasa.
+
     **Pendiente, sin decisión en este documento:** método de shrinkage para las
     métricas de modelo (xG, xT…), que no son conteos y pueden ser negativas; hoy
     van sin shrinkage. Y el sentido de los indicadores de estilo (`sentido:
@@ -2025,7 +2071,8 @@ uc_scout/
 │   ├── puestos.yaml            código de posición → puesto del club (a validar)
 │   ├── maestra_manual.yaml     correcciones manuales de la tabla maestra
 │   ├── recetas_sics_json.yaml  JSON → columna del CSV, con estado verificado
-│   ├── indicadores_<proveedor>.yaml  criterio → indicadores (SICS 58, Wyscout 55)
+│   ├── indicadores_<proveedor>.yaml  criterio → indicadores (SICS 73, Wyscout 55)
+│   ├── derivadas_sics.yaml     métricas de zona, secuencia y ventana del JSON
 │   ├── pesos_contexto.yaml         factores por liga y equipo
 │   └── filtros.yaml                filtros a demanda (§5.9)
 ├── pyproject.toml             dependencias; entorno con `uv sync`
@@ -2044,6 +2091,7 @@ uc_scout/
 │   ├── metrics/               métricas derivadas del eventing
 │   │   ├── minutos.py         minutos jugados desde el JSON (hecho)
 │   │   ├── recetas.py         aplica recetas JSON → columnas (hecho)
+│   │   ├── derivadas.py       zona, secuencia y ventana desde el JSON (hecho)
 │   │   └── tabla_sics.py      jugador × partido, JSON o CSV por columna (hecho)
 │   ├── scoring/               criterio → score → ranking, por proveedor y perfil
 │   │   ├── estadistica.py     shrinkage bayes empírico + percentil (hecho)
@@ -2080,6 +2128,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-10-04 | **Tanda 2: métricas derivadas del JSON y SICS completo** → §4.1, §7.2 punto 14. 28 métricas de zona, secuencia y ventana para los 15 criterios que faltaban; cada una implementa un `deriv:` del mapeo, y un test lo exige. Halladas cuatro convenciones del dato: el clip está centrado en la acción (instante = mitad del clip), `Killer Pass`/`Side Balls`/`Assist`/`One-Two` anotan un `Pass` existente, `Pressure` es una fase del equipo que presiona, e `id_grupo` no es la posesión. Nuevo tipo `cociente`. Las derivadas son propuesta sin validar. 59 tests en verde. |
 | 2026-10-04 | **Tanda 1 de los criterios restantes** → §7.2, punto 14. Wyscout completo (55 de 55 medibles); SICS 58 de 73, y los 15 que faltan esperan métricas derivadas del JSON (tanda 2). 12 recetas nuevas; el motor de recetas acepta `espejo` y `sin_tags`. Hallado que un `Shot Against` bloqueado va al defensor que bloquea. `Aggression Index` y los `Set Pieces Conceded` quedan fuera, documentado en `no_usadas`. 43 tests en verde. |
 | 2026-10-02 | **El peso huérfano se renormaliza** → §4.13, §5.18. Sustituye la regla provisional de no renormalizar. Lo que cada proveedor no mide se conoce de antemano por su mapeo: esos criterios salen del vector y su peso se reparte en proporción entre los medibles, por perfil y por proveedor, aceptando que desfavorezca a algún perfil (`Extremo profundo` pierde velocidad, 23 %). El defecto pasa a ser la media de los vectores ya ajustados, para que siga siendo la media de los scores de perfil. Un dato que falta en un jugador concreto no se renormaliza: baja su `cobertura`. El motor añade `peso_medible`. 43 tests en verde. |
 | 2026-09-27 | **Indicadores de los 21 criterios del bloque 1 y motor de scoring de punta a punta** → §7.2, punto 14. 47 recetas JSON verificadas contra el CSV, 16 coherentes, 0 fallidas; los `Touches…` no se reproducen desde el JSON. `Shot Quality` resulta ser `xGOT − xG`. El CSV de J24 es solo de la Cato: sin CSV no hay puesto en SICS, lo que refuerza la opción D de §5.20. Indicadores atados por test al mapeo de cada criterio; salen dos asimetrías del mapeo (`DM_005` SICS, `DM_003` Wyscout). Motor probado con caso sintético y sobre las muestras; no validado, con un partido no se puede. 41 tests en verde. |

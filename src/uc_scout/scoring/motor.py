@@ -9,7 +9,8 @@ que citan los indicadores.
      Puesto de temporada = el de más minutos (config/puestos.yaml).
   2. Grupo de comparación = liga × temporada × puesto, solo jugadores con minutos
      ≥ umbral (config/filtros.yaml). Los demás no son evaluables.
-  3. Indicador: valor crudo → shrinkage (Beta-Binomial / Gamma-Poisson / ninguno)
+  3. Indicador: valor crudo → shrinkage (Beta-Binomial / Gamma-Poisson / ninguno;
+     ninguno también para `cociente`, una razón que no es tasa de éxito)
      → percentil en el grupo, invertido si "menos es mejor".
   4. Criterio = media simple de sus indicadores con sentido definido. Si falta
      alguno, el criterio queda sin dato: no se promedia lo que haya.
@@ -128,6 +129,10 @@ def _valor_indicador(g: pd.DataFrame, ind: dict, modelo: set[str]):
         enc = pd.Series(np.nan, index=g.index)
         enc[ok] = encoger_proporcion(num[ok], den[ok], pr)
         return crudo, enc
+    if ind['tipo'] == 'cociente':                 # razón que no es tasa de éxito: sin shrinkage
+        den = g[ind['den']].astype(float)
+        crudo = num / den.where(den > 0)
+        return crudo, crudo
     if ind['tipo'] == 'diferencia_por90':
         crudo = (num - g[ind['resta']].astype(float)) / e90
         return crudo, crudo
@@ -206,7 +211,7 @@ def puntuar(temp: pd.DataFrame, proveedor: str, umbral_minutos: float | None = N
             con = s.reindex(w.index).notna()
             filas.append({'jugador': jug, 'liga': liga, 'temporada': temp_, 'puesto': puesto,
                           'perfil': pid, 'puntos': float((w[con] * s.reindex(w.index)[con]).sum()),
-                          'cobertura': float(w[con].sum()), 'peso_medible': medible})
+                          'cobertura': min(1.0, float(w[con].sum())), 'peso_medible': medible})
     per_df = pd.DataFrame(filas)
 
     for d in (ind_df, cri_df, per_df):

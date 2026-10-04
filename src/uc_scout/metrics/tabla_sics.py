@@ -1,6 +1,7 @@
 """Tabla jugador × partido de SICS con las columnas que usan los indicadores.
 
 Origen de cada columna (§4.2, config/recetas_sics_json.yaml):
+  · métrica derivada                 → del JSON (config/derivadas_sics.yaml);
   · receta `verificada`              → del JSON (trae a todos los jugadores);
   · receta coherente, sin receta, o
     métrica de modelo (xG, xT…)      → del CSV del mismo partido.
@@ -19,6 +20,7 @@ import yaml
 
 from uc_scout import puestos
 from uc_scout.ingest.sics_json import PartidoSICS
+from uc_scout.metrics import derivadas
 from uc_scout.metrics.minutos import minutos_jugados
 from uc_scout.metrics.recetas import aplicar
 from uc_scout.rutas import CONFIG
@@ -31,9 +33,11 @@ def recetas() -> dict:
 
 
 def origen_columnas(columnas: set[str]) -> dict[str, str]:
-    """columna → 'json' | 'csv'."""
+    """columna → 'deriv' | 'json' | 'csv'."""
     r = recetas()['recetas']
-    return {c: 'json' if r.get(c, {}).get('estado') == 'verificada' else 'csv' for c in columnas}
+    deriv = set(derivadas.nombres())
+    return {c: 'deriv' if c in deriv else
+               'json' if r.get(c, {}).get('estado') == 'verificada' else 'csv' for c in columnas}
 
 
 def tabla_partido(p: PartidoSICS, csv: pd.DataFrame | None, columnas: set[str]) -> pd.DataFrame:
@@ -52,6 +56,10 @@ def tabla_partido(p: PartidoSICS, csv: pd.DataFrame | None, columnas: set[str]) 
     t = m.set_index('jugador_id').join(conteos)
     for c in del_json:
         t[c] = t[c].fillna(0) if c in t else 0
+    del_deriv = [c for c, o in origen.items() if o == 'deriv']
+    if del_deriv:
+        d = derivadas.calcular(p.eventos)[del_deriv]
+        t = t.join(d.reindex(t.index).fillna(0))
 
     if csv is not None:
         c = csv.set_index('jugador')

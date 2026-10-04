@@ -56,7 +56,8 @@ def test_el_mejor_queda_primero(res):
 def test_estados_y_cobertura(res):
     c = res.criterios[res.criterios.jugador == 'J0'].set_index('criterio_id')
     assert c.loc['CB_003', 'estado'] == 'no_mide'           # coordinación de línea (§5.16)
-    assert c.loc['CB_001', 'estado'] == 'sin_indicadores_aun'
+    assert c.loc['CB_001', 'estado'] == 'medido'              # derivada del JSON (tanda 2)
+    assert not (res.criterios.estado == 'sin_indicadores_aun').any()   # SICS completo
     assert c.loc['CB_004', 'estado'] == 'medido'
     p = res.perfiles[res.perfiles.jugador == 'J0'].set_index('perfil')
     assert set(p.index) == {'central_area', 'central_espacios', 'central_defecto'}
