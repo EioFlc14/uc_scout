@@ -18,15 +18,17 @@
 # Columnas con nombre del CSV. De dónde sale cada una lo decide
 # config/recetas_sics_json.yaml: del JSON si la receta está verificada, si no del CSV.
 #
-# Estado: definidos los 21 criterios del bloque 1 (§4.7). El resto, pendiente.
+# Estado: bloque 1 (21 criterios, §4.7) y tanda 1 de los restantes (2026-10-04).
+# Pendiente la tanda 2: criterios que necesitan métricas derivadas del JSON.
 
-version: '2026-09-27'
+version: '2026-10-04'
 proveedor: sics
 
 metricas_modelo:
   # Aditivas por partido: se suman en la temporada. `Shot Quality` = xGOT − xG
   # exacto en la muestra (2026-09-27). `xAs`: se asume aditiva, semántica sin documentar.
-  [xG, no-penalty xG, open-play xG, xGOT, Shot Quality, xA, xAs, xT, xT from passes, xT from carries]
+  [xG, no-penalty xG, open-play xG, xGOT, Shot Quality, xA, xAs, xT, xT from passes, xT from carries,
+   GK Goals Prevented, Faced Expected Goals on Target]
 
 criterios:
   GK_005:
@@ -211,3 +213,286 @@ criterios:
       - {id: tiros_90, tipo: por90, num: Shots}
       - {id: xg_90, tipo: por90, num: xG}
       - {id: goles_provocados_90, tipo: por90, num: Goals Provoked}
+
+  # ---------------------------------------------------------------------------
+  # Tanda 1 de los criterios restantes (2026-10-04): los que se miden con columnas
+  # agregadas. Quedan para la tanda 2 —métricas derivadas del JSON con coordenadas
+  # o secuencias— CB_001, CB_005, FB_001, FB_004, FB_007, FB_009, FB_014, DM_002,
+  # DM_008, SH_004, SH_010, TH_001, WG_003, WG_007, ST_005: con solo agregados
+  # repetirían los indicadores de otro criterio del mismo puesto.
+  #
+  # `Aggression Index` no se usa en ningún criterio: es un índice por partido, no un
+  # conteo, y sumarlo en la temporada no tiene sentido. Falta definir cómo se agrega.
+  # ---------------------------------------------------------------------------
+
+  GK_001:
+    indicadores:
+      - {id: paradas_pct, tipo: proporcion, num: Shots on Target Saved, den: Shots on Target Suffered}
+      - {id: goles_evitados_90, tipo: por90, num: GK Goals Prevented}
+      - {id: paradas_mano_pct, tipo: proporcion, num: Hand Saves, den: Saves, sentido: sin_definir}
+    no_usadas:
+      Foot Saves: "implícita: el reparto mano/resto ya está en paradas_mano_pct; sin receta en el JSON"
+      Goals Suffered by Goalkeeper: "implícita en GK Goals Prevented = Faced xGOT − goles"
+      Faced Expected Goals on Target: "implícita en GK Goals Prevented"
+
+  GK_002:
+    indicadores:
+      - {id: claims_90, tipo: por90, num: Claims}
+      - {id: aereos_90, tipo: por90, num: Aerial Duels}
+      - {id: aereos_pct, tipo: proporcion, num: Aerial Duels Won, den: Aerial Duels}
+
+  GK_003:
+    indicadores:
+      - {id: goles_evitados_90, tipo: por90, num: GK Goals Prevented}
+      - {id: paradas_pie_90, tipo: por90, num: Foot Saves}
+    no_usadas:
+      Saves: "volumen de paradas: depende de cuánto le tiran; la eficacia está en GK_001"
+      Faced Expected Goals on Target: "implícita en GK Goals Prevented"
+
+  GK_004:
+    indicadores:
+      - {id: throws_pct, tipo: proporcion, num: Successful Throws, den: Throws}
+      - {id: throws_90, tipo: por90, num: Throws, sentido: sin_definir}
+      - {id: saques_mano_90, tipo: por90, num: Throwns by Hand, sentido: sin_definir}
+    no_usadas:
+      Goalkeeper Passes: "juego con el pie: ya está en GK_005"
+      Successful Goalkeeper Passes: "ídem; además en la muestra es igual a Goalkeeper Passes"
+
+  GK_006:
+    indicadores:
+      - {id: toques_fuera_area_90, tipo: por90, num: Goalkeeper touches outside the penalty box}
+      - {id: toques_fuera_area_pct, tipo: proporcion, num: Goalkeeper touches outside the penalty box, den: Touches}
+    no_usadas:
+      Saves: "volumen de paradas: depende de cuánto le tiran; está en GK_001"
+
+  CB_002:
+    indicadores: &aereo_sics
+      - {id: aereos_90, tipo: por90, num: Aerial Duels}
+      - {id: aereos_pct, tipo: proporcion, num: Aerial Duels Won, den: Aerial Duels}
+
+  CB_010:
+    indicadores:
+      - {id: remates_cabeza_90, tipo: por90, num: Head Shot}
+      - {id: goles_cabeza_90, tipo: por90, num: Head Goals}
+      - {id: aereos_ganados_90, tipo: por90, num: Aerial Duels Won}
+      - {id: goles_tras_corner_90, tipo: por90, num: Goals on Open Play started from Corner}
+      - {id: goles_tras_falta_lateral_90, tipo: por90, num: Goals on Open Play started from Lateral FreeKick}
+    no_usadas: &lanzador_abp
+      "Set Pieces: Corner": "cuenta al LANZADOR del ABP, no al rematador; no es lo que pide el criterio"
+      "Set Pieces: Central Free Kick": "ídem"
+      "Set Pieces: Lateral Free Kick": "ídem"
+      xG: "no separa el balón parado del juego abierto"
+
+  CB_011:
+    indicadores: *aereo_sics
+    no_usadas: &abp_concedido
+      "Set Pieces Conceded: Corner": "definición sin confirmar: 0 para todos en la muestra y sin jugador en el JSON. A revisar (§5.17)"
+      "Set Pieces Conceded: Central Free Kick": "ídem"
+      "Set Pieces Conceded: Lateral Free Kick": "ídem"
+
+  CB_012:
+    indicadores:
+      - {id: pases_90, tipo: por90, num: Passes}
+      - {id: pase_pct, tipo: proporcion, num: Accurate Passes, den: Passes}
+      - {id: perdidas_90, tipo: por90, num: Lost Possessions, sentido: menos}
+      - {id: pases_recibidos_90, tipo: por90, num: Passes Received}
+      - {id: xt_pases_90, tipo: por90, num: xT from passes}
+
+  FB_010:
+    indicadores: *aereo_sics
+    no_usadas:
+      "Set Pieces Conceded: Corner": "definición sin confirmar: 0 para todos en la muestra y sin jugador en el JSON. A revisar (§5.17)"
+      "Set Pieces Conceded: Lateral Free Kick": "ídem"
+
+  FB_011:
+    indicadores:
+      - {id: regates_90, tipo: por90, num: Dribbling}
+      - {id: regate_pct, tipo: proporcion, num: Successful Dribbling, den: Dribbling}
+      - {id: xt_conduccion_90, tipo: por90, num: xT from carries}
+      - {id: toques_ultimo_tercio_90, tipo: por90, num: Touches in the offensive third}
+
+  FB_015:
+    indicadores:
+      - &pases_90_s {id: pases_90, tipo: por90, num: Passes}
+      - &pase_pct_s {id: pase_pct, tipo: proporcion, num: Accurate Passes, den: Passes}
+      - &perdidas_s {id: perdidas_90, tipo: por90, num: Lost Possessions, sentido: menos}
+      - &recibidos_s {id: pases_recibidos_90, tipo: por90, num: Passes Received}
+      - {id: xt_pases_90, tipo: por90, num: xT from passes}
+
+  DM_009:
+    indicadores: &continuidad_sics [*pases_90_s, *pase_pct_s, *perdidas_s, *recibidos_s]
+
+  TH_013:
+    indicadores: *continuidad_sics
+
+  WG_012:
+    indicadores: *continuidad_sics
+
+  ST_013:
+    indicadores:
+      - *pases_90_s
+      - *pase_pct_s
+      - *perdidas_s
+      - *recibidos_s
+      - {id: paredes_90, tipo: por90, num: One-Two}
+
+  SH_002:
+    indicadores:
+      - *pases_90_s
+      - *pase_pct_s
+      - *recibidos_s
+      - {id: toques_90, tipo: por90, num: Touches}
+      - {id: killer_recibidos_90, tipo: por90, num: Killer Passes Received}
+
+  DM_006:
+    indicadores: &tiro_exterior_sics
+      - {id: tiros_ext_90, tipo: por90, num: Shots from Outside the Box}
+      - {id: tiros_ext_puerta_pct, tipo: proporcion, num: Shots on Target from Outside the Box, den: Shots from Outside the Box}
+      - {id: goles_ext_pct, tipo: proporcion, num: Shots Goal from Outside The Box, den: Shots from Outside the Box}
+    no_usadas: &tiro_sin_zona
+      xG: "no separa por zona: mezcla tiros de dentro y de fuera del área"
+      Shot Quality: "ídem"
+
+  SH_007:
+    indicadores: *tiro_exterior_sics
+    no_usadas: *tiro_sin_zona
+
+  TH_005:
+    indicadores:
+      - {id: tiros_ext_90, tipo: por90, num: Shots from Outside the Box}
+      - {id: tiros_ext_puerta_pct, tipo: proporcion, num: Shots on Target from Outside the Box, den: Shots from Outside the Box}
+    no_usadas: *tiro_sin_zona
+
+  SH_008:
+    indicadores:
+      - &tiros_area {id: tiros_area_90, tipo: por90, num: Shots from Inside the Box}
+      - &puerta_area {id: tiros_area_puerta_pct, tipo: proporcion, num: Shots on Target from Inside the Box, den: Shots from Inside the Box}
+      - &goles_area {id: goles_area_pct, tipo: proporcion, num: Shots Goal from Inside The Box, den: Shots from Inside the Box}
+      - {id: tiros_area_chica_90, tipo: por90, num: Shots from the Goal area}
+      - &npxg {id: npxg_90, tipo: por90, num: no-penalty xG}
+    no_usadas:
+      xG: "sustituida por no-penalty xG, que aísla los penaltis (§4.8)"
+      xGOT: "no separa por zona"
+
+  TH_006:
+    indicadores: [*tiros_area, *puerta_area, *goles_area, *npxg]
+    no_usadas:
+      xGOT: "no separa por zona"
+
+  SH_009:
+    indicadores:
+      - *pases_90_s
+      - *pase_pct_s
+      - {id: regates_90, tipo: por90, num: Dribbling}
+      - {id: regate_pct, tipo: proporcion, num: Successful Dribbling, den: Dribbling}
+      - &calidad_golpeo {id: calidad_golpeo_90, tipo: por90, num: Shot Quality}
+      - *perdidas_s
+    no_usadas: &tiros_no_calidad
+      Shots: "el volumen de tiro no es calidad técnica; la calidad del golpeo va en Shot Quality"
+
+  TH_009:
+    # El mapeo trae Successful Dribbling sin Dribbling: el % de regate no es
+    # calculable. Se usa el volumen de regates logrados. A revisar (§5.17).
+    indicadores:
+      - *pases_90_s
+      - *pase_pct_s
+      - {id: regates_logrados_90, tipo: por90, num: Successful Dribbling}
+      - *calidad_golpeo
+      - *perdidas_s
+    no_usadas: *tiros_no_calidad
+
+  SH_001:
+    indicadores: &presion_sics
+      - {id: recuperaciones_90, tipo: por90, num: Ball Recoveries}
+      - {id: recuperaciones_altas_90, tipo: por90, num: Ball Recoveries in Offensive Half}
+      - {id: recuperaciones_altas_pct, tipo: proporcion, num: Ball Recoveries in Offensive Half, den: Ball Recoveries}
+      - {id: duelos_def_90, tipo: por90, num: Defensive Duels}
+    no_usadas: &agresividad
+      Aggression Index: "índice por partido, no aditivo: falta definir cómo se agrega en la temporada"
+
+  TH_011:
+    indicadores: *presion_sics
+    no_usadas: *agresividad
+
+  WG_009:
+    indicadores: *presion_sics
+    no_usadas: *agresividad
+
+  SH_005:
+    indicadores:
+      - &recibidos_area {id: recibidos_area_90, tipo: por90, num: Passes Received in the Box}
+      - &toques_u3 {id: toques_ultimo_tercio_90, tipo: por90, num: Touches in the offensive third}
+      - &xt {id: xt_90, tipo: por90, num: xT}
+      - {id: killer_recibidos_90, tipo: por90, num: Killer Passes Received}
+
+  TH_002:
+    indicadores: [*recibidos_area, *toques_u3, *xt]
+
+  ST_004:
+    indicadores:
+      - *recibidos_area
+      - {id: toques_area_90, tipo: por90, num: Touches in opposite box}
+      - *xt
+      - {id: fueras_de_juego_90, tipo: por90, num: Offsides, sentido: sin_definir}
+
+  SH_006:
+    indicadores:
+      - {id: toques_area_90, tipo: por90, num: Touches in opposite box}
+      - *recibidos_area
+      - *tiros_area
+      - {id: xg_90, tipo: por90, num: xG}
+      - {id: tiros_90, tipo: por90, num: Shots}
+
+  TH_010:
+    indicadores:
+      - *xt
+      - {id: killer_passes_90, tipo: por90, num: Killer Passes}
+      - *toques_u3
+      - {id: xa_90, tipo: por90, num: xA}
+    no_usadas:
+      xT from passes: "parte de xT, que ya está entero"
+      xT from carries: "parte de xT, que ya está entero"
+
+  ST_001:
+    indicadores:
+      - {id: duelos_of_90, tipo: por90, num: Offensive Duels}
+      - {id: duelos_of_pct, tipo: proporcion, num: Offensive Duels Won, den: Offensive Duels}
+      - *recibidos_s
+      - &faltas_recibidas {id: faltas_recibidas_90, tipo: por90, num: Fouls Suffered}
+      - {id: paredes_90, tipo: por90, num: One-Two}
+    no_usadas: &duelo_falta
+      Duels Won on Foul: "en la muestra coincide con Fouls Suffered en los 12 jugadores: ya está en faltas_recibidas_90"
+
+  ST_003:
+    indicadores:
+      - *pases_90_s
+      - *pase_pct_s
+      - *recibidos_s
+      - {id: paredes_90, tipo: por90, num: One-Two}
+      - {id: killer_passes_90, tipo: por90, num: Killer Passes}
+      - {id: third_passes_90, tipo: por90, num: Third Passes}
+      - {id: xt_pases_90, tipo: por90, num: xT from passes}
+
+  ST_007:
+    indicadores:
+      - {id: remates_cabeza_90, tipo: por90, num: Head Shot}
+      - {id: conversion_cabeza_pct, tipo: proporcion, num: Head Goals, den: Head Shot}
+    no_usadas:
+      xG: "no separa los remates de cabeza"
+
+  ST_009:
+    indicadores:
+      - {id: duelos_def_90, tipo: por90, num: Defensive Duels}
+      - {id: duelos_def_pct, tipo: proporcion, num: Defensive Duels Won, den: Defensive Duels}
+      - {id: recuperaciones_altas_90, tipo: por90, num: Ball Recoveries in Offensive Half}
+      - {id: recuperaciones_90, tipo: por90, num: Ball Recoveries}
+      - {id: faltas_90, tipo: por90, num: Fouls, sentido: sin_definir}
+    no_usadas: *agresividad
+
+  ST_012:
+    indicadores:
+      - {id: duelos_90, tipo: por90, num: Duels}
+      - {id: duelos_pct, tipo: proporcion, num: Duels Won, den: Duels}
+      - {id: superado_90, tipo: por90, num: Suffered Dribbling, sentido: menos}
+      - *faltas_recibidas
+    no_usadas: *duelo_falta

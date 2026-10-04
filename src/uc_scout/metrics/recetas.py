@@ -3,10 +3,13 @@
 Una receta filtra eventos del JSON y los cuenta por jugador:
   evento     uno o varios tipos (se suman)
   tags       todos deben estar presentes
+  sin_tags   ninguno puede estar presente
   resultado  POS / NEG (clave `result` del JSON)
   rol        jugador (autor, por defecto) | receptor
   zona       nombre de ZONAS; coordenadas Norm (§4.1)
-Los espejos "… Against" nunca cuentan como acción propia.
+  espejo     true → cuenta SOLO eventos "… Against". Van con el equipo que defiende
+             y, en `Shot Against`, con su arquero (§4.1): sirven para métricas del
+             defensor. Por defecto los espejos nunca cuentan como acción propia.
 """
 import pandas as pd
 
@@ -31,9 +34,11 @@ def _en_zona(ev: pd.DataFrame, zona: str) -> pd.Series:
 
 def filtrar(ev: pd.DataFrame, r: dict) -> pd.DataFrame:
     tipos = r['evento'] if isinstance(r['evento'], list) else [r['evento']]
-    m = ev.evento.isin(tipos) & ~ev.es_espejo
+    m = ev.evento.isin(tipos) & (ev.es_espejo == bool(r.get('espejo')))
     for t in r.get('tags') or []:
         m &= ev.tags.map(lambda s, t=t: t in s)
+    for t in r.get('sin_tags') or []:
+        m &= ev.tags.map(lambda s, t=t: t not in s)
     if r.get('resultado'):
         m &= ev.resultado == r['resultado']
     if r.get('zona'):

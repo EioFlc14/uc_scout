@@ -1,17 +1,17 @@
 # RECETAS JSON → COLUMNAS DEL CSV DE SICS
-# Generado por analysis/gen_recetas.py el 2026-09-27. No editar a mano:
+# Generado por analysis/gen_recetas.py el 2026-10-04. No editar a mano:
 # las recetas se escriben en el generador y el estado lo calcula él.
 #
 # El pipeline usa el JSON solo si estado = verificada; si no, la columna sale del CSV.
 # verificada = exacta en todos los jugadores y >= 3 con valor > 0.
 
-version: '2026-09-27'
+version: '2026-10-04'
 min_jugadores: 3
 pares_verificados:
 - LIBERTAD FC - UNIVERSIDAD CATOLICA.json ↔ SICS.tv-players J24.csv
 resumen:
-  verificada: 47
-  coherente: 16
+  verificada: 48
+  coherente: 24
 zonas:
   inicio_campo_propio:
     x_ini:
@@ -381,8 +381,68 @@ recetas:
     evento: GK Save
     estado: coherente
     evidencia: 1 partido(s), 1 jugador(es) con valor > 0
+  Hand Saves:
+    evento: GK Save
+    tags:
+    - Hand
+    estado: coherente
+    evidencia: 1 partido(s), 1 jugador(es) con valor > 0
+  Throwns by Hand:
+    evento: GK Play
+    tags:
+    - Thrown by hand
+    estado: coherente
+    evidencia: 1 partido(s), 1 jugador(es) con valor > 0
   Claims:
     evento: GK Claim
+    estado: coherente
+    evidencia: 1 partido(s), 0 jugador(es) con valor > 0
+  Shots on Target Suffered:
+    evento: Shot Against
+    tags:
+    - On Target
+    sin_tags:
+    - Blocked
+    espejo: true
+    estado: coherente
+    evidencia: 1 partido(s), 1 jugador(es) con valor > 0
+  Shots on Target Saved:
+    evento: Shot Against
+    tags:
+    - On Target
+    - GK Save
+    espejo: true
+    estado: coherente
+    evidencia: 1 partido(s), 1 jugador(es) con valor > 0
+  Goals Suffered by Goalkeeper:
+    evento: Goal Suffered
+    estado: coherente
+    evidencia: 1 partido(s), 1 jugador(es) con valor > 0
+  Duels Won on Foul:
+    evento: Duel Won
+    tags:
+    - Without Goal Foul
+    estado: verificada
+    evidencia: 1 partido(s), 4 jugador(es) con valor > 0
+  Head Goals:
+    evento: Shot
+    tags:
+    - Headed Shot
+    - Goal
+    estado: coherente
+    evidencia: 1 partido(s), 0 jugador(es) con valor > 0
+  Shots Goal from Inside The Box:
+    evento: Shot
+    tags:
+    - From inside the Penalty Area
+    - Goal
+    estado: coherente
+    evidencia: 1 partido(s), 0 jugador(es) con valor > 0
+  Shots Goal from Outside The Box:
+    evento: Shot
+    tags:
+    - From outside the Penalty Area
+    - Goal
     estado: coherente
     evidencia: 1 partido(s), 0 jugador(es) con valor > 0
 sin_receta:
@@ -397,3 +457,14 @@ sin_receta:
   Goals on Penalty: no se ha identificado el tag de penalti en un gol; 0 en la muestra
   Successful Goalkeeper Passes: 'en la muestra coincide con Goalkeeper Passes: no se sabe qué distingue
     el éxito'
+  Successful Throws: 'ningún tag distingue el saque exitoso (Lara: 3 Throws, 2 Successful)'
+  Foot Saves: ningún tag de pie en GK Save en la muestra (solo Hand y Body); 0 en el CSV
+  Goalkeeper touches outside the penalty box: 'depende del puesto: el CSV da 0 a los jugadores de campo'
+  Shots from the Goal area: zona del área chica sin verificar; 0 en la muestra
+  'Set Pieces Conceded: Corner': los `Set Pieces Against` no llevan jugador; 0 en la muestra para todos
+  'Set Pieces Conceded: Central Free Kick': 'ídem Set Pieces Conceded: Corner'
+  'Set Pieces Conceded: Lateral Free Kick': 'ídem Set Pieces Conceded: Corner'
+  Goals on Open Play started from Corner: exige reconstruir la secuencia; 0 en la muestra
+  Goals on Open Play started from Lateral FreeKick: ídem; 0 en la muestra
+  Decisive Actions Positive: definición desconocida; 0 en la muestra
+  Decisive Actions Negative: definición desconocida; 0 en la muestra

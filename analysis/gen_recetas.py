@@ -39,8 +39,8 @@ PARES = [
     (DATA / 'LIBERTAD FC - UNIVERSIDAD CATOLICA.json', DATA / 'SICS.tv-players J24.csv'),
 ]
 
-# columna del CSV → receta. Campos: evento (uno o lista), tags (todos requeridos),
-# resultado (POS/NEG), rol (jugador | receptor), zona (de ZONAS).
+# columna del CSV → receta. Campos: evento (uno o lista), tags (todos requeridos), sin_tags,
+# resultado (POS/NEG), rol (jugador | receptor), zona (de ZONAS), espejo (solo "… Against").
 R = {
     'Passes':                        {'evento': 'Pass'},
     'Accurate Passes':               {'evento': 'Pass', 'tags': ['Accurate']},
@@ -104,7 +104,19 @@ R = {
     'Foot Kicks':                    {'evento': 'GK Play', 'tags': ['Foot Kick']},
     'Throws':                        {'evento': 'GK Play', 'tags': ['Throw']},
     'Saves':                         {'evento': 'GK Save'},
+    'Hand Saves':                    {'evento': 'GK Save', 'tags': ['Hand']},
+    'Throwns by Hand':               {'evento': 'GK Play', 'tags': ['Thrown by hand']},
     'Claims':                        {'evento': 'GK Claim'},
+    # `Shot Against` lleva como jugador al arquero que enfrenta el tiro (§4.1), salvo
+    # si el tiro se bloquea: entonces va el defensor que lo bloquea
+    'Shots on Target Suffered':      {'evento': 'Shot Against', 'tags': ['On Target'],
+                                      'sin_tags': ['Blocked'], 'espejo': True},
+    'Shots on Target Saved':         {'evento': 'Shot Against', 'tags': ['On Target', 'GK Save'], 'espejo': True},
+    'Goals Suffered by Goalkeeper':  {'evento': 'Goal Suffered'},
+    'Duels Won on Foul':             {'evento': 'Duel Won', 'tags': ['Without Goal Foul']},
+    'Head Goals':                    {'evento': 'Shot', 'tags': ['Headed Shot', 'Goal']},
+    'Shots Goal from Inside The Box':  {'evento': 'Shot', 'tags': ['From inside the Penalty Area', 'Goal']},
+    'Shots Goal from Outside The Box': {'evento': 'Shot', 'tags': ['From outside the Penalty Area', 'Goal']},
 }
 
 # Columnas sin receta por ahora, y por qué. El pipeline las toma del CSV.
@@ -119,6 +131,17 @@ SIN_RECETA = {
     'Goals Provoked': 'definición desconocida; 0 en la muestra',
     'Goals on Penalty': 'no se ha identificado el tag de penalti en un gol; 0 en la muestra',
     'Successful Goalkeeper Passes': 'en la muestra coincide con Goalkeeper Passes: no se sabe qué distingue el éxito',
+    'Successful Throws': 'ningún tag distingue el saque exitoso (Lara: 3 Throws, 2 Successful)',
+    'Foot Saves': 'ningún tag de pie en GK Save en la muestra (solo Hand y Body); 0 en el CSV',
+    'Goalkeeper touches outside the penalty box': 'depende del puesto: el CSV da 0 a los jugadores de campo',
+    'Shots from the Goal area': 'zona del área chica sin verificar; 0 en la muestra',
+    'Set Pieces Conceded: Corner': 'los `Set Pieces Against` no llevan jugador; 0 en la muestra para todos',
+    'Set Pieces Conceded: Central Free Kick': 'ídem Set Pieces Conceded: Corner',
+    'Set Pieces Conceded: Lateral Free Kick': 'ídem Set Pieces Conceded: Corner',
+    'Goals on Open Play started from Corner': 'exige reconstruir la secuencia; 0 en la muestra',
+    'Goals on Open Play started from Lateral FreeKick': 'ídem; 0 en la muestra',
+    'Decisive Actions Positive': 'definición desconocida; 0 en la muestra',
+    'Decisive Actions Negative': 'definición desconocida; 0 en la muestra',
 }
 
 

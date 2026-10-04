@@ -13,10 +13,11 @@ puestos**) · definición propia criterio → métricas adoptada, **por proveedo
 revisable · cobertura de proveedores confirmada por el club · **`config/` en YAML
 generado y verificado, ahora con `perfiles.yaml`** · repositorio bajo git ·
 **implementación en curso: ingesta (SICS JSON y CSV, Wyscout), minutos, puestos,
-tabla maestra, recetas JSON verificadas, indicadores de 21 criterios y motor de
-scoring de punta a punta, 43 tests en verde** (§7.2, puntos 10 a 14). Falta:
-indicadores de los otros 70 criterios, dashboard y más partidos
-**Última actualización:** 2026-10-02
+tabla maestra, recetas JSON verificadas, indicadores de todos los criterios
+medibles salvo 15 de SICS, y motor de scoring de punta a punta, 43 tests en
+verde** (§7.2, puntos 10 a 14). Falta: los 15 criterios de SICS que necesitan
+métricas derivadas del JSON, dashboard y más partidos
+**Última actualización:** 2026-10-04
 
 ---
 
@@ -1920,6 +1921,33 @@ de esa decisión.
       sobre las dos muestras. Con un partido los grupos son de 1-3 jugadores: los
       números no significan nada todavía.
 
+    **Ampliado el 2026-10-04 (tanda 1 de los criterios restantes):**
+
+    - **Wyscout: los 55 criterios que puede medir tienen indicadores.** Incluye
+      `CB_001`, `CB_005`, `FB_001`, `FB_004` y `DM_002` con sus agregados: sin
+      coordenadas, es todo lo que Wyscout tendrá nunca para ellos.
+    - **SICS: 58 de 73.** Faltan 15 que van a la **tanda 2**, porque su esencia es
+      una zona o una secuencia y con agregados repetirían otro criterio del mismo
+      puesto: `CB_001`, `CB_005`, `FB_001`, `FB_004`, `FB_007`, `FB_009`, `FB_014`,
+      `DM_002`, `DM_008`, `SH_004`, `SH_010`, `TH_001`, `WG_003`, `WG_007`,
+      `ST_005`. Necesitan métricas derivadas en `src/uc_scout/metrics/`.
+    - **Recetas nuevas** (48 verificadas, 24 coherentes, 0 fallidas): paradas, con
+      la mano, tiros a puerta recibidos y atajados, goles recibidos, saques con la
+      mano, duelos ganados con falta, goles por zona y de cabeza. El motor de
+      recetas acepta ahora `espejo` (contar solo `… Against`) y `sin_tags`.
+      Hallado: **un `Shot Against` bloqueado lleva como jugador al defensor que
+      bloquea, no al arquero**; sin excluirlos, los tiros recibidos del arquero no
+      cuadran con el CSV.
+    - **Decisiones de indicador que conviene revisar con el club (§5.17):**
+      `Aggression Index` queda fuera de todos los criterios porque es un índice por
+      partido y no se suma; los `Set Pieces Conceded` quedan fuera por definición
+      sin confirmar (0 para todos, sin jugador en el JSON), así que `CB_011` y
+      `FB_010` miden hoy solo el juego aéreo; los `Set Pieces:` de `CB_010` cuentan
+      al lanzador, no al rematador. Seis criterios de continuidad en Wyscout y
+      `TH_009` en ambos traen la métrica "lograda" sin el total: va como volumen.
+      Más indicadores de estilo con `sentido: sin_definir` (reparto mano/pie del
+      arquero, fueras de juego, faltas).
+
     **Pendiente, sin decisión en este documento:** método de shrinkage para las
     métricas de modelo (xG, xT…), que no son conteos y pueden ser negativas; hoy
     van sin shrinkage. Y el sentido de los indicadores de estilo (`sentido:
@@ -1997,7 +2025,7 @@ uc_scout/
 │   ├── puestos.yaml            código de posición → puesto del club (a validar)
 │   ├── maestra_manual.yaml     correcciones manuales de la tabla maestra
 │   ├── recetas_sics_json.yaml  JSON → columna del CSV, con estado verificado
-│   ├── indicadores_<proveedor>.yaml  criterio → indicadores (21 de 91 hoy)
+│   ├── indicadores_<proveedor>.yaml  criterio → indicadores (SICS 58, Wyscout 55)
 │   ├── pesos_contexto.yaml         factores por liga y equipo
 │   └── filtros.yaml                filtros a demanda (§5.9)
 ├── pyproject.toml             dependencias; entorno con `uv sync`
@@ -2052,6 +2080,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-10-04 | **Tanda 1 de los criterios restantes** → §7.2, punto 14. Wyscout completo (55 de 55 medibles); SICS 58 de 73, y los 15 que faltan esperan métricas derivadas del JSON (tanda 2). 12 recetas nuevas; el motor de recetas acepta `espejo` y `sin_tags`. Hallado que un `Shot Against` bloqueado va al defensor que bloquea. `Aggression Index` y los `Set Pieces Conceded` quedan fuera, documentado en `no_usadas`. 43 tests en verde. |
 | 2026-10-02 | **El peso huérfano se renormaliza** → §4.13, §5.18. Sustituye la regla provisional de no renormalizar. Lo que cada proveedor no mide se conoce de antemano por su mapeo: esos criterios salen del vector y su peso se reparte en proporción entre los medibles, por perfil y por proveedor, aceptando que desfavorezca a algún perfil (`Extremo profundo` pierde velocidad, 23 %). El defecto pasa a ser la media de los vectores ya ajustados, para que siga siendo la media de los scores de perfil. Un dato que falta en un jugador concreto no se renormaliza: baja su `cobertura`. El motor añade `peso_medible`. 43 tests en verde. |
 | 2026-09-27 | **Indicadores de los 21 criterios del bloque 1 y motor de scoring de punta a punta** → §7.2, punto 14. 47 recetas JSON verificadas contra el CSV, 16 coherentes, 0 fallidas; los `Touches…` no se reproducen desde el JSON. `Shot Quality` resulta ser `xGOT − xG`. El CSV de J24 es solo de la Cato: sin CSV no hay puesto en SICS, lo que refuerza la opción D de §5.20. Indicadores atados por test al mapeo de cada criterio; salen dos asimetrías del mapeo (`DM_005` SICS, `DM_003` Wyscout). Motor probado con caso sintético y sobre las muestras; no validado, con un partido no se puede. 41 tests en verde. |
 | 2026-09-27 | **Puestos, tabla maestra y motor estadístico** → §7.2, puntos 10c y 13. `config/puestos.yaml` traduce códigos de Wyscout y del CSV de SICS a los 8 puestos, con 11 correspondencias `a_validar`. Parser del CSV de SICS con el desalineado corregido. Tabla maestra SICS ↔ Wyscout por partido + equipo + apellido + inicial: enlaza a Londoño y no enlaza homónimos. Shrinkage Beta-Binomial / Gamma-Poisson y percentil, verificados por simulación. 28 tests en verde. |
