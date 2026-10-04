@@ -2059,6 +2059,9 @@ uc_scout/
 │   ├── Comparacion_mapeos.xlsx          las dos opciones de mapeo, comparadas
 │   ├── Perfiles_y_cobertura.xlsx        los 12 vectores de peso y qué parte de
 │   │                                      cada perfil se puede medir (§4.10)
+│   ├── Metricas_nuevas_y_decisiones.md  para el gerente deportivo: cómo se mide
+│   │                                     cada criterio y las decisiones a revisar
+│   │                                     (2026-10-04; el anexo es foto de config/)
 │   └── UC_Criterios_y_Metricas_por_proveedor.xlsx
 │                                         ENTREGABLE: criterio → métricas por
 │                                         proveedor, sin pesos y sin relleno (§4.14)
