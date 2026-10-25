@@ -1,7 +1,7 @@
 # Cómo se calcula el score — de principio a fin
 
-*UC Scout · octubre 2026. Describe lo que hace hoy el sistema
-(`src/uc_scout/scoring/`), con los pesos y parámetros de `config/`.*
+*UC Scout · octubre 2026, actualizado el 25 de octubre. Describe lo que hace hoy
+el sistema (`src/uc_scout/scoring/`), con los pesos y parámetros de `config/`.*
 
 ---
 
@@ -22,7 +22,7 @@ La cadena completa:
                                                                            ▼
  AJUSTE ENTRE ◀── SCORE DEL ◀── PESOS DEL PERFIL ◀── NOTA DEL ◀──── PERCENTIL
  LIGAS            PERFIL        (renormalizados a     CRITERIO        0-100
- (opcional)       0-100         lo medible)           (media)         en el grupo
+ (opcional)       0-100         lo que tiene dato)    (media)         en el grupo
 ```
 
 Hay **cuatro piezas** que definen el resultado, y cada una vive en un archivo
@@ -96,16 +96,17 @@ falta tracking.
 
 ## 2. Paso 1 · Los datos de cada partido
 
-Por cada partido y cada jugador se obtienen sus estadísticas: pases, pases
-precisos, duelos, duelos ganados, tiros, recuperaciones, xG, etc., y sus
-**minutos jugados**.
+Por cada jugador se obtienen sus estadísticas —pases, pases precisos, duelos,
+duelos ganados, tiros, recuperaciones, xG, etc.— y sus **minutos jugados**, por
+partido o ya sumadas por temporada, según lo que entregue el proveedor.
 
 | Proveedor | De dónde salen |
 |---|---|
-| **SICS** | Del **archivo de eventos (JSON)**, que registra cada acción con su minuto y su lugar en la cancha y trae a los dos equipos. Es la fuente principal: reproduce exactamente las planillas de SICS. Del **CSV** solo se toman las métricas de modelo (xG, xT, xA…) y lo que el JSON no permite reconstruir. Además se calculan **28 métricas propias** a partir de las coordenadas y la secuencia de las acciones (p. ej. *acciones defensivas dentro del área propia*, *recepciones entre líneas*). |
-| **Wyscout** | Del export por jugador, que trae una fila por partido con sus totales. No trae coordenadas: no se pueden calcular métricas por zona. |
+| **SICS** | Hoy, del **CSV de temporada de la liga entera**: una fila por jugador con sus totales. Hay 27 ligas y temporadas de 14 países; las de fuera de Ecuador y Argentina vienen con la interfaz en español y se traducen al leer. Cuando lleguen los **archivos de eventos (JSON)** de cada partido, aportan **28 métricas propias** calculadas con las coordenadas y la secuencia de las acciones (p. ej. *acciones defensivas dentro del área propia*, *recepciones entre líneas*); el JSON reproduce exactamente las planillas de SICS. |
+| **Wyscout** | Del **export por jugador**, una fila por partido con sus totales (hoy, los 16 planteles de la Serie A). Si existe el **export de liga entera** de una liga y temporada, ese es la base: trae a todos los jugadores de la liga, con totales, valores por 90 y porcentajes, de los que se reconstruyen los totales. Ninguno de los dos trae coordenadas: no se pueden calcular métricas por zona. |
 
-Los minutos se calculan desde las entradas, salidas y expulsiones del partido.
+> **Hoy faltan los JSON de SICS.** Mientras no estén, los 15 criterios que se miden
+> con esas 28 métricas quedan sin dato para todos (ver paso 9, sección 10.2).
 
 ---
 
@@ -269,7 +270,7 @@ Cada criterio de cada jugador queda en uno de estos estados:
 | Estado | Significa |
 |---|---|
 | **medido** | Tiene nota 0-100 |
-| **sin_dato** | El proveedor lo mide, pero a este jugador le falta alguna estadística |
+| **sin_dato** | El proveedor lo mide, pero a este jugador le falta alguna estadística. Si le falta a **todo** su grupo, el criterio sale del perfil en ese grupo (sección 10.2) |
 | **no_mide** | El proveedor no puede medir este criterio para nadie |
 
 > **La nota del criterio no depende del perfil.** Se calcula una vez por
@@ -297,9 +298,33 @@ criterios **no mide** se trata así (decidido el 2026-10-02):
 Se acepta que esto cambie el carácter de algunos perfiles: en *Extremo profundo*,
 la velocidad (23 % del club) no la mide nadie y pasa a valer 0.
 
-### 10.2 Ejemplo real: Central de área y Central de espacios
+### 10.2 Qué pasa con lo que falta en toda una liga
 
-Pesos del club y pesos aplicados después de repartir lo no medible:
+A veces el proveedor sí mide un criterio, pero **en una liga concreta no hay dato
+para nadie**. Hoy pasa con los 15 criterios que necesitan los JSON de SICS, y con
+alguna columna que una liga no rellena (p. ej. *Goals Provoked*, que alimenta
+`ST_008`, viene vacía en 17 de las 27 ligas de SICS).
+
+Se trata igual que lo no medible (decidido el 2026-10-25): en ese grupo (liga ×
+temporada × puesto), **el criterio sale del perfil y su peso se reparte** entre los
+que sí tienen dato. Es un hueco que se conoce antes de mirar a ningún jugador.
+
+**Por qué importa.** Si ese criterio contara 0 para todos, el score de toda la liga
+se hundiría en proporción a lo que falta. Antes del cambio, los laterales de la
+Serie A con SICS tenían una media de 27,5 en vez de 50, y nadie pasaba de 38: un
+lateral que era el 11.º de 70 aparecía con 32 puntos. Ni "50 = el promedio" ni la
+comparación con Wyscout o con otro puesto tenían sentido. Y cuando lleguen los
+primeros JSON, los pocos jugadores con esos datos habrían subido de golpe sobre
+el resto de su liga.
+
+Lo que **no** cambia: si el dato le falta a **un solo jugador**, ese hueco es suyo
+y cuenta 0 (sección 11).
+
+### 10.3 Ejemplo real: Central de área y Central de espacios
+
+Pesos del club y pesos aplicados después de repartir lo no medible (con los JSON de
+SICS disponibles; mientras falten, en SICS también salen `CB_001` y `CB_005`, y su
+peso se reparte igual entre los demás):
 
 | Criterio | Club · área | **SICS · área** | **Wyscout · área** | Club · espacios | **SICS · espacios** | **Wyscout · espacios** |
 |---|---|---|---|---|---|---|
@@ -326,7 +351,7 @@ Lo que se lee aquí:
   sigue mandando en *duelo en la posición* y el de espacios en *duelo fuera de la
   posición*.
 
-### 10.3 El perfil por defecto
+### 10.4 El perfil por defecto
 
 Es la **media simple de los perfiles del puesto, ya ajustados**. Así se cumple
 que el score por defecto = la media de los scores de los perfiles, y ningún
@@ -334,25 +359,28 @@ perfil pesa más que otro (el club no ha dicho que uno importe más).
 
 ---
 
-## 11. Paso 10 · Las dos coberturas
+## 11. Paso 10 · Las coberturas
 
-Cada score sale acompañado de dos números:
+Cada score sale acompañado de tres números:
 
 | Número | Qué dice | Depende de |
 |---|---|---|
 | **Parte del perfil medible** (`peso_medible`) | Qué parte de los 100 puntos del club cae en criterios que el proveedor puede medir. Central de área con SICS: 83 %. Extremo profundo con SICS: 45 %. | El perfil y el proveedor. Es igual para todos los jugadores. |
-| **Cobertura del jugador** (`cobertura`) | De lo medible, qué parte tiene dato **para este jugador**. 100 % = todos sus criterios medibles tienen nota. | Cada jugador. |
+| **Parte con dato en su liga** (`peso_grupo`) | De lo medible, qué parte tiene dato en su liga y puesto. Hoy, con SICS en la Serie A: laterales 55 %, centrales 65 %, extremos 69 %, porque faltan los JSON. | La liga, la temporada y el puesto. |
+| **Cobertura del jugador** (`cobertura`) | De lo que tiene dato en su liga, qué parte tiene dato **para este jugador**. 100 % = no le falta nada que sus rivales sí tengan. | Cada jugador. |
 
 En la pantalla de ranking, el primero aparece arriba como **"Parte del perfil que
 mide este proveedor"** y el segundo es la columna **"Cobertura"** de la tabla. En
 una frase: *el score dice qué tan bien encaja el jugador; la cobertura dice cuánto
 de él pudimos ver con datos.*
 
-Si un criterio medible queda *sin dato* en un jugador, **no se reparte su peso**:
-ese jugador simplemente suma menos, y su cobertura baja. Es una diferencia
-deliberada respecto de la sección 10.1. Lo que el proveedor no mide para nadie se
+Si un criterio queda *sin dato* en un jugador, pero sus rivales de liga sí lo
+tienen, **no se reparte su peso**: ese jugador simplemente suma menos, y su
+cobertura baja. Es una diferencia deliberada respecto de las secciones 10.1 y
+10.2. Lo que el proveedor no mide para nadie, o lo que falta en toda la liga, se
 conoce de antemano y se reparte; lo que le falta a un jugador concreto es un hueco
-suyo, y se muestra en su cobertura.
+suyo, y se muestra en su cobertura. Cuando en una liga faltan criterios para todos,
+el ranking lo avisa y los lista.
 
 Parte medible de cada perfil con SICS, para tener la referencia:
 
@@ -501,9 +529,11 @@ con el tiempo. La decisión final se toma con vídeo y ojeador.
 
 > **Estado: el mecanismo está listo y probado, pero los pesos no.** Solo la Serie
 > A tiene peso (1). Serie B, Uruguay, Colombia, Panamá y Venezuela están
-> pendientes de que el club los defina. Además, en `config/pesos_contexto.yaml`
-> falta el nombre con que SICS llama a las ligas de Uruguay, Colombia, Panamá y
-> Venezuela; sin él, esas ligas quedarían fuera aunque tengan peso.
+> pendientes de que el club los defina. Las ligas que ya tienen datos pero están
+> fuera del alcance (Argentina, Paraguay, Chile, Perú, Bolivia, Brasil B y C y
+> Centroamérica) también están en `config/pesos_contexto.yaml`, sin peso: si el
+> club quiere compararlas, solo tiene que ponérselo. De Panamá no hay todavía datos
+> de SICS de liga entera.
 
 ---
 
@@ -521,7 +551,7 @@ Cada paso del cálculo corrige una cosa distinta. Juntos, en orden:
 | 6 | **Corrección por poca muestra** | Resultados extremos por azar con pocos intentos o minutos | Intentos o minutos virtuales con la media del grupo | 6 |
 | 7 | **Percentil 0-100 en el grupo** | Unidades distintas (%, por 90, xG) y diferencias de puesto | Posición frente a su liga × temporada × puesto | 7 |
 | 8 | **Media dentro del criterio** | Criterios con distinto número de indicadores | Todos los indicadores pesan igual | 8 |
-| 9 | **Pesos del perfil, ajustados a lo medible** | Lo que el club valora, y la parte que el proveedor no mide | Pesos del club, repartidos sobre lo medible | 9 |
+| 9 | **Pesos del perfil, ajustados a lo que tiene dato** | Lo que el club valora, y la parte que el proveedor no mide o que falta en toda la liga | Pesos del club, repartidos sobre lo que tiene dato en el grupo | 9 |
 | 10 | **Peso de liga y de equipo** | Que un percentil de una liga no vale lo mismo que el de otra | Score × peso de liga × peso de equipo: qué nivel tendría si jugara en la Serie A | 11 |
 
 Dos ideas para no confundirse:
@@ -535,7 +565,7 @@ Dos ideas para no confundirse:
 
 ## 14. Ejemplo completo, de punta a punta (ilustrativo)
 
-*Números inventados para mostrar el mecanismo.*
+*Números inventados para mostrar el mecanismo. Supone que ya están los JSON de SICS.*
 
 **Jugador:** central, Serie A, temporada 2026, **SICS**, 1.800 minutos (20 × 90).
 Su grupo: los centrales de la Serie A 2026 medidos con SICS.
@@ -629,5 +659,5 @@ el ranking después de una revisión.
 |---|---|
 | **Corrección para métricas de modelo** (xG, xT…) | Hoy van sin corrección por poca muestra |
 | **Indicadores de estilo** | Hoy se muestran pero no puntúan |
-| **Nombres de liga de SICS** en `config/pesos_contexto.yaml` | Sin ellos, las ligas de fuera de Ecuador medidas con SICS no entran en la comparación |
-| **Datos reales** | Hoy hay un solo partido real; el ranking de la demo es de una liga simulada |
+| **JSON de partidos de SICS** | Hasta que lleguen, los 15 criterios de zona y secuencia salen sin dato en todas las ligas, y su peso se reparte |
+| **Export de liga de Wyscout al día** | El de 2026 está cortado en mayo y le faltan columnas (despejes, balones perdidos y recuperados…); hasta entonces, Wyscout sale de los exports por jugador de los 16 planteles de la Serie A |

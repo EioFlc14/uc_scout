@@ -54,7 +54,9 @@ Sirve para dos cosas:
 
 Los datos vienen de los proveedores que el club ya usa: **SICS** y **Wyscout**.
 Cada partido registra miles de acciones: pases, duelos, tiros, recuperaciones,
-con su minuto y su lugar en la cancha.
+con su minuto y su lugar en la cancha. Hoy el sistema ya trabaja con **ligas
+enteras**: todos los jugadores de cada liga, para que la comparación sea contra
+la liga completa y no contra unos pocos.
 
 **Los dos proveedores no se mezclan nunca.** El mismo jugador, en el mismo
 partido, tiene 4 regates según uno y 0 según el otro, porque cada uno cuenta a su
@@ -158,22 +160,24 @@ sistema lo dice y no se los inventa.**
 | | Estado |
 |---|---|
 | Criterios y perfiles del club cargados | ✅ Listo |
-| Lectura de datos de SICS y Wyscout | ✅ Listo, comprobado contra las propias planillas de SICS |
+| Lectura de datos de SICS y Wyscout | ✅ Listo, comprobado contra las propias planillas de SICS; también el export de liga entera de Wyscout |
 | Notas por criterio y ranking por perfil | ✅ Listo |
 | Pantallas (ranking, ficha, cobertura, parecidos) | ✅ Listo |
 | Datos de mercado de Transfermarkt | ✅ Listo, probado con jugadores de la Cato |
 | Comparación entre ligas | ⚙️ Listo, faltan los factores del club |
-| **Datos reales de temporada** | ⏳ Hoy hay **un partido**. La demostración usa una **liga simulada** |
+| **Datos reales de temporada** | ✅ **SICS: 27 ligas y temporadas de 14 países**, con unos 7.800 jugadores puntuados. **Wyscout: los 16 planteles de la Serie A** |
+| Partidos con coordenadas (JSON de SICS) | ⏳ Llegando. Sin ellos, 15 criterios de zona y secuencia todavía no cuentan |
+| Informe del plantel de la Cato para el cuerpo técnico | ✅ Listo para la sesión (`Informe_plantel_Cato.xlsx`) |
 
-> **Importante para la demo:** los jugadores y números que se ven en pantalla son
-> **simulados**. Sirven para mostrar cómo funciona, no describen a nadie real.
+> **Los números ya son reales.** La liga simulada queda solo para pruebas y lleva su
+> aviso en pantalla.
 
 ---
 
 ## Lo que necesitamos del club
 
-1. **Partidos de la temporada**, empezando por todos los de la Cato. Con eso se
-   arma el primer ranking real.
+1. **Los archivos de partido (JSON) de SICS**, empezando por todos los de la Cato.
+   El ranking real ya existe; los JSON añaden los 15 criterios que hoy faltan.
 2. **Jugadores de referencia por perfil:** "este es un central de área como el que
    queremos" y "este no lo es". Son la prueba de que el ranking acierta.
 3. **Una decisión sobre el extremo profundo:** ¿se ofrece sabiendo que se mide al
@@ -183,6 +187,6 @@ sistema lo dice y no se los inventa.**
 5. **Factores por liga y equipo**, para comparar un jugador de Panamá con uno de la
    Serie A.
 
-**La primera prueba de fuego:** con los partidos de la Cato, mostrarle al cuerpo
-técnico las notas de sus propios jugadores. Si no coinciden con lo que ya saben de
-ellos, se corrige antes de salir al mercado.
+**La primera prueba de fuego:** mostrarle al cuerpo técnico las notas de sus
+propios jugadores (el informe ya está preparado). Si no coinciden con lo que ya
+saben de ellos, se corrige antes de salir al mercado.

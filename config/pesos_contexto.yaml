@@ -51,14 +51,14 @@ ligas:
     factor: null
     nota: pendiente de definir con el club
     alias:
-      sics: []
+      sics: [URUGUAY PRIMERA]
       wyscout: [Uruguay. Primera División]
   Colombia Primera:
     factor: null
     nota: pendiente de definir con el club
     alias:
-      sics: []
-      wyscout: [Colombia. Primera A]
+      sics: [COLOMBIA PRIMERA A]
+      wyscout: [Colombia. Liga BetPlay, Colombia. Primera A]
   Panama LPF:
     factor: null
     nota: pendiente de definir con el club
@@ -69,8 +69,84 @@ ligas:
     factor: null
     nota: pendiente de definir con el club
     alias:
-      sics: []
+      sics: [VENEZUELA PRIMERA]
       wyscout: [Venezuela. Primera División]
+
+  # Fuera del alcance de §1, pero ya con datos (descargas del 2026-10-25). Sin
+  # factor no entran en la comparación entre ligas; se listan para que el club vea
+  # qué números faltan si quiere usarlas.
+  Argentina Primera:
+    factor: null
+    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    alias:
+      sics: [LIGA PROFESIONAL ARGENTINA]
+      wyscout: [Argentina. Liga Profesional de Fútbol]
+  Argentina Primera Nacional:
+    factor: null
+    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    alias:
+      sics: []
+      wyscout: [Argentina. Primera Nacional]
+  Paraguay Primera:
+    factor: null
+    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    alias:
+      sics: [PARAGUAY PRIMERA]
+      wyscout: [Paraguay. Division Profesional]
+  Chile Primera:
+    factor: null
+    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    alias:
+      sics: [CHILE PRIMERA]
+      wyscout: [Chile. Primera División]
+  Perú Liga 1:
+    factor: null
+    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    alias:
+      sics: [PERU LIGA 1]
+      wyscout: []
+  Bolivia Primera:
+    factor: null
+    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    alias:
+      sics: [BOLIVIA PRIMERA]
+      wyscout: []
+  Brasil Serie B:
+    factor: null
+    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    alias:
+      sics: [BRASIL SERIE B]
+      wyscout: [Brazil. Serie B]
+  Brasil Serie C:
+    factor: null
+    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    alias:
+      sics: [BRASIL SERIE C]
+      wyscout: []
+  Costa Rica Primera:
+    factor: null
+    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    alias:
+      sics: [COSTA RICA PRIMERA]
+      wyscout: []
+  El Salvador Primera:
+    factor: null
+    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    alias:
+      sics: [EL SALVADOR PRIMERA]
+      wyscout: []
+  Guatemala Primera:
+    factor: null
+    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    alias:
+      sics: [GUATEMALA PRIMERA]
+      wyscout: []
+  Honduras Primera:
+    factor: null
+    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    alias:
+      sics: [HONDURAS PRIMERA]
+      wyscout: []
 
 # Formato:
 #   equipos:

@@ -5,6 +5,8 @@ Preguntas abiertas para el club
 Para comparar jugadores de distintas ligas en una sola lista, cada liga necesita un peso. La Serie A ecuatoriana es la referencia y vale 1. Una liga más exigente lleva un peso mayor 
 que 1 (por ejemplo, 1,10) y una menos exigente, menor que 1 (por ejemplo, 0,80). Los pesos no tienen que sumar 100 entre las ligas: cada uno se compara solo con la Serie A. 
 Faltan los pesos de: Ecuador Serie B, Uruguay Primera, Colombia Primera, Panamá LPF y Venezuela Primera.
+Además ya hay datos de otras ligas (Argentina Primera y Primera Nacional, Paraguay, Chile, Perú, Bolivia, Brasil Serie B y C, Costa Rica,
+El Salvador, Guatemala y Honduras). Si quieren compararlas también, necesitan su peso; si no, quedan fuera de la comparación entre ligas.
 
 Para fijarlos, la pregunta es: un jugador promedio de esa liga, ¿qué nivel tendría en la Serie A? Si creen que el promedio de Uruguay sería un 55 en la Serie A en vez de un 50, el peso 
 de Uruguay es 55 / 50 = 1,10.
@@ -18,6 +20,10 @@ que confirmen:
 - El doble pivote, es Mediocentro o 2.ª altura?
 - Los carrileros, son Lateral o Extremo?
 - El mediapunta abierto, es Extremo o 3.ª altura?
+- En los datos de SICS en español, el delantero centro llega sin posición detallada. Hoy lo tratamos como Delantero; podría ser también un
+  segundo punta. Lo confirman?
+- SICS no distingue al interior (2.ª altura) del pivote: los dos llegan como "Mediocentro defensivo" y hoy van a Mediocentro. Lo aceptan,
+  o prefieren esperar a separarlos con los datos de partido (JSON)?
 
 3. Criterios que los datos solo aproximan
 
