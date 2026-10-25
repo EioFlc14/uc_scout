@@ -13,7 +13,7 @@ import pandas as pd
 
 from uc_scout.rutas import PROCESSED
 from uc_scout.scoring.motor import _yaml as _leer_yaml
-from uc_scout.scoring.motor import perfil_defecto, vectores_puesto
+from uc_scout.scoring.motor import perfil_defecto, vectores_grupo, vectores_puesto
 
 # Carpeta de scores: data/processed/, o la que diga UC_SCOUT_PROCESSED (tests, demo aparte)
 CARPETA = Path(os.environ.get('UC_SCOUT_PROCESSED', PROCESSED))
@@ -148,6 +148,15 @@ def vector(proveedor: str, puesto: str, perfil: str) -> tuple[pd.Series, float]:
     return vectores_puesto(puesto, per, medibles(proveedor))[perfil]
 
 
+def sin_dato_grupo(d: Datos, liga: str, temporada: str, puesto: str) -> list[str]:
+    """Criterios medibles por el proveedor que no tienen dato en ningún jugador del
+    grupo (p. ej. sin JSON de esa liga): su peso se reparte, como lo no medible."""
+    c = d.criterios[(d.criterios.liga == liga) & (d.criterios.temporada == temporada)
+                    & (d.criterios.puesto == puesto) & (d.criterios.estado != 'no_mide')]
+    con = set(c[c.estado == 'medido'].criterio_id)
+    return [x for x in catalogo()['orden'][puesto] if x in set(c.criterio_id) - con]
+
+
 def pesos_originales(puesto: str, perfil: str) -> pd.Series:
     per = _yaml('perfiles.yaml')['perfiles']
     if perfil in per:
@@ -206,7 +215,10 @@ def ficha_criterios(d: Datos, jugador: str, liga: str, temporada: str, perfil: s
     if c.empty:
         return c
     puesto = c.puesto.iloc[0]
-    w, _ = vector(d.proveedor, puesto, perfil)
+    per = _yaml('perfiles.yaml')['perfiles']
+    con = set(d.criterios[(d.criterios.liga == liga) & (d.criterios.temporada == temporada)
+                          & (d.criterios.puesto == puesto) & (d.criterios.estado == 'medido')].criterio_id)
+    w = vectores_grupo(vectores_puesto(puesto, per, medibles(d.proveedor)), con)[perfil][0]
     orig = pesos_originales(puesto, perfil)
     cat = catalogo()['criterios']
     c['criterio'] = c.criterio_id.map(lambda x: cat[x]['nombre'])

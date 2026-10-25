@@ -165,6 +165,12 @@ with tabs['ranking']:
     if costo is not None:
         r = r[(r.valor_eur <= costo * 1e6) | (r.valor_eur.isna() & sin_valor)]
     c3.metric('Jugadores en el ranking', len(r))
+    if not entre_ligas:
+        hueco = D.sin_dato_grupo(d, liga, temp, puesto)
+        if hueco:
+            st.info(f'{len(hueco)} criterios sin dato para **todos** los jugadores de esta liga '
+                    f'(p. ej., faltan los JSON de SICS): su peso se reparte entre los demás, '
+                    f'como lo que el proveedor no mide. ' + ', '.join(f'`{c}`' for c in hueco), icon='ℹ️')
 
     if no_med:
         with st.expander(f'{len(no_med)} criterios sin dato en {D.PROVEEDORES[prov]}: los resuelve el ojeador'):
@@ -241,7 +247,8 @@ if 'ficha' in tabs:
             med = fc[fc.estado == 'medido']
             st.subheader('Criterios')
             st.caption('Barra = score del criterio (percentil 0-100 en su grupo). Ordenados por el peso '
-                       'que el perfil le da a cada uno; el peso aplicado ya incluye el reparto de lo no medible.')
+                       'que el perfil le da a cada uno; el peso aplicado ya incluye el reparto de lo no medible '
+                       'y de lo que falta en toda la liga.')
             graf = med.assign(peso=med.peso_aplicado).sort_values('peso', ascending=False)
             ch = (alt.Chart(graf).mark_bar(color=AZUL, cornerRadiusEnd=4, height=14)
                   .encode(x=alt.X('score:Q', scale=alt.Scale(domain=[0, 100]), title='Score del criterio'),

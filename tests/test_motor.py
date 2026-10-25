@@ -94,6 +94,32 @@ def test_defecto_es_la_media_de_los_perfiles(res):
     assert np.allclose(p.central_defecto, (p.central_area + p.central_espacios) / 2)
 
 
+def test_hueco_del_grupo_se_reparte_y_el_del_jugador_no():
+    """Sin dato en TODO el grupo (sin JSON de la liga) → sale del vector, como lo que
+    el proveedor no mide: cobertura 1 y la media vuelve a 50. Sin dato en UN jugador
+    → cuenta 0 y le baja la cobertura (decidido el 2026-10-25, §5.18)."""
+    d = centrales()
+    d['Defensive Actions in Own Box'] = np.nan               # CB_001 sin dato en todos
+    r = puntuar(temporada(d, 'jugador', 'liga', 'temporada', COLS), 'sics', umbral_minutos=0)
+    assert (r.criterios[r.criterios.criterio_id == 'CB_001'].estado == 'sin_dato').all()
+    p = r.perfiles[r.perfiles.perfil == 'central_area']
+    assert np.allclose(p.cobertura, 1)
+    w = _yaml('perfiles.yaml')['perfiles']['central_area']['pesos']
+    medibles = {c for c, m in _yaml('mapeo_sics.yaml')['criterios'].items() if m['fidelidad'] != 'no mide'}
+    total = sum(v for k, v in w.items() if k in medibles)
+    assert np.allclose(p.peso_grupo, 1 - w['CB_001'] / total)
+    assert p.puntos.mean() == pytest.approx(50, abs=3)
+    pd_ = r.perfiles.pivot_table(index='jugador', columns='perfil', values='puntos')
+    assert np.allclose(pd_.central_defecto, (pd_.central_area + pd_.central_espacios) / 2)
+
+    d = centrales()
+    d.loc[d.jugador == 'J3', 'Defensive Actions in Own Box'] = np.nan   # solo un jugador
+    r = puntuar(temporada(d, 'jugador', 'liga', 'temporada', COLS), 'sics', umbral_minutos=0)
+    p = r.perfiles[r.perfiles.perfil == 'central_area'].set_index('jugador')
+    assert p.loc['J3', 'cobertura'] < 0.99 and np.allclose(p.drop('J3').cobertura, 1)
+    assert np.allclose(p.peso_grupo, 1)
+
+
 def test_umbral_y_nulos():
     d = centrales()
     d.loc[d.jugador == 'J1', 'minutos'] = 10.0              # 100' en total: no evaluable

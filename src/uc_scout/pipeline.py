@@ -30,6 +30,10 @@ toma como id el nombre entero, y solo se empareja si coincide exacto.
 Wyscout. Un .xlsx por jugador, sueltos o en subcarpetas (una por equipo
 descargado); temporada = año de la fecha del partido. La clave es `jugador_id`
 (subcarpeta/nombre): dos jugadores distintos pueden compartir nombre de archivo.
+Y el export de LIGA ENTERA, en data/raw/wyscout_liga/ (§7.2 punto 23): como el CSV
+de temporada de SICS, si existe para una liga × temporada es la base, y los
+exports por jugador de esa liga × temporada no se suman encima. Los demás
+(otras temporadas y competiciones de su carrera) siguen igual.
 
 Salida, una tabla por proveedor y nivel, más un manifiesto:
 
@@ -55,6 +59,7 @@ from uc_scout import maestra, puestos
 from uc_scout.ingest import fuente
 from uc_scout.ingest.sics_csv import parsear as parsear_csv, parsear_temporada
 from uc_scout.ingest.sics_json import parsear as parsear_json
+from uc_scout.ingest.wyscout_liga import parsear as parsear_wy_liga
 from uc_scout.ingest.wyscout_xlsx import equipo_por_temporada, parsear as parsear_wy
 from uc_scout.metrics import derivadas
 from uc_scout.metrics.tabla_sics import tabla_partido
@@ -227,11 +232,41 @@ def tabla_wyscout(carpeta: Path) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     return wy, jug, {'jugadores': len(archivos) - len(fuera), 'descartados': fuera}
 
 
-def puntuar_wyscout(wy: pd.DataFrame, umbral: float | None) -> tuple[Resultado, pd.DataFrame]:
+def tabla_wyscout_liga(carpeta: Path) -> tuple[pd.DataFrame, dict]:
+    """Filas de los exports de liga entera (una por jugador × liga × temporada)."""
+    f = fuente('wyscout_liga', carpeta=carpeta)
+    archivos = f.listar()
+    if not archivos:
+        return pd.DataFrame(), {}
+    partes = [parsear_wy_liga(f.obtener(a)) for a in archivos]
+    wl = pd.concat(partes, ignore_index=True)
+    info = {a: {'liga': p.liga.iloc[0], 'temporada': p.temporada.iloc[0], 'corte': p.corte.iloc[0],
+                'jugadores': int((p.minutos > 0).sum())} for a, p in zip(archivos, partes)}
+    return wl, info
+
+
+def puntuar_wyscout(wy: pd.DataFrame, umbral: float | None,
+                    wl: pd.DataFrame | None = None) -> tuple[Resultado, pd.DataFrame]:
     cols = columnas_usadas(_yaml('indicadores_wyscout.yaml'))
     claves = ['jugador_id', 'competicion', 'temporada']
-    mp = puestos.minutos_por_puesto_wyscout(wy, claves)
-    t = temporada(wy, *claves, cols, minutos_puesto=mp)
+    partes = []
+    if len(wy):
+        mp = puestos.minutos_por_puesto_wyscout(wy, claves)
+        partes.append(temporada(wy, *claves, cols, minutos_puesto=mp))
+    if wl is not None and len(wl):
+        # la liga entera manda en su liga × temporada: lo de los exports por jugador sale
+        con_liga = set(zip(wl.liga, wl.temporada))
+        if partes:
+            t = partes[0]
+            partes[0] = t[[(l, str(tp)) not in con_liga for l, tp in zip(t.liga, t.temporada)]]
+        w = wl[wl.minutos > 0].rename(columns={'liga': 'competicion'})
+        mp = puestos.minutos_por_puesto_wyscout(w, claves)
+        tl = temporada(w.assign(**{c: w.get(c, float('nan')) for c in cols - set(w)}),
+                       *claves, cols, minutos_puesto=mp)
+        tl['partidos'] = w.set_index(claves).partidos.reindex(
+            pd.MultiIndex.from_frame(tl[['jugador', 'liga', 'temporada']])).to_numpy()
+        partes.append(tl)
+    t = pd.concat(partes, ignore_index=True)
     return puntuar(t, 'wyscout', umbral), t
 
 
@@ -299,20 +334,35 @@ def ejecutar(raw: Path = RAW, salida: Path = PROCESSED, umbral: float | None = N
         info['evaluables'] = int(r.criterios.jugador.nunique()) if len(r.criterios) else 0
     man['proveedores']['sics'] = info
     wy, jug, info = tabla_wyscout(raw / 'wyscout')
-    if len(wy):
-        r, t = puntuar_wyscout(wy, umbral)
+    wl, info_l = tabla_wyscout_liga(raw / 'wyscout_liga')
+    if info_l:
+        info['export_liga'] = info_l
+    if len(wy) or len(wl):
+        r, t = puntuar_wyscout(wy, umbral, wl)
         cols = columnas_usadas(_yaml('indicadores_wyscout.yaml'))
-        etiqueta = wy.local + ' - ' + wy.visitante
-        escribir(salida, 'wyscout', r, jug, t,
-                 por_partido(wy.assign(puesto=wy.posicion), 'jugador_id', 'competicion', etiqueta, cols))
+        traza, jugs = [], [jug] if len(jug) else []
+        if len(wy):
+            con_liga = set(zip(wl.liga, wl.temporada)) if len(wl) else set()
+            solo = wy[[(c, tp) not in con_liga for c, tp in zip(wy.competicion, wy.temporada)]]
+            traza.append(por_partido(solo.assign(puesto=solo.posicion), 'jugador_id', 'competicion',
+                                     solo.local + ' - ' + solo.visitante, cols))
+        if len(wl):
+            w = wl[wl.minutos > 0]
+            traza.append(por_partido(w.assign(puesto=w.posicion), 'jugador_id', 'liga',
+                                     'temporada completa (export de liga, corte ' + w.corte.astype(str) + ') · '
+                                     + w.equipo, cols & set(w.columns)))
+            jugs.append(w[['jugador_id', 'jugador_wyscout', 'equipo']].drop_duplicates('jugador_id')
+                        .rename(columns={'jugador_wyscout': 'nombre'}))
+        escribir(salida, 'wyscout', r, pd.concat(jugs, ignore_index=True), t, pd.concat(traza, ignore_index=True))
         info['evaluables'] = int(r.criterios.jugador.nunique()) if len(r.criterios) else 0
     man['proveedores']['wyscout'] = info
     salida.mkdir(parents=True, exist_ok=True)
-    if len(wy) and (len(tabla) or len(ts)):
+    if (len(wy) or len(wl)) and (len(tabla) or len(ts)):
         partes = []
+        extra = wl[wl.minutos > 0][['jugador_id', 'jugador_wyscout', 'temporada', 'equipo']] if len(wl) else None
         if len(ts):        # primero: en las ligas con CSV de temporada, los scores van con esa clave
-            partes.append(maestra.construir_por_temporada(ts, wy))
-        if len(tabla):
+            partes.append(maestra.construir_por_temporada(ts, wy, extra=extra))
+        if len(tabla) and len(wy):
             partes.append(maestra.construir(para_maestra['partidos'], para_maestra['alineaciones'], wy))
         m = maestra.combinar(partes)
         guardar_maestra(salida, m)

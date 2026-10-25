@@ -173,7 +173,7 @@ def equipos_wyscout(wy: pd.DataFrame) -> pd.DataFrame:
 
 
 def construir_por_temporada(sics: pd.DataFrame, wyscout: pd.DataFrame,
-                            manual: dict | None = None) -> pd.DataFrame:
+                            manual: dict | None = None, extra: pd.DataFrame | None = None) -> pd.DataFrame:
     """
     sics:     filas de los CSV de temporada (jugador_id, jugador, equipo, temporada),
               también las `sin_minutos`: dicen por qué equipos pasó un traspasado
@@ -185,15 +185,24 @@ def construir_por_temporada(sics: pd.DataFrame, wyscout: pd.DataFrame,
     no), más la carpeta de descarga en su temporada más reciente — se descarga por
     plantel actual, y "UniversidadCatolica" se lee "Universidad Catolica".
     La temporada de SICS puede llevar sufijo ("2026-Apertura"): cuenta el año.
+
+    `extra`: jugadores del export de liga entera de Wyscout (jugador_id,
+    jugador_wyscout, temporada, equipo), que no traen partidos: su equipo y su
+    temporada vienen dados.
     """
     manual = _manual() if manual is None else manual
     impedir = {(i['wyscout'], str(i['sics_id'])) for i in manual.get('impedir') or []}
     forzar = {i['wyscout']: i for i in manual.get('forzar') or []}
     wy = wyscout if 'jugador_id' in wyscout else wyscout.assign(jugador_id=wyscout.jugador_wyscout)
-    if 'temporada' not in wy:
+    if len(wy) and 'temporada' not in wy:
         wy = wy.assign(temporada=wy.fecha.dt.year.astype(str))
-    eq = equipos_wyscout(wy)
-    nombres = wy.drop_duplicates('jugador_id').set_index('jugador_id').jugador_wyscout
+    eq = equipos_wyscout(wy) if len(wy) else pd.DataFrame(columns=['jugador_id', 'temporada', 'equipo'])
+    nombres = wy.drop_duplicates('jugador_id').set_index('jugador_id').jugador_wyscout if len(wy) \
+        else pd.Series(dtype=str)
+    if extra is not None and len(extra):
+        eq = pd.concat([eq, extra[['jugador_id', 'temporada', 'equipo']].astype({'temporada': str})],
+                       ignore_index=True)
+        nombres = pd.concat([nombres, extra.drop_duplicates('jugador_id').set_index('jugador_id').jugador_wyscout])
     s = sics.drop_duplicates(['jugador_id', 'equipo', 'temporada']).assign(
         anio=sics.temporada.astype(str).str[:4])
     # por año, sus filas y sus equipos distintos: se compara cada equipo de Wyscout

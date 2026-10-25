@@ -150,7 +150,7 @@ criterios:
     - Entradas a ras de suelo
     - Despejes
     - Faltas
-    - Tarjeta amarilla
+    - Tarjetas amarillas
     kpi: '% duelos ganados fuera de su zona · cortes/90 · faltas por duelo'
     fidelidad: aproxima
     nota: '"Fuera de la posición" es una condición espacial que solo se puede inferir comparando la coordenada

@@ -88,3 +88,26 @@ class SicsCsvArchivos(Fuente):
 
     def listar(self) -> list[str]:
         return sorted(p.name for p in self.carpeta.glob('*.csv'))
+
+
+@registrar
+class WyscoutLigaArchivos(Fuente):
+    """Export de liga entera de Wyscout (búsqueda avanzada): una fila por jugador con
+    la temporada agregada (config/export_wyscout_liga.yaml). Carpeta aparte de la del
+    export por jugador, que se recorre entera buscando planteles.
+    """
+    proveedor = 'wyscout_liga'
+    medio = 'archivos'
+
+    def __init__(self, carpeta: Path | str = RAW / 'wyscout_liga'):
+        self.carpeta = Path(carpeta)
+
+    def obtener(self, ref: str) -> dict:
+        import openpyxl
+        p = Path(ref)
+        ruta = p if p.is_file() else self.carpeta / ref
+        ws = openpyxl.load_workbook(ruta, data_only=True, read_only=True).worksheets[0]
+        return {'archivo': ruta.name, 'filas': [list(r) for r in ws.iter_rows(values_only=True)]}
+
+    def listar(self) -> list[str]:
+        return sorted(p.name for p in self.carpeta.glob('*.xlsx') if not p.name.startswith(('~$', '.~lock')))

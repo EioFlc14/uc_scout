@@ -209,7 +209,7 @@ criterios:
       - {id: entradas_90, tipo: por90, num: Entradas a ras de suelo}
       - *despejes
       - {id: faltas_90, tipo: por90, num: Faltas, sentido: sin_definir}
-      - {id: amarillas_90, tipo: por90, num: Tarjeta amarilla, sentido: menos}
+      - {id: amarillas_90, tipo: por90, num: Tarjetas amarillas, sentido: menos}   # 'Tarjeta amarilla' es el MINUTO de la tarjeta (2026-10-25)
 
   CB_006:
     indicadores: [*despejes]
