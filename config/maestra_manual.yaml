@@ -2,7 +2,10 @@
 # Archivo editado a mano. Manda sobre el enlace automático.
 #
 #   forzar:  enlaza un nombre de Wyscout con un id de SICS aunque la regla no lo
-#            encuentre o encuentre varios candidatos.
+#            encuentre o encuentre varios candidatos. `wyscout` puede ser el nombre
+#            o el id con carpeta ("UniversidadCatolica/D. Clavijo"). `sics_id` es el
+#            id numérico del JSON o, en ligas con CSV de temporada, la clave
+#            nombre + año ("CLAVIJO EMILIANO ('99)").
 #   impedir: evita un enlace que la regla haría y es falso (homónimos).
 #
 # Formato:
@@ -12,7 +15,9 @@
 #     - {wyscout: "J. Pérez", sics_id: 67890, nota: "por qué"}
 
 version: '2026-09-27'
-forzar: []
+forzar:
+  - {wyscout: "UniversidadCatolica/D. Clavijo", sics_id: "CLAVIJO EMILIANO ('00)",
+     nota: "2026-10-12: mismo equipo, 1459 min en Wyscout y 1455 en SICS; la inicial no coincide (D. / EMILIANO)"}
 impedir: []
 
 # Transfermarkt (uc_scout.mercado). `jugador` es el id del proveedor (SICS) o el

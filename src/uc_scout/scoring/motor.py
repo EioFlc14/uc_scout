@@ -7,8 +7,11 @@ que citan los indicadores.
   1. Temporada: suma de cada columna y de los minutos. Un nulo en un partido deja
      nula la columna en la temporada: un total con partidos faltantes engaña.
      Puesto de temporada = el de más minutos (config/puestos.yaml).
-  2. Grupo de comparación = liga × temporada × puesto, solo jugadores con minutos
-     ≥ umbral (config/filtros.yaml). Los demás no son evaluables.
+  2. Grupo de comparación = liga × temporada × puesto. Entran todos los jugadores
+     con puesto y algún minuto: sin umbral de minutos por defecto (decidido el
+     2026-10-08); el filtro de minutos es del dashboard, a demanda. La corrección
+     por poca muestra (paso 3) acerca a la media a quien jugó poco. Si
+     config/filtros.yaml activa `umbral_minutos`, quien no llega no es evaluable.
   3. Indicador: valor crudo → shrinkage (Beta-Binomial / Gamma-Poisson / ninguno;
      ninguno también para `cociente`, una razón que no es tasa de éxito)
      → percentil en el grupo, invertido si "menos es mejor".
@@ -154,12 +157,14 @@ def puntuar(temp: pd.DataFrame, proveedor: str, umbral_minutos: float | None = N
     perfiles = _yaml('perfiles.yaml')['perfiles']
     criterios_cat = _yaml('criterios.yaml')['puestos']
     if umbral_minutos is None:
-        umbral_minutos = _yaml('filtros.yaml')['umbral_minutos']['minimo']
+        u = _yaml('filtros.yaml')['umbral_minutos']
+        umbral_minutos = u['minimo'] if u.get('activo') else 0
     modelo = set(cfg.get('metricas_modelo') or [])
     version = version_config()
 
     t = temp.copy()
-    t['evaluable'] = t.puesto.notna() & (t.minutos >= umbral_minutos)
+    # con 0 minutos no hay tasa por 90 que calcular
+    t['evaluable'] = t.puesto.notna() & (t.minutos > 0) & (t.minutos >= umbral_minutos)
     ev = t[t.evaluable]
     grupos = ['liga', 'temporada', 'puesto']
 

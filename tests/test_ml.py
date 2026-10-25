@@ -124,3 +124,12 @@ def test_parecidos_ponderados_por_perfil():
     assert p.jugador.iloc[0] == 'J001'
     sin = similaridad.parecidos(m, ('J000', 'L', '2026'), n=2)
     assert sin.similaridad.abs().max() < 0.01             # sin pesos, ninguno se parece
+
+
+def test_criterio_sin_dato_en_todo_el_puesto_sale_de_la_matriz():
+    # liga con CSV de temporada y sin JSON: los criterios de derivadas no tienen dato en nadie
+    X, _ = sembrado()
+    X[:, :3] = np.nan                                     # 30 % por jugador: descartaría a todos
+    m = matriz.construir(criterios_largos(X), 'Central')
+    assert m.sin_dato == CRIT[:3]
+    assert list(m.X.columns) == CRIT[3:] and len(m.X) == len(X) and not m.descartados

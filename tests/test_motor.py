@@ -142,3 +142,23 @@ def test_nombre_del_perfil_por_defecto():
     ids = set(_yaml('perfiles.yaml')['perfiles'])
     for puesto in _yaml('criterios.yaml')['puestos']:
         assert perfil_defecto(puesto) not in ids
+
+
+def test_sin_umbral_por_defecto_entran_todos(monkeypatch):
+    """Sin umbral (config/filtros.yaml): entra todo el que tenga puesto y algún minuto;
+    con 0 minutos no hay tasa por 90 y queda fuera."""
+    import uc_scout.scoring.motor as M
+    real = M._yaml
+    monkeypatch.setattr(M, '_yaml', lambda n: {'umbral_minutos': {'activo': False, 'minimo': 600}}
+                        if n == 'filtros.yaml' else real(n))
+    d = centrales()
+    d.loc[d.jugador == 'J1', 'minutos'] = 10.0                # 100' en la temporada
+    d.loc[d.jugador == 'J2', 'minutos'] = 0.0
+    r = puntuar(temporada(d, 'jugador', 'liga', 'temporada', COLS), 'sics')
+    assert 'J1' in set(r.perfiles.jugador)
+    assert 'J2' not in set(r.perfiles.jugador)
+
+
+def test_config_real_sin_umbral():
+    import uc_scout.scoring.motor as M
+    assert M._yaml('filtros.yaml')['umbral_minutos']['activo'] is False

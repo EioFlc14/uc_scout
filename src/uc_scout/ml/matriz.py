@@ -10,6 +10,11 @@ todos los jugadores —en Wyscout, `FB_001` y `FB_004` se miden con los mismos
 indicadores porque sin coordenadas no se pueden separar— se deja uno y se
 anota. Duplicados, pesarían doble en la distancia y fabricarían grupos.
 
+Criterios sin dato en todo el puesto: se quitan y se anotan en `sin_dato`. No
+describen a ningún jugador, son un hueco de la fuente — pasa con los criterios de
+métricas derivadas en una liga con CSV de temporada y sin JSON (§7.2 punto 21).
+Imputados, dejarían a todos los jugadores por encima de `max_faltantes`.
+
 Datos faltantes: un criterio `sin_dato` en un jugador se imputa con 50 —la
 mediana de su grupo, por construcción del percentil— y se cuenta. Las filas con
 más de `max_faltantes` de criterios imputados se descartan: describirían al
@@ -30,6 +35,7 @@ class Matriz:
     imputados: pd.DataFrame    # misma forma, True donde se imputó
     descartados: list          # filas con demasiados faltantes
     duplicados: dict           # criterio que se quitó → el idéntico que se quedó
+    sin_dato: list = None      # criterios medibles sin dato en ningún jugador del puesto
 
 
 def construir(criterios: pd.DataFrame, puesto: str, max_faltantes: float = 0.25) -> Matriz:
@@ -41,6 +47,8 @@ def construir(criterios: pd.DataFrame, puesto: str, max_faltantes: float = 0.25)
     X = (c[c.criterio_id.isin(medibles)]
          .pivot_table(index=CLAVES, columns='criterio_id', values='score', dropna=False)
          .reindex(columns=medibles))
+    sin_dato = [c for c in X.columns if X[c].isna().all()]
+    X = X.drop(columns=sin_dato)
     falta = X.isna()
     malos = falta.mean(axis=1) > max_faltantes
     X, falta = X[~malos].fillna(50.0), falta[~malos]
@@ -50,4 +58,4 @@ def construir(criterios: pd.DataFrame, puesto: str, max_faltantes: float = 0.25)
             if b not in dup and a not in dup and X[a].equals(X[b]):
                 dup[b] = a
     X, falta = X.drop(columns=list(dup)), falta.drop(columns=list(dup))
-    return Matriz(proveedores[0], puesto, X, falta, list(malos[malos].index), dup)
+    return Matriz(proveedores[0], puesto, X, falta, list(malos[malos].index), dup, sin_dato)

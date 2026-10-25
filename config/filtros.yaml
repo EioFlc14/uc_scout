@@ -28,6 +28,6 @@ disponibles_apagados:
   lateralidad:
     activo: false
 umbral_minutos:
-  activo: true
-  minimo: 600
-  nota: referencia, pendiente de fijar (§8 Convenciones)
+  activo: false
+  minimo: 0
+  nota: 'sin umbral (decidido el 2026-10-08): todos los jugadores con minutos entran al análisis; el filtro de minutos se aplica en el dashboard, a demanda'

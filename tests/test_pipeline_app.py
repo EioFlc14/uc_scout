@@ -103,10 +103,29 @@ def test_demo_marcada_y_coherente(liga_demo):
         assert (cri[cri.estado != 'no_mide'].estado == 'medido').mean() > 0.95
 
 
+def test_dashboard_solo_ranking_por_defecto(liga_demo, monkeypatch):
+    st = pytest.importorskip('streamlit.testing.v1')
+    salida, _ = liga_demo
+    monkeypatch.setenv('UC_SCOUT_PROCESSED', str(salida))
+    monkeypatch.delenv('UC_SCOUT_PESTANAS', raising=False)
+    monkeypatch.delenv('UC_SCOUT_MERCADO', raising=False)
+    from uc_scout.app import datos
+    importlib.reload(datos)
+    at = st.AppTest.from_file('../src/uc_scout/app/app.py', default_timeout=60).run()
+    assert not at.exception
+    assert len(at.tabs) == 0                       # sin barra de pestañas
+    assert not any('parecidos' in h.value.lower() for h in at.header)
+    assert not any('Valor' in x.label for x in at.sidebar.slider)   # mercado oculto
+    assert not any(c in df.value for df in at.dataframe for c in ('valor_eur', 'contrato_hasta'))
+    assert any('puntos' in df.value for df in at.dataframe)          # el ranking sí está
+
+
 def test_dashboard_recorre_todo(liga_demo, monkeypatch):
     st = pytest.importorskip('streamlit.testing.v1')
     salida, _ = liga_demo
     monkeypatch.setenv('UC_SCOUT_PROCESSED', str(salida))
+    monkeypatch.setenv('UC_SCOUT_PESTANAS', 'todas')
+    monkeypatch.setenv('UC_SCOUT_MERCADO', '1')
     from uc_scout.app import datos
     importlib.reload(datos)
     at = st.AppTest.from_file('../src/uc_scout/app/app.py', default_timeout=60).run()

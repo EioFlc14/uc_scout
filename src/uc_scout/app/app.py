@@ -3,8 +3,12 @@
 Lee data/processed/ (pipeline o demo) y no recalcula nada. Proveedor, perfil y
 cobertura son parte de la vista, no opciones escondidas (§5.13, §5.18, §5.19).
 
-Uso:  uv run streamlit run src/uc_scout/app/app.py
+Uso:  uv run streamlit run src/uc_scout/app/app.py                         (solo ranking)
+      UC_SCOUT_PESTANAS=todas uv run streamlit run src/uc_scout/app/app.py  (todas las pestañas)
+      UC_SCOUT_MERCADO=1 …                                                (valor, contrato y costo)
 """
+import os
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -13,6 +17,11 @@ from uc_scout.app import datos as D
 from uc_scout.ml import arquetipos as ARQ
 from uc_scout.ml import matriz as MAT
 from uc_scout.ml import similaridad as SIM
+from uc_scout.scoring import contexto as CTX
+
+# Datos de mercado (valor, contrato, filtro de costo) ocultos por defecto en el
+# ranking (demo a gerencia, 2026-10-08). UC_SCOUT_MERCADO=1 los vuelve a mostrar.
+MERCADO = os.environ.get('UC_SCOUT_MERCADO', '0') == '1'
 
 AZUL = '#2a78d6'          # serie única (dataviz, palette.md slot 1)
 
@@ -27,13 +36,21 @@ def _cargar(proveedor: str, version: str) -> D.Datos:
 @st.cache_data
 def _arquetipos(proveedor: str, puesto: str, version: str):
     m = MAT.construir(_cargar(proveedor, version).criterios, puesto)
-    a = ARQ.ajustar(m)
+    try:
+        a = ARQ.ajustar(m)
+    except ValueError:                 # muy pocos jugadores para agrupar
+        return m, None, None
     return m, a, ARQ.validar(m, a)
 
 
 def etiqueta(fila) -> str:
     """Nombre del jugador; con la liga si el ranking junta varias."""
     return f"{fila.nombre} · {fila.liga}" if entre_ligas else str(fila.nombre)
+
+
+def _minuscula(frase: str) -> str:
+    """Primera letra en minúscula, para insertar la frase a media oración."""
+    return frase[:1].lower() + frase[1:]
 
 
 def pct(x: float) -> str:
@@ -57,8 +74,8 @@ with st.sidebar:
     d = _cargar(prov, man.get('version_config', ''))
     ligas = sorted(d.perfiles.liga.unique())
     entre_ligas = st.toggle('Comparar entre ligas', value=False,
-                            help='Junta las ligas con factor de ajuste (config/pesos_contexto.yaml) y ordena '
-                                 'por el score llevado a la liga de referencia (§5.4).')
+                            help=f'Junta en una sola lista las ligas que tienen peso y ordena por el score '
+                                 f'ajustado: {_minuscula(CTX.lectura_ajustado())} (§5.4).')
     liga = st.selectbox('Liga', ligas, disabled=entre_ligas)
     temps = sorted(d.perfiles[d.perfiles.liga == liga].temporada.unique(), reverse=True)
     temp = st.selectbox('Temporada', temps)
@@ -86,12 +103,12 @@ with st.sidebar:
     if 'pie' in base and base.pie.notna().any():
         pie = st.multiselect('Pie dominante', sorted(base.pie.dropna().unique()))
     costo, sin_valor = None, True
-    if 'valor_eur' in base and base.valor_eur.notna().any():
+    if MERCADO and 'valor_eur' in base and base.valor_eur.notna().any():
         tope = float(base.valor_eur.max()) / 1e6
         costo = st.slider('Valor de mercado máximo (M€)', 0.0, max(tope, 0.1), max(tope, 0.1), step=0.05,
                           help='Transfermarkt. Es una referencia, no el costo real de un traspaso.')
         sin_valor = st.checkbox('Incluir jugadores sin valor', value=True)
-    else:
+    elif MERCADO:
         st.caption('Costo: sin datos de Transfermarkt (`uv run python -m uc_scout.mercado`).')
 
     st.divider()
@@ -105,20 +122,33 @@ w, medible = D.vector(prov, puesto, perfil)
 cat = D.catalogo()['criterios']
 nombre_perfil = perfiles[perfil]
 
-tab_rank, tab_ficha, tab_par, tab_cob = st.tabs(['Ranking', 'Ficha del jugador', 'Parecidos', 'Cobertura'])
+# Pestañas visibles. Por defecto solo el ranking (demo a gerencia deportiva,
+# 2026-10-08); las demás siguen aquí y se activan sin tocar código:
+#   UC_SCOUT_PESTANAS=todas   o una lista, p. ej.  UC_SCOUT_PESTANAS=ranking,ficha
+PESTANAS = {'ranking': 'Ranking', 'ficha': 'Ficha del jugador',
+            'parecidos': 'Parecidos', 'cobertura': 'Cobertura'}
+_pedidas = os.environ.get('UC_SCOUT_PESTANAS', 'ranking').replace(' ', '')
+visibles = list(PESTANAS) if _pedidas == 'todas' else \
+    ['ranking'] + [k for k in PESTANAS if k != 'ranking' and k in _pedidas.split(',')]   # el ranking siempre: las demás usan su lista
+tabs = ({visibles[0]: st.container()} if len(visibles) == 1
+        else dict(zip(visibles, st.tabs([PESTANAS[k] for k in visibles]))))
 
 # ---------------------------------------------------------------- ranking
-with tab_rank:
+with tabs['ranking']:
     st.header(f'{puesto} · {nombre_perfil}')
     if entre_ligas:
-        from uc_scout.scoring.contexto import config as _ctx
-        st.caption(f"{D.PROVEEDORES[prov]} · **varias ligas** · {temp} · escala de **{_ctx()['referencia']}**")
-        st.info('**Score ajustado = score en su liga × factor de liga × factor de equipo** (§5.4). '
-                'Se muestran los tres: el ajustado nunca va solo. Factores en `config/pesos_contexto.yaml`.')
+        ref = CTX.config()['referencia']
+        st.caption(f"{D.PROVEEDORES[prov]} · **varias ligas** · {temp} · escala de **{ref}**")
+        st.info(f'**Score ajustado: {_minuscula(CTX.lectura_ajustado())}.**\n\n'
+                f'Cada jugador se mide primero contra los de su puesto en **su propia liga** (score en su '
+                f'liga, 0-100). Después se lleva a la escala de {ref}: '
+                f'**score ajustado = score en su liga × peso de su liga × peso de su equipo**. '
+                f'Se muestran los tres números: el ajustado nunca va solo, y puede pasar de 100.')
         if fuera_de_la_comparacion:
-            st.warning('Fuera de la comparación, sin factor: ' + '; '.join(fuera_de_la_comparacion))
+            st.warning('Fuera de la comparación, sin peso de liga: ' + '; '.join(fuera_de_la_comparacion))
     else:
-        st.caption(f'{D.PROVEEDORES[prov]} · {liga} · {temp}')
+        st.caption(f'{D.PROVEEDORES[prov]} · {liga} · {temp} · score 0-100 frente a los jugadores '
+                   f'del mismo puesto en esta liga')
 
     no_med = [c for c in D.catalogo()['orden'][puesto] if c not in w.index or w[c] == 0]
     orig = D.pesos_originales(puesto, perfil)
@@ -143,18 +173,22 @@ with tab_rank:
                          hide_index=True, column_config={
                              'Peso que puso el club': st.column_config.NumberColumn(format='percent')})
 
-    cols = (['posicion', 'nombre', 'equipo', 'liga', 'edad', 'minutos', 'puntos', 'factor_liga',
+    cols = (['posicion', 'nombre', 'equipo', 'liga', 'edad', 'minutos', 'score', 'puntos', 'factor_liga',
              'factor_equipo', 'puntos_ajustados', 'cobertura', 'valor_eur']
             if entre_ligas else
-            ['posicion', 'nombre', 'equipo', 'edad', 'minutos', 'partidos', 'puntos', 'cobertura',
+            ['posicion', 'nombre', 'equipo', 'edad', 'minutos', 'partidos', 'score', 'puntos', 'cobertura',
              'valor_eur', 'contrato_hasta'])
-    st.dataframe(
-        r[[c for c in cols if c in r]], hide_index=True, width='stretch',
+    if not MERCADO:
+        cols = [c for c in cols if c not in ('valor_eur', 'contrato_hasta')]
+    st.dataframe(   # 'score' es el número y 'puntos' la barra: el mismo valor, dos lecturas
+        r.assign(score=r.puntos)[[c for c in cols if c in r or c == 'score']], hide_index=True, width='stretch',
         column_config={
             'posicion': st.column_config.NumberColumn('#', width='small'),
             'nombre': 'Jugador', 'equipo': 'Equipo', 'edad': st.column_config.NumberColumn('Edad'),
             'minutos': st.column_config.NumberColumn('Minutos', format='%d'),
             'partidos': st.column_config.NumberColumn('PJ'),
+            'score': st.column_config.NumberColumn('Score', format='%.0f',
+                                                   help='Mismo valor que la barra, en número.'),
             'puntos': st.column_config.ProgressColumn('Score 0-100', min_value=0, max_value=100, format='%.0f',
                                                       help='Percentil ponderado por el perfil, dentro de puesto, liga y temporada (§5.4).'),
             'cobertura': st.column_config.NumberColumn('Cobertura', format='percent',
@@ -162,169 +196,182 @@ with tab_rank:
             'valor_eur': st.column_config.NumberColumn('Valor (€)', format='euro',
                                                        help='Valor de mercado de Transfermarkt.'),
             'contrato_hasta': 'Contrato hasta', 'liga': 'Liga',
-            'factor_liga': st.column_config.NumberColumn('Factor liga', format='%.2f'),
-            'factor_equipo': st.column_config.NumberColumn('Factor equipo', format='%.2f',
+            'factor_liga': st.column_config.NumberColumn('Peso liga', format='%.2f',
+                                                         help='Multiplicador de la liga; la de referencia vale 1.'),
+            'factor_equipo': st.column_config.NumberColumn('Peso equipo', format='%.2f',
                                                            help='Vacío = sin ajuste por equipo (1).'),
             'puntos_ajustados': st.column_config.NumberColumn(
-                'Score ajustado', format='%.0f', help='Score × factor de liga × factor de equipo. Puede pasar de 100.'),
+                'Score ajustado', format='%.0f',
+                help=f'{CTX.lectura_ajustado()}. Score en su liga × peso de liga × peso de equipo. '
+                     'Puede pasar de 100.'),
         })
 
 # ---------------------------------------------------------------- ficha
-with tab_ficha:
-    if r.empty:
-        st.info('No hay jugadores con estos filtros.')
-    else:
-        sel = st.selectbox('Jugador', r.index, format_func=lambda i: etiqueta(r.loc[i]))
-        fila = r.loc[sel]
-        jug, liga_j = fila.jugador, fila.get('liga', liga)
-        st.header(fila.nombre)
-        st.caption(f"{fila.get('equipo', '')} · {puesto} · {D.PROVEEDORES[prov]} · {liga_j} {temp}")
-        k1, k2, k3, k4 = st.columns(4)
-        k1.metric(f'Score · {nombre_perfil}', f'{fila.puntos:.0f}')
-        k2.metric('Posición', f'{int(fila.posicion)} de {len(base)}')
-        if entre_ligas:
-            k1.caption(f"Ajustado: {fila.puntos_ajustados:.0f} (× {fila.factor_liga:.2f} liga)")
-        k3.metric('Minutos', f'{fila.minutos:.0f}')
-        k4.metric('Cobertura', pct(fila.cobertura))
-        if pd.notna(fila.get('tm_metodo')):
-            if pd.notna(fila.get('tm_tm_id')):
-                partes = [f"Valor {fila.valor_eur / 1e6:.2f} M€" if pd.notna(fila.valor_eur) else None,
-                          f"contrato hasta {fila.contrato_hasta}" if pd.notna(fila.contrato_hasta) else None,
-                          f"cedido por {fila.cedido_por}" if pd.notna(fila.cedido_por) else None,
-                          f"agente {fila.tm_agente}" if pd.notna(fila.get('tm_agente')) else None,
-                          f"club en Transfermarkt: {fila.tm_club}" if pd.notna(fila.get('tm_club')) else None]
-                st.caption('**Transfermarkt** · ' + ' · '.join(p for p in partes if p)
-                           + f" · enlace `{fila.tm_metodo}`")
-            else:
-                st.caption(f"**Transfermarkt**: sin enlace (`{fila.tm_metodo}`).")
-
-        fc = D.ficha_criterios(d, jug, liga_j, temp, perfil)
-        med = fc[fc.estado == 'medido']
-        st.subheader('Criterios')
-        st.caption('Barra = score del criterio (percentil 0-100 en su grupo). Ordenados por el peso '
-                   'que el perfil le da a cada uno; el peso aplicado ya incluye el reparto de lo no medible.')
-        graf = med.assign(peso=med.peso_aplicado).sort_values('peso', ascending=False)
-        ch = (alt.Chart(graf).mark_bar(color=AZUL, cornerRadiusEnd=4, height=14)
-              .encode(x=alt.X('score:Q', scale=alt.Scale(domain=[0, 100]), title='Score del criterio'),
-                      y=alt.Y('criterio:N', sort=list(graf.criterio), title=None, axis=alt.Axis(labelLimit=380)),
-                      tooltip=[alt.Tooltip('criterio:N', title='Criterio'),
-                               alt.Tooltip('score:Q', title='Score', format='.0f'),
-                               alt.Tooltip('peso_club:Q', title='Peso del club', format='.0%'),
-                               alt.Tooltip('peso_aplicado:Q', title='Peso aplicado', format='.0%'),
-                               alt.Tooltip('fidelidad:N', title='Fidelidad')]))
-        regla = alt.Chart(pd.DataFrame({'x': [50]})).mark_rule(strokeDash=[4, 4], opacity=0.5).encode(x='x:Q')
-        st.altair_chart((ch + regla).properties(height=max(120, 26 * len(graf))), width='stretch')
-
-        st.dataframe(
-            fc[['criterio_id', 'criterio', 'peso_club', 'peso_aplicado', 'score', 'fidelidad', 'estado_txt']],
-            hide_index=True, width='stretch',
-            column_config={'criterio_id': 'ID', 'criterio': 'Criterio',
-                           'peso_club': st.column_config.NumberColumn('Peso del club', format='percent'),
-                           'peso_aplicado': st.column_config.NumberColumn('Peso aplicado', format='percent'),
-                           'score': st.column_config.NumberColumn('Score', format='%.0f'),
-                           'fidelidad': 'Fidelidad', 'estado_txt': 'Estado'})
-
-        st.subheader('Indicadores de un criterio')
-        cid = st.selectbox('Criterio', med.criterio_id, format_func=lambda c: f'{c} · {cat[c]["nombre"]}')
-        fi = D.ficha_indicadores(d, jug, liga_j, temp, cid)
-        st.dataframe(
-            fi[['indicador', 'valor', 'valor_encogido', 'percentil', 'sentido', 'tamano_grupo']],
-            hide_index=True, width='stretch',
-            column_config={'indicador': 'Indicador',
-                           'valor': st.column_config.NumberColumn('Valor', format='%.2f'),
-                           'valor_encogido': st.column_config.NumberColumn(
-                               'Valor ajustado', format='%.2f',
-                               help='Con pocos minutos o intentos se acerca a la media del grupo (§5.21).'),
-                           'percentil': st.column_config.NumberColumn('Percentil', format='%.0f'),
-                           'sentido': 'Sentido', 'tamano_grupo': 'Tamaño del grupo'})
-        st.caption('`sin_definir` = rasgo de estilo: se muestra pero no puntúa hasta que el club lo defina.')
-        with st.expander('De qué partidos sale este criterio'):
-            tz = D.traza(d, jug, liga_j, temp, cid)
-            if tz.empty:
-                st.caption('Sin tabla por partido en estos datos.')
-            else:
-                st.caption('Columnas crudas que usan los indicadores, partido a partido; la temporada es la '
-                           'suma, y un nulo en un partido anula esa columna en la temporada (§5.15, §5.21).')
-                st.dataframe(tz, hide_index=True, width='stretch')
-
-        st.subheader('El mismo jugador en el otro proveedor')
-        otro = next((x for x in provs if x != prov), None)
-        jo = D.en_el_otro(prov, jug, D.maestra()) if otro else None
-        if otro is None:
-            st.caption('Solo hay datos de un proveedor.')
-        elif jo is None:
-            st.caption(f'No está enlazado con {D.PROVEEDORES[otro]} en la tabla maestra (§4.6).')
+if 'ficha' in tabs:
+    with tabs['ficha']:
+        if r.empty:
+            st.info('No hay jugadores con estos filtros.')
         else:
-            lado = D.lado_a_lado(d, jug, _cargar(otro, man.get('version_config', '')), jo, temp)
-            if lado.empty:
-                st.caption(f'{D.PROVEEDORES[otro]} no tiene a este jugador en {temp}.')
+            sel = st.selectbox('Jugador', r.index, format_func=lambda i: etiqueta(r.loc[i]))
+            fila = r.loc[sel]
+            jug, liga_j = fila.jugador, fila.get('liga', liga)
+            st.header(fila.nombre)
+            st.caption(f"{fila.get('equipo', '')} · {puesto} · {D.PROVEEDORES[prov]} · {liga_j} {temp}")
+            k1, k2, k3, k4 = st.columns(4)
+            k1.metric(f'Score · {nombre_perfil}', f'{fila.puntos:.0f}')
+            k2.metric('Posición', f'{int(fila.posicion)} de {len(base)}')
+            if entre_ligas:
+                k1.caption(f"Ajustado: **{fila.puntos_ajustados:.0f}** (× {fila.factor_liga:.2f} peso de liga). "
+                           f"{CTX.lectura_ajustado()}.")
+            k3.metric('Minutos', f'{fila.minutos:.0f}')
+            k4.metric('Cobertura', pct(fila.cobertura))
+            if pd.notna(fila.get('tm_metodo')):
+                if pd.notna(fila.get('tm_tm_id')):
+                    partes = [f"Valor {fila.valor_eur / 1e6:.2f} M€" if pd.notna(fila.valor_eur) else None,
+                              f"contrato hasta {fila.contrato_hasta}" if pd.notna(fila.contrato_hasta) else None,
+                              f"cedido por {fila.cedido_por}" if pd.notna(fila.cedido_por) else None,
+                              f"agente {fila.tm_agente}" if pd.notna(fila.get('tm_agente')) else None,
+                              f"club en Transfermarkt: {fila.tm_club}" if pd.notna(fila.get('tm_club')) else None]
+                    st.caption('**Transfermarkt** · ' + ' · '.join(p for p in partes if p)
+                               + f" · enlace `{fila.tm_metodo}`")
+                else:
+                    st.caption(f"**Transfermarkt**: sin enlace (`{fila.tm_metodo}`).")
+
+            fc = D.ficha_criterios(d, jug, liga_j, temp, perfil)
+            med = fc[fc.estado == 'medido']
+            st.subheader('Criterios')
+            st.caption('Barra = score del criterio (percentil 0-100 en su grupo). Ordenados por el peso '
+                       'que el perfil le da a cada uno; el peso aplicado ya incluye el reparto de lo no medible.')
+            graf = med.assign(peso=med.peso_aplicado).sort_values('peso', ascending=False)
+            ch = (alt.Chart(graf).mark_bar(color=AZUL, cornerRadiusEnd=4, height=14)
+                  .encode(x=alt.X('score:Q', scale=alt.Scale(domain=[0, 100]), title='Score del criterio'),
+                          y=alt.Y('criterio:N', sort=list(graf.criterio), title=None, axis=alt.Axis(labelLimit=380)),
+                          tooltip=[alt.Tooltip('criterio:N', title='Criterio'),
+                                   alt.Tooltip('score:Q', title='Score', format='.0f'),
+                                   alt.Tooltip('peso_club:Q', title='Peso del club', format='.0%'),
+                                   alt.Tooltip('peso_aplicado:Q', title='Peso aplicado', format='.0%'),
+                                   alt.Tooltip('fidelidad:N', title='Fidelidad')]))
+            regla = alt.Chart(pd.DataFrame({'x': [50]})).mark_rule(strokeDash=[4, 4], opacity=0.5).encode(x='x:Q')
+            st.altair_chart((ch + regla).properties(height=max(120, 26 * len(graf))), width='stretch')
+
+            st.dataframe(
+                fc[['criterio_id', 'criterio', 'peso_club', 'peso_aplicado', 'score', 'fidelidad', 'estado_txt']],
+                hide_index=True, width='stretch',
+                column_config={'criterio_id': 'ID', 'criterio': 'Criterio',
+                               'peso_club': st.column_config.NumberColumn('Peso del club', format='percent'),
+                               'peso_aplicado': st.column_config.NumberColumn('Peso aplicado', format='percent'),
+                               'score': st.column_config.NumberColumn('Score', format='%.0f'),
+                               'fidelidad': 'Fidelidad', 'estado_txt': 'Estado'})
+
+            st.subheader('Indicadores de un criterio')
+            cid = st.selectbox('Criterio', med.criterio_id, format_func=lambda c: f'{c} · {cat[c]["nombre"]}')
+            fi = D.ficha_indicadores(d, jug, liga_j, temp, cid)
+            st.dataframe(
+                fi[['indicador', 'valor', 'valor_encogido', 'percentil', 'sentido', 'tamano_grupo']],
+                hide_index=True, width='stretch',
+                column_config={'indicador': 'Indicador',
+                               'valor': st.column_config.NumberColumn('Valor', format='%.2f'),
+                               'valor_encogido': st.column_config.NumberColumn(
+                                   'Valor ajustado', format='%.2f',
+                                   help='Con pocos minutos o intentos se acerca a la media del grupo (§5.21).'),
+                               'percentil': st.column_config.NumberColumn('Percentil', format='%.0f'),
+                               'sentido': 'Sentido', 'tamano_grupo': 'Tamaño del grupo'})
+            st.caption('`sin_definir` = rasgo de estilo: se muestra pero no puntúa hasta que el club lo defina.')
+            with st.expander('De qué partidos sale este criterio'):
+                tz = D.traza(d, jug, liga_j, temp, cid)
+                if tz.empty:
+                    st.caption('Sin tabla por partido en estos datos.')
+                else:
+                    st.caption('Columnas crudas que usan los indicadores, partido a partido; la temporada es la '
+                               'suma, y un nulo en un partido anula esa columna en la temporada (§5.15, §5.21).')
+                    st.dataframe(tz, hide_index=True, width='stretch')
+
+            st.subheader('El mismo jugador en el otro proveedor')
+            otro = next((x for x in provs if x != prov), None)
+            jo = D.en_el_otro(prov, jug, D.maestra()) if otro else None
+            if otro is None:
+                st.caption('Solo hay datos de un proveedor.')
+            elif jo is None:
+                st.caption(f'No está enlazado con {D.PROVEEDORES[otro]} en la tabla maestra (§4.6).')
             else:
-                st.caption('Dos lecturas independientes: cada score es relativo a su propio grupo y a su '
-                           'propio dato, y **no se promedian** (§5.2). Si discrepan, la diferencia es '
-                           'información, no un error a corregir.')
-                st.caption(' · '.join(f'**{k}**: {v}' for k, v in lado.attrs['contexto'].items()))
-                st.dataframe(lado, hide_index=True, width='stretch',
-                             column_config={c: st.column_config.NumberColumn(c, format='%.0f')
-                                            for c in D.PROVEEDORES.values() if c in lado})
+                lado = D.lado_a_lado(d, jug, _cargar(otro, man.get('version_config', '')), jo, temp)
+                if lado.empty:
+                    st.caption(f'{D.PROVEEDORES[otro]} no tiene a este jugador en {temp}.')
+                else:
+                    st.caption('Dos lecturas independientes: cada score es relativo a su propio grupo y a su '
+                               'propio dato, y **no se promedian** (§5.2). Si discrepan, la diferencia es '
+                               'información, no un error a corregir.')
+                    st.caption(' · '.join(f'**{k}**: {v}' for k, v in lado.attrs['contexto'].items()))
+                    st.dataframe(lado, hide_index=True, width='stretch',
+                                 column_config={c: st.column_config.NumberColumn(c, format='%.0f')
+                                                for c in D.PROVEEDORES.values() if c in lado})
 
 # ---------------------------------------------------------------- parecidos
-with tab_par:
-    st.header('Jugadores parecidos')
-    st.caption(f'Mismo proveedor ({D.PROVEEDORES[prov]}) y mismo puesto. Se parecen si destacan y '
-               'flaquean en los mismos criterios, no por tener el mismo nivel. Componente de ML del '
-               'TFM, línea base (§5.20, opción B).')
-    if r.empty:
-        st.info('No hay jugadores con estos filtros.')
-    else:
-        m, a, val = _arquetipos(prov, puesto, man.get('version_config', ''))
-        nombres = d.jugadores.set_index('jugador_id').nombre
-        ref_i = st.selectbox('Jugador de referencia', r.index, format_func=lambda i: etiqueta(r.loc[i]), key='ref')
-        cA, cB, cC = st.columns(3)
-        ponderar = cA.toggle(f'Ponderar por «{nombre_perfil}»', value=False,
-                             help='Parecidos en lo que este perfil premia.')
-        misma = cB.toggle('Solo su liga', value=False)
-        n = cC.number_input('Cuántos', 5, 30, 10)
-        ref = (r.loc[ref_i].jugador, r.loc[ref_i].get('liga', liga), temp)
-        if ref not in m.X.index:
-            st.warning('Este jugador tiene demasiados criterios sin dato para compararlo.')
+if 'parecidos' in tabs:
+    with tabs['parecidos']:
+        st.header('Jugadores parecidos')
+        st.caption(f'Mismo proveedor ({D.PROVEEDORES[prov]}) y mismo puesto. Se parecen si destacan y '
+                   'flaquean en los mismos criterios, no por tener el mismo nivel. Componente de ML del '
+                   'TFM, línea base (§5.20, opción B).')
+        if r.empty:
+            st.info('No hay jugadores con estos filtros.')
         else:
-            par = SIM.parecidos(m, ref, n=int(n), pesos=w if ponderar else None, misma_liga=misma)
-            par['nombre'] = par.jugador.map(nombres).fillna(par.jugador)
-            par['coinciden_en'] = par.coinciden_en.map(
-                lambda t: ', '.join(cat.get(c, {'nombre': c})['nombre'] for c in t.split(', ')))
-            st.dataframe(par[['nombre', 'liga', 'temporada', 'similaridad', 'coinciden_en', 'imputados']],
-                         hide_index=True, width='stretch',
-                         column_config={'nombre': 'Jugador', 'liga': 'Liga', 'temporada': 'Temporada',
-                                        'similaridad': st.column_config.ProgressColumn(
-                                            'Similaridad', min_value=-1, max_value=1, format='%.2f'),
-                                        'coinciden_en': 'Más coinciden en',
-                                        'imputados': st.column_config.NumberColumn(
-                                            'Criterios imputados', help='Sin dato, completados con 50.')})
-        if m.duplicados:
-            st.caption('Criterios con scores idénticos, contados una vez: ' + ', '.join(
-                f'{k} = {v}' for k, v in m.duplicados.items()))
+            m, a, val = _arquetipos(prov, puesto, man.get('version_config', ''))
+            nombres = d.jugadores.set_index('jugador_id').nombre
+            ref_i = st.selectbox('Jugador de referencia', r.index, format_func=lambda i: etiqueta(r.loc[i]), key='ref')
+            cA, cB, cC = st.columns(3)
+            ponderar = cA.toggle(f'Ponderar por «{nombre_perfil}»', value=False,
+                                 help='Parecidos en lo que este perfil premia.')
+            misma = cB.toggle('Solo su liga', value=False)
+            n = cC.number_input('Cuántos', 5, 30, 10)
+            ref = (r.loc[ref_i].jugador, r.loc[ref_i].get('liga', liga), temp)
+            if ref not in m.X.index:
+                st.warning('Este jugador tiene demasiados criterios sin dato para compararlo.')
+            else:
+                par = SIM.parecidos(m, ref, n=int(n), pesos=w if ponderar else None, misma_liga=misma)
+                par['nombre'] = par.jugador.map(nombres).fillna(par.jugador)
+                par['coinciden_en'] = par.coinciden_en.map(
+                    lambda t: ', '.join(cat.get(c, {'nombre': c})['nombre'] for c in t.split(', ')))
+                st.dataframe(par[['nombre', 'liga', 'temporada', 'similaridad', 'coinciden_en', 'imputados']],
+                             hide_index=True, width='stretch',
+                             column_config={'nombre': 'Jugador', 'liga': 'Liga', 'temporada': 'Temporada',
+                                            'similaridad': st.column_config.ProgressColumn(
+                                                'Similaridad', min_value=-1, max_value=1, format='%.2f'),
+                                            'coinciden_en': 'Más coinciden en',
+                                            'imputados': st.column_config.NumberColumn(
+                                                'Criterios imputados', help='Sin dato, completados con 50.')})
+            if m.duplicados:
+                st.caption('Criterios con scores idénticos, contados una vez: ' + ', '.join(
+                    f'{k} = {v}' for k, v in m.duplicados.items()))
+            if m.sin_dato:
+                st.caption('Sin dato en todo el puesto, fuera de la comparación: ' + ', '.join(
+                    cat.get(c, {'nombre': c})['nombre'] for c in m.sin_dato))
 
-        st.subheader(f'Arquetipos de {puesto}')
-        k1, k2, k3, k4 = st.columns(4)
-        k1.metric('Grupos', val['k'])
-        k2.metric('Separación (silueta)', f"{val['silueta']:.2f}",
-                  help=f"Referencia nula (p95): {val['silueta_nula_p95']:.2f}. Hay que superarla.")
-        k3.metric('Estabilidad (ARI)', f"{val['estabilidad_ari']:.2f}", help='Mínimo 0,75.')
-        k4.metric('¿Fiables?', 'Sí' if val['fiable'] else 'No')
-        if val['fiable']:
-            st.dataframe(a.describir({c: cat[c]['nombre'] for c in m.X.columns}), hide_index=True, width='stretch')
-            if ref in a.etiquetas.index:
-                st.caption(f'El jugador de referencia está en el arquetipo {a.etiquetas[ref]}.')
-        else:
-            st.info('Con estos datos no hay arquetipos fiables: los grupos no separan más que una nube '
-                    'sin estructura, o cambian al remuestrear. No se muestran para no inventarlos.')
+            st.subheader(f'Arquetipos de {puesto}')
+            if val is None:
+                st.info(f'Hay {len(m.X)} jugadores comparables en {puesto}: no alcanzan para buscar arquetipos.')
+            else:
+                k1, k2, k3, k4 = st.columns(4)
+                k1.metric('Grupos', val['k'])
+                k2.metric('Separación (silueta)', f"{val['silueta']:.2f}",
+                          help=f"Referencia nula (p95): {val['silueta_nula_p95']:.2f}. Hay que superarla.")
+                k3.metric('Estabilidad (ARI)', f"{val['estabilidad_ari']:.2f}", help='Mínimo 0,75.')
+                k4.metric('¿Fiables?', 'Sí' if val['fiable'] else 'No')
+                if val['fiable']:
+                    st.dataframe(a.describir({c: cat[c]['nombre'] for c in m.X.columns}), hide_index=True, width='stretch')
+                    if ref in a.etiquetas.index:
+                        st.caption(f'El jugador de referencia está en el arquetipo {a.etiquetas[ref]}.')
+                else:
+                    st.info('Con estos datos no hay arquetipos fiables: los grupos no separan más que una nube '
+                            'sin estructura, o cambian al remuestrear. No se muestran para no inventarlos.')
 
 # ---------------------------------------------------------------- cobertura
-with tab_cob:
-    st.header('Qué parte de cada perfil mide cada proveedor')
-    st.caption('Peso del vector del club en criterios que el proveedor mide, aproxima o no mide (§4.10). '
-               'Sale de la configuración, no de los datos.')
-    cob = D.cobertura_perfiles()
-    st.dataframe(cob, hide_index=True, width='stretch',
-                 column_config={c: st.column_config.NumberColumn(c, format='percent')
-                                for c in cob.columns if '·' in c})
+if 'cobertura' in tabs:
+    with tabs['cobertura']:
+        st.header('Qué parte de cada perfil mide cada proveedor')
+        st.caption('Peso del vector del club en criterios que el proveedor mide, aproxima o no mide (§4.10). '
+                   'Sale de la configuración, no de los datos.')
+        cob = D.cobertura_perfiles()
+        st.dataframe(cob, hide_index=True, width='stretch',
+                     column_config={c: st.column_config.NumberColumn(c, format='percent')
+                                    for c in cob.columns if '·' in c})

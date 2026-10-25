@@ -23,6 +23,10 @@
 # QUÉ TIENE QUE RELLENAR EL CLUB: `factor` de cada liga (y de los equipos que
 # quiera). La liga de referencia vale 1 por definición.
 #
+# UN SOLO FACTOR POR LIGA, igual para todos los puestos y criterios (decidido el
+# 2026-10-08). `factor` es un número mayor que 0 o vacío (null); un desglose por
+# puesto, un texto o un 0 hacen fallar la lectura del archivo con un mensaje claro.
+#
 # `alias`: cómo nombra cada proveedor esa liga o ese equipo en sus datos. Hay que
 # añadir los que vayan apareciendo; una liga cuyo nombre no esté en ningún alias
 # no tiene factor.

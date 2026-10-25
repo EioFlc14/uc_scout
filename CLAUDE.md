@@ -19,10 +19,13 @@ scoring de punta a punta, pipeline en lote, liga sintética de demostración y
 dashboard Streamlit, línea base del componente de ML (opción B), puesto por
 sistema + casilla para los dos equipos, comparación de proveedores lado a lado,
 trazabilidad hasta el partido, Transfermarkt con filtro de costo y ajuste por
-liga y equipo listo para los factores del club, 93 tests en verde** (§7.2,
-puntos 10 a 20). Falta: validar todo con más partidos, decidir y
-entrenar el modelo neuronal del TFM
-**Última actualización:** 2026-10-04
+liga y equipo listo para los factores del club, **datos reales de liga entera
+(CSV de temporada de SICS de 14 países, 27 liga × temporada, 7.814 evaluables) y
+568 exports de Wyscout de los 16 planteles de Serie A y 3 de Argentina 2.ª**,
+117 tests en verde** (§7.2, puntos 10 a 22). Falta: los JSON, decidir qué se hace
+con los Excel de liga de Wyscout y EA FC (§6), validar con el cuerpo técnico
+(§7.3), decidir y entrenar el modelo neuronal del TFM
+**Última actualización:** 2026-10-25
 
 ---
 
@@ -63,6 +66,34 @@ proveedores, no convertir scores entre ellos, no inventar dato donde no lo hay.
 | `Player stats A. Londoño - Wyscout.xlsx` | Muestra de export Wyscout: 1 jugador, 188 partidos, 72 columnas. |
 | `SICS.tv-players J24.csv` | Muestra de export SICS por partido: 12 jugadores, 142 columnas. |
 | `LIBERTAD FC - UNIVERSIDAD CATOLICA.json` | Muestra de eventing SICS: 1 partido, 3.081 eventos, ambos equipos. |
+
+**Descargas reales en `data/raw/`** (2026-10-11, carpeta compartida de Drive; §7.2
+punto 21):
+
+| Carpeta | Qué es |
+|---|---|
+| `data/raw/sics/sics_temporada_*.csv` | **CSV de temporada de SICS, liga entera**: LigaPro Serie A 2026 (16 equipos, 463 jugadores con minutos), Serie B 2026 (12, 353), Liga Profesional Argentina 2026 Apertura (30, 763) y Clausura (30, 714). Una fila por jugador × equipo con los totales de la temporada; mismas 142 columnas que el CSV por partido. **El archivo de Drive "Argentina 2 Div Clausura" es de Primera**: trae los mismos 30 equipos que la Apertura. |
+| `data/raw/wyscout/<equipo>/` | **117 exports "Player stats" de Wyscout**, por plantel: Universidad Católica 27, Barcelona 33, Aucas 28, Delfín 29. Carrera completa de cada jugador (2015-2026); LigaPro 2026 son 1.686 filas. Solo 4 de los 16 equipos: **no sirve como grupo de comparación de liga**. |
+
+Se van a seguir sumando JSON, CSV por partido y exports de Wyscout: el pipeline
+acepta los tres tipos a la vez (§7.2 punto 21).
+
+**Segunda descarga, 2026-10-25** (misma carpeta de Drive; §7.2 punto 22). La copia
+íntegra del Drive, con su árbol, queda en `data/raw/_drive/` (631 archivos, sin
+`Presentaciones`); lo que el pipeline lee se copia desde ahí con la convención de §8.
+
+| Origen en Drive | Qué es | Dónde queda |
+|---|---|---|
+| `Data_SICS/CSV` (30) | **CSV de temporada de 14 países**. Los 4 de Ecuador y Argentina son los mismos de antes (mismo MD5). **Los 26 nuevos vienen con la interfaz en español**: encabezados traducidos y reordenados, posiciones y pie en español → `config/sics_csv_es.yaml` | 23 en `data/raw/sics/` (27 en total) |
+| ↳ fuera del pipeline | `Panama 1 Div Clausura` (2 equipos, 31 jugadores), `Paraguay 2 Div` (5 equipos) y `Peru 2 Div` (otro export: 18 columnas, solo goles y tarjetas). Ninguno sirve como grupo de comparación | solo en `_drive/` |
+| `Data_SICS/JSON` | vacía; llegan ~20 JSON | — |
+| `Data_WyScout/Descargas_DJ` | **exports "Player stats" por jugador**: los **16 planteles de Serie A 2026** (462) y 3 de Argentina 2.ª: Acassuso, Agropecuario, All Boys (106). Los 4 planteles de antes, idénticos | `data/raw/wyscout/<plantel>/` (568) |
+| `Data_WyScout/Descargas_UC` | **exports de liga entera de Wyscout** ("Stalin"): una fila por jugador con totales, /90 y % de temporada, 113-115 columnas, más valor de mercado, contrato, altura y pasaporte. 2026: Ecuador A y B, Argentina A y B, Chile, Colombia, Paraguay, Uruguay, Venezuela; también 2025 (más Brasil A y B) y 2024. **Las de 2026 son una foto de fin de mayo** (máx. 15 partidos). Mezcla además **listas del club**: `2da Altura`, `Jugadores Ofrecidos 2024/2025`, `Lista 2025`, `Otras Ligas 2026`, `Jugadores San Antonio 2024` | solo en `_drive/`: **otro formato, sin integrar** (§6) |
+| `Data_EA&FM` | **EA FC**, no FM: `eafc_15-24` (180.021 cartas FIFA 15-24; Ecuador como `Liga Pro` desde FIFA 21) y tres de EA FC 26 (`v1` y `v2` son la misma base de 16.228 con otro formato; `v3`, 18.405 al estilo sofifa). Ratings del videojuego, no datos de partido | solo en `_drive/`: **sin integrar** (§6) |
+
+**Faltan respecto de lo anunciado:** SICS de **México** (ninguna división), **Brasil
+1.ª** y **Argentina 2.ª** — el archivo "Argentina 2 Div Clausura" sigue siendo la
+Clausura de Primera.
 
 Las tres muestras de datos (Wyscout, CSV de SICS y JSON de eventing)
 corresponden al **mismo partido**: LigaPro Serie A,
@@ -1708,7 +1739,34 @@ Del proveedor y sus límites:
       resto del pipeline (§5.8).
 - [ ] Confirmar con SICS por qué el CSV de J24 trae 12 de 16 jugadores.
       **Descartado que sea un filtro por minutos** (2026-09-27): falta Martínez,
-      titular con 75,4 min, y están Cacciabue (50,8) y Mina (75,7).
+      titular con 75,4 min, y están Cacciabue (50,8) y Mina (75,7). **Y el CSV de
+      temporada tampoco lo trae** (2026-10-12): 1.114 min en Wyscout, ausente en SICS.
+- [ ] **¿Por qué SICS no rellena `Goals Provoked` en 17 de las 27 ligas** (Serie A,
+      Argentina, Colombia, Perú…) y sí en Serie B, Uruguay Apertura o Brasil C? Sin
+      ella, `ST_008` queda sin dato para todos los delanteros de esas ligas.
+      Relacionado: **Bolivia Clausura** llega con medio export vacío (§7.2 punto 22). Si no se arregla en origen, decidir con el gerente si sale del
+      criterio (§5.17).
+- [ ] **El 2 altura no existe en SICS**: su posición detallada no distingue
+      interior de pivote (`Defensive Midfielder`). Hoy todos van a Mediocentro. ¿Se
+      acepta, o se intenta separar con el sistema + casilla del JSON cuando haya
+      JSON de la liga?
+- [ ] **¿Se integran los exports de liga entera de Wyscout** (`Descargas_UC`, §2)?
+      Son el grupo de comparación que a Wyscout le falta (Ecuador A 2026: 408
+      jugadores, contra 16 planteles bajados uno a uno), pero son **otro formato**
+      —/90 y % de temporada, no partido a partido—, con columnas que el export por
+      jugador no trae (`Aceleraciones`, `Desmarques`, `Pases progresivos`, `Third
+      assists`), y **las de 2026 se cortaron a fin de mayo**. Hace falta su propio
+      mapeo e indicadores y volver a bajarlas al día. Por el §5.2, serían un tercer
+      modelo o sustituirían al por jugador, nunca mezclados.
+- [ ] **¿Qué papel tiene EA FC?** Son ratings de videojuego (ritmo, aceleración,
+      sprint…), no eventos. Tentador para `WG_014` / `FB_016` (velocidad), pero eso
+      es exactamente "rellenar un hueco con otra cosa" (§4.14, §5.16): una nota de EA
+      no es dato duro. Usos que no chocan con §5: contexto en la ficha, o validación
+      externa del componente de ML. FM no llegó.
+- [ ] **Las listas del club en `Descargas_UC`** (`2da Altura`, `Jugadores Ofrecidos`,
+      `Lista 2025`) ¿son jugadores de referencia (§6, arriba)? `2da Altura` tiene 4
+      nombres: es lo más parecido a una referencia por perfil que ha llegado.
+- [ ] Faltan **México**, **Brasil 1.ª** y **Argentina 2.ª** de SICS, anunciados.
 - [ ] Criterio para gastar los **45 JSON semanales**: ¿qué partidos se priorizan?
       Con la Copa Ecuador solo en SICS, entra en la cuenta.
 
@@ -2150,6 +2208,88 @@ de esa decisión.
       junta las ligas con factor y muestra score, factores y ajustado —el ajustado
       nunca solo— y lista las ligas que quedan fuera con el motivo.
       **Lo único que falta son los números del club** en `config/pesos_contexto.yaml`.
+      **Un solo peso por liga, igual para todos los puestos y criterios**
+      (decidido el 2026-10-08): no se desglosa por liga × puesto.
+
+21. ~~**Datos reales: CSV de temporada de SICS y Wyscout por plantel.**~~
+    **Hecho el 2026-10-12.** Ver §2 para qué se descargó.
+
+    - **CSV de temporada** (`sics_csv.parsear_temporada`): columnas 1-4 **bien
+      alineadas** (no como el de partido, §4.5); liga y temporada salen del nombre,
+      `sics_temporada_<liga>_<temporada>_….csv`, con guiones por espacios. Sin id
+      numérico: la clave es **nombre + año de nacimiento**, `LONDONO AZARIAS ('01)`.
+      Vacío = 0, salvo columnas vacías en todo un archivo de ≥ 100 jugadores, que
+      quedan sin dato (`Set Pieces Conceded…` en todas; **`Goals Provoked` en Serie A
+      y Argentina, no en Serie B** → `ST_008` sale sin dato para todos los
+      delanteros de esas ligas).
+    - **Traspasos**: SICS pone todos los minutos de la temporada en UNA fila y deja
+      la del otro equipo vacía — y la vacía puede ser la del equipo actual (Danny
+      Luna: minutos en Aucas, fila vacía en Delfín). Esas filas no se puntúan, pero
+      la tabla maestra las usa.
+    - **Pipeline con los tres tipos a la vez.** Por liga × temporada, **si hay CSV
+      de temporada, esa es la base**; los JSON de esa liga no se suman encima. Solo
+      aportan las **28 métricas derivadas**, y solo al jugador cuyos JSON cubren el
+      ≥ 95 % de sus minutos de temporada (`cobertura_json_temporada` en
+      `config/derivadas_sics.yaml`); si no, quedan nulas. Hoy no hay JSON, así que
+      **los 15 criterios de la tanda 2 salen sin dato** en las cuatro ligas — baja la
+      `cobertura` del jugador, no se renormaliza (§5.18): lateral 0,55, central
+      0,65, extremo 0,69. Una liga que solo tiene JSON se procesa como antes.
+    - **Wyscout por carpetas de plantel**: `jugador_id` = carpeta/nombre, porque
+      **hay dos "B. Carabalí" distintos** (Barcelona y Aucas). El nombre del archivo
+      puede llevar o no " - Wyscout". El equipo del jugador se deduce de sus
+      partidos (`equipo_por_temporada`).
+    - **Tabla maestra por temporada** (`maestra.construir_por_temporada`): misma
+      temporada + mismo equipo (de sus partidos de Wyscout, o la carpeta de descarga)
+      + nombre compatible con el nombre completo de SICS. **97 de 117 enlazados
+      solos, 1 manual** (D. Clavijo ↔ `CLAVIJO EMILIANO`, misma plantilla y 1.459 /
+      1.455 min), 19 sin enlace: casi todos sin minutos en Serie A 2026.
+    - **Hallazgo: SICS no trae a Facundo Martínez** (Cato, 1.114 min en Wyscout) en
+      el CSV de temporada, igual que faltaba en el de J24 (§4.2). Es sistemático.
+    - **Puestos**: el CSV de temporada trae `Left/Right Full Back` y `Left/Right
+      Midfielder`, añadidos a `config/puestos.yaml` como `a_validar`. **SICS no tiene
+      posición de interior**: no hay grupo `2 altura` en ninguna liga SICS; todo cae
+      en `Defensive Midfielder` → Mediocentro (87 en Serie A).
+    - Resultado: **1.669 jugadores evaluables en SICS**, grupos de 19 a 87 por
+      puesto en Serie A. Primer ranking real de la Cato contra la liga entera.
+    - **ML**: la matriz jugador × criterio (`ml/matriz.py`) quita y anota
+      (`sin_dato`) los criterios sin dato en todo el puesto. Imputados con 50,
+      dejaban a cada lateral y extremo por encima del 25 % y la matriz vacía; la
+      pestaña "Parecidos" se caía. Verificado recorriendo el dashboard con los datos
+      reales: todas las ligas y puestos, sin errores.
+
+22. ~~**Segunda descarga: 14 países de SICS y los 16 planteles de Serie A en
+    Wyscout.**~~ **Hecho el 2026-10-25.** Inventario en §2.
+
+    - **CSV de SICS en español** (`config/sics_csv_es.yaml`, `sics_csv.traducir`):
+      mismo export de 142 columnas con encabezados traducidos **y reordenados**, y
+      posición, macropuesto y pie en español. Se traduce al leer; el resto del
+      sistema sigue en inglés. El diccionario es biyectivo con el export en inglés
+      (verificado en los 23 archivos) y un encabezado desconocido hace fallar la
+      lectura. **`Despejes` es `Claims`**, no despejes: ocupa su lugar en el bloque
+      del arquero y solo la tienen los porteros. SICS sigue sin despejes (§4.8).
+    - **El centrodelantero llega sin posición detallada** en el export en español
+      (30-90 por liga): `macro_si_vacio: Forward → Delantero` en
+      `config/puestos.yaml`, a validar. Los `sin_puesto` bajan a 0-13 por liga.
+    - **Columnas vacías por liga**: `Goals Provoked` en 17 de 27 (→ `ST_008` sin
+      dato ahí); los `Set Pieces Conceded…` en todas. **Bolivia Clausura viene con
+      un export recortado** (sin xT, toques, duelos ofensivos/defensivos ni pases del
+      arquero): 41 criterios sin dato. Se deja dentro: baja la `cobertura` (§5.18).
+    - **Wyscout**: un partido sin marcador (Perú 2025) ya no tumba la ingesta
+      (goles nulos). Un export con otra plantilla —la de arquero de `R. Perea`— o
+      `Player stats undefined` (7: Wyscout no puso el nombre) **se descartan y se
+      listan en el manifiesto**, no tumban el pipeline. **`A. Mina (1)`** no es una
+      copia: son homónimos del mismo plantel (dos "A. Mina" en Emelec). El ` (1)` va
+      al `jugador_id` y sale del nombre.
+    - **Tabla maestra**: nueva alternativa de nombre, dos apellidos en Wyscout y uno
+      en SICS (`A. Chére Ayoví` ↔ `CHERE ANTONY`). Resultado: **374 auto, 1 manual,
+      10 conflicto** (homónimos reales), **174 sin enlace**, de los que 105 son
+      Argentina 2.ª, que no tiene CSV de SICS.
+    - **Rendimiento**: con 27 ligas la tabla maestra comparaba cada partido de
+      Wyscout con cada fila de SICS (45 millones de llamadas, 56 % del tiempo). Ahora
+      compara contra los equipos distintos de cada año: **de ~5 min a 31 s, con
+      resultado idéntico**. Pipeline completo: 9 min 13 s → 6 min 17 s; lo que queda
+      es el scoring.
+    - Resultado: **7.814 evaluables en SICS** (27 liga × temporada), 559 en Wyscout.
 
 ### 7.3 La prueba que decide si el mapeo sirve
 
@@ -2271,12 +2411,20 @@ PostgreSQL solo si aparece aplicación multiusuario.
 ### Convenciones
 
 - Métricas normalizadas **por 90 minutos**, salvo porcentajes.
-- Umbral mínimo de minutos para evaluabilidad (definir; ~600 de referencia).
+- **Sin umbral de minutos para entrar al análisis** (decidido el 2026-10-08): todo
+  jugador con puesto y algún minuto se puntúa y forma parte de su grupo. El mínimo
+  de minutos es un filtro del dashboard, a demanda; el shrinkage protege a quien
+  jugó poco. Se puede reactivar con `umbral_minutos` en `config/filtros.yaml`.
 - Scores de criterio en escala 0-100, comparables dentro de puesto y liga.
 - Coordenadas: usar siempre `startPointNorm`/`endPointNorm`, cancha 105 × 68.
 - Nombres de archivo crudo: `{proveedor}_{tipo}_{liga}_{temporada}_{id}.{ext}`.
   Los exports **no contienen su propia identidad** (jugador en Wyscout, equipo y
   partido en el CSV de SICS): el nombre del archivo es metadato, no decoración.
+  En SICS, `tipo` es `json`, `csv` (por partido) o `temporada` (liga entera), y en
+  la liga los espacios van como guiones: `sics_temporada_LIGAPRO-SERIE-A_2026_completa.csv`.
+  La liga tiene que escribirse igual que la `competition` del JSON para que los dos
+  se reconozcan como la misma. Wyscout: `data/raw/wyscout/<plantel>/Player stats <nombre>.xlsx`,
+  una carpeta por plantel descargado.
 - **Todo score lleva `proveedor`, `perfil` y `version_config`** como parte de su
   clave (§5.1, §5.17, §5.19). Dos scores del mismo jugador con proveedores
   distintos son dos filas, nunca un promedio. Lo mismo con dos perfiles: el
@@ -2291,6 +2439,10 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-10-25 | **Segunda descarga del Drive** → §2, §7.2 punto 22. SICS de 14 países (26 CSV nuevos, en español: diccionario ES→EN en `config/sics_csv_es.yaml`; `Despejes` resulta ser `Claims`), los 16 planteles de Serie A y 3 de Argentina 2.ª en Wyscout, y sin integrar los Excel de liga entera de Wyscout y EA FC (§6). Corregidos: delantero sin posición detallada, partido sin marcador, archivos `undefined` y de plantilla de arquero, homónimos numerados, dos apellidos frente a uno. Tabla maestra ~10× más rápida con resultado idéntico. 7.814 evaluables en SICS. Faltan SICS de México, Brasil 1.ª y Argentina 2.ª. 117 tests en verde. |
+| 2026-10-12 | **Primeros datos reales de liga** → §2, §7.2 punto 21. CSV de temporada de SICS (Ecuador A y B, Argentina Apertura y Clausura) y 117 exports de Wyscout de 4 planteles, en `data/raw/`. Parser del CSV de temporada (columnas alineadas, clave nombre + año, traspasos con fila vacía), pipeline que acepta a la vez CSV de temporada, JSON + CSV por partido y Wyscout (la temporada manda; el JSON solo añade derivadas si cubre ≥ 95 % de los minutos), Wyscout por carpeta de plantel con id único (hay dos "B. Carabalí"), y tabla maestra por equipo + temporada: 97 + 1 manual de 117. Hallazgos: SICS omite a F. Martínez también en el CSV de temporada; `Goals Provoked` vacía en Serie A y Argentina; no hay `2 altura` en SICS. 1.669 evaluables en SICS. La matriz del ML quita los criterios sin dato en todo el puesto: sin eso, "Parecidos" se caía en Lateral y Extremo. 114 tests en verde. |
+| 2026-10-08 | **Sin umbral de minutos**: todos los jugadores con minutos entran al análisis; el mínimo es un filtro del dashboard (§8 Convenciones). Con 600 fijos, el ranking quedaba vacío las primeras 6-7 jornadas. El motor ahora respeta `umbral_minutos.activo`, que antes ignoraba. La demo pasa de 203 a 240 evaluables. |
+| 2026-10-08 | **Un peso por liga, igual para todos los puestos** → §7.2 punto 20. Confirmado el diseño de `config/pesos_contexto.yaml`: un factor por liga (más uno opcional por equipo), sin desglose por puesto. Para la demo a gerencia, el dashboard muestra solo el ranking y sin datos de mercado (`UC_SCOUT_PESTANAS=todas` y `UC_SCOUT_MERCADO=1` los recuperan), con el score en número además de la barra. Nuevos `analysis/Flujo_del_sistema.md` (para gerencia) y `analysis/Calculo_del_score.md` (el cálculo de punta a punta). |
 | 2026-10-04 | **Derivadas 19× más rápidas, documento regenerable y ajuste por liga y equipo** → §7.2 punto 20. Vectorización con resultado idéntico. El documento del gerente se regenera desde `config/`. Mecanismo completo de factores por liga y equipo, con alias por proveedor y comparación entre ligas en el dashboard; solo faltan los números del club. `pesos_contexto.yaml` pasa a editarse a mano. 93 tests en verde. |
 | 2026-10-04 | **Descartado el filtro negativo con proxies** → §5.16. Los proxies del club para criterios sin dato no entran ni como puntaje ni como alerta: una bandera junto al jugador se lee como castigo. |
 | 2026-10-04 | **Transfermarkt y filtro de costo** → §7.2 punto 19. Cliente con pausa de 6 s y caché de 30 días; `robots.txt` lo permite. Enlace por apellido + inicial + año de nacimiento, con `conflicto` si hay varios y correcciones manuales. Probado en vivo con 3 jugadores de la Cato, los 3 enlazados. Dashboard con filtro de costo, valor, contrato y cesión. 85 tests en verde. |

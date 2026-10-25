@@ -37,6 +37,11 @@ class WyscoutXlsxArchivos(Fuente):
 
     El export no contiene la identidad del jugador: solo está en el nombre del
     archivo, así que el crudo lo lleva junto a las filas.
+
+    Se buscan también en subcarpetas (una por equipo descargado). `ref` es entonces
+    la ruta relativa ("Aucas/Player stats B. Carabalí.xlsx"), y la subcarpeta viaja
+    con el crudo: dos jugadores distintos pueden tener el mismo nombre de archivo
+    (hay un "B. Carabalí" en Barcelona y otro en Aucas).
     """
     proveedor = 'wyscout'
     medio = 'archivos'
@@ -52,10 +57,13 @@ class WyscoutXlsxArchivos(Fuente):
         import openpyxl
         ruta = self._ruta(ref)
         ws = openpyxl.load_workbook(ruta, data_only=True, read_only=True).worksheets[0]
-        return {'archivo': ruta.name, 'filas': [list(r) for r in ws.iter_rows(values_only=True)]}
+        sub = Path(ref).parent if not Path(ref).is_file() else Path('.')
+        return {'archivo': ruta.name, 'carpeta': '' if str(sub) == '.' else sub.as_posix(),
+                'filas': [list(r) for r in ws.iter_rows(values_only=True)]}
 
     def listar(self) -> list[str]:
-        return sorted(p.name for p in self.carpeta.glob('*.xlsx'))
+        return sorted(p.relative_to(self.carpeta).as_posix() for p in self.carpeta.rglob('*.xlsx')
+                      if not p.name.startswith(('~$', '.~lock')))
 
 
 @registrar
