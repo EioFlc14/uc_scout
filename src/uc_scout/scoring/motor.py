@@ -15,8 +15,12 @@ que citan los indicadores.
   3. Indicador: valor crudo → shrinkage (Beta-Binomial / Gamma-Poisson / ninguno;
      ninguno también para `cociente`, una razón que no es tasa de éxito)
      → percentil en el grupo, invertido si "menos es mejor".
-  4. Criterio = media simple de sus indicadores con sentido definido. Si falta
-     alguno, el criterio queda sin dato: no se promedia lo que haya.
+  4. Criterio = media simple de sus indicadores con sentido definido. Si a UN
+     jugador le falta alguno, su criterio queda sin dato: no se promedia lo que haya.
+     Si el indicador no tiene dato en NINGÚN jugador del grupo (la liga no trae la
+     columna) y el proveedor declara `hueco_de_grupo: quitar_indicador` (Wyscout,
+     decidido el 2026-10-31), sale del criterio en ese grupo y el criterio se calcula
+     con los demás (`hueco_grupo` en la tabla de indicadores).
   5. Perfil: los criterios que el proveedor no mide (`no mide` en su mapeo) se
      conocen de antemano y salen del vector; el peso del club se reparte en
      proporción entre los que sí mide, por perfil y por proveedor (§5.18).
@@ -210,20 +214,30 @@ def puntuar(temp: pd.DataFrame, proveedor: str, umbral_minutos: float | None = N
                 pct = percentil(enc.dropna(), menos_es_mejor=(sentido == 'menos')) \
                     .reindex(g.index) if sentido != 'sin_definir' else pd.Series(np.nan, index=g.index)
                 partes.append((jug, liga, temp_, puesto, cid, ind['id'], sentido,
-                               crudo.to_numpy(float), enc.to_numpy(float), pct.to_numpy(float)))
+                               crudo.to_numpy(float), enc.to_numpy(float), pct.to_numpy(float),
+                               bool(crudo.isna().all())))
     if partes:
         n = [len(x[0]) for x in partes]
         ind_df = pd.DataFrame({
             'jugador': np.concatenate([x[0] for x in partes]),
             **{c: np.repeat([x[i] for x in partes], n) for i, c in enumerate(COLS_IND[1:7], 1)},
             **{c: np.concatenate([x[i] for x in partes]) for i, c in enumerate(COLS_IND[7:10], 7)},
-            'tamano_grupo': np.repeat(n, n)})
+            'tamano_grupo': np.repeat(n, n),
+            'hueco_grupo': np.repeat([x[10] for x in partes], n)})
     else:
-        ind_df = pd.DataFrame(columns=COLS_IND)
+        ind_df = pd.DataFrame(columns=COLS_IND + ['hueco_grupo'])
 
-    # ---- criterios: todos los del puesto, con su estado
+    # ---- criterios: todos los del puesto, con su estado. Con `hueco_de_grupo:
+    # quitar_indicador` (Wyscout), un indicador sin dato en NINGÚN jugador del grupo
+    # (la liga no trae la columna) sale del criterio en ese grupo y el criterio se
+    # calcula con los demás (2026-10-31); si se le caen todos, es hueco del grupo y
+    # su peso se reparte (§5.18). Por defecto (SICS) el criterio entero queda sin
+    # dato: sus criterios de zona y secuencia no se miden sin las derivadas del JSON.
     claves = ['jugador', 'liga', 'temporada', 'criterio_id']
-    pc = ind_df[ind_df.sentido != 'sin_definir'].groupby(claves).percentil
+    usar = ind_df.sentido != 'sin_definir'
+    if cfg.get('hueco_de_grupo', 'anular_criterio') == 'quitar_indicador':
+        usar &= ~ind_df.hueco_grupo.astype(bool)
+    pc = ind_df[usar].groupby(claves).percentil
     sc = pc.mean().where(pc.count() == pc.size()).rename('score')   # si falta un indicador, sin dato
     cat = pd.DataFrame([(p, c['id']) for p, b in criterios_cat.items() for c in b['criterios']],
                        columns=['puesto', 'criterio_id'])

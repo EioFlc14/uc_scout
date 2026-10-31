@@ -67,15 +67,21 @@ def _indice(seccion: dict, proveedor: str) -> dict[str, tuple[str, float | None]
 
 
 def ajustar(perfiles: pd.DataFrame, proveedor: str, equipos: pd.Series | None = None,
-            cfg: dict | None = None) -> pd.DataFrame:
+            cfg: dict | None = None, ligas_actuales: pd.Series | None = None) -> pd.DataFrame:
     """Añade liga_club, factor_liga, equipo_club, factor_equipo y puntos_ajustados.
 
     `equipos`: jugador → equipo, si se conoce (SICS lo tiene; Wyscout no).
+    `ligas_actuales`: jugador → liga en la que juega su equipo AHORA, si difiere de
+    la liga del score (export de liga de Wyscout de 12 meses: ascendidos y
+    descendidos, decidido el 2026-10-31). El factor es el de la liga actual.
     """
     cfg = config() if cfg is None else validar(cfg)
     ligas, eqs = _indice(cfg.get('ligas'), proveedor), _indice(cfg.get('equipos'), proveedor)
     r = perfiles.copy()
-    liga = r.liga.map(lambda x: ligas.get(plegar(str(x)), (None, None)))
+    liga_factor = r.liga
+    if ligas_actuales is not None:
+        liga_factor = r.jugador.map(ligas_actuales).where(lambda s: s.notna(), r.liga)
+    liga = liga_factor.map(lambda x: ligas.get(plegar(str(x)), (None, None)))
     r['liga_club'] = [l for l, _ in liga]
     r['factor_liga'] = pd.to_numeric(pd.Series([f for _, f in liga], index=r.index), errors='coerce')
     if equipos is not None:

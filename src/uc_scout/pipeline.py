@@ -59,7 +59,7 @@ from uc_scout import maestra, puestos
 from uc_scout.ingest import fuente
 from uc_scout.ingest.sics_csv import parsear as parsear_csv, parsear_temporada
 from uc_scout.ingest.sics_json import parsear as parsear_json
-from uc_scout.ingest.wyscout_liga import parsear as parsear_wy_liga
+from uc_scout.ingest.wyscout_liga import combinar as combinar_wy_liga, parsear as parsear_wy_liga
 from uc_scout.ingest.wyscout_xlsx import equipo_por_temporada, parsear as parsear_wy
 from uc_scout.metrics import derivadas
 from uc_scout.metrics.tabla_sics import tabla_partido
@@ -239,9 +239,10 @@ def tabla_wyscout_liga(carpeta: Path) -> tuple[pd.DataFrame, dict]:
     if not archivos:
         return pd.DataFrame(), {}
     partes = [parsear_wy_liga(f.obtener(a)) for a in archivos]
-    wl = pd.concat(partes, ignore_index=True)
+    wl, resumen = combinar_wy_liga(partes)
     info = {a: {'liga': p.liga.iloc[0], 'temporada': p.temporada.iloc[0], 'corte': p.corte.iloc[0],
-                'jugadores': int((p.minutos > 0).sum())} for a, p in zip(archivos, partes)}
+                'filas': len(p)} for a, p in zip(archivos, partes)}
+    info['_combinado'] = resumen
     return wl, info
 
 
@@ -351,7 +352,7 @@ def ejecutar(raw: Path = RAW, salida: Path = PROCESSED, umbral: float | None = N
             traza.append(por_partido(w.assign(puesto=w.posicion), 'jugador_id', 'liga',
                                      'temporada completa (export de liga, corte ' + w.corte.astype(str) + ') · '
                                      + w.equipo, cols & set(w.columns)))
-            jugs.append(w[['jugador_id', 'jugador_wyscout', 'equipo']].drop_duplicates('jugador_id')
+            jugs.append(w[['jugador_id', 'jugador_wyscout', 'equipo', 'liga_actual']].drop_duplicates('jugador_id')
                         .rename(columns={'jugador_wyscout': 'nombre'}))
         escribir(salida, 'wyscout', r, pd.concat(jugs, ignore_index=True), t, pd.concat(traza, ignore_index=True))
         info['evaluables'] = int(r.criterios.jugador.nunique()) if len(r.criterios) else 0

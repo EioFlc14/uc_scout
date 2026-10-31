@@ -81,3 +81,50 @@ def test_en_el_pipeline_la_liga_entera_manda_en_su_temporada(tmp_path):
     assert np.allclose(p[p.jugador.str.startswith('liga:')].cobertura, 1)
     tr = pd.read_parquet(tmp_path / 'out' / 'wyscout_partidos.parquet')
     assert tr[tr.jugador.str.startswith('liga:')].partido.str.contains('export de liga').all()
+
+
+def _liga(liga, equipos, filas=12, minutos=1000, temporada='2026'):
+    """Filas sintéticas de un export de liga: `equipos` = {equipo: nº de filas}."""
+    return pd.DataFrame([{'jugador_wyscout': f'{e[:3]}{i}', 'equipo': e, 'liga': liga,
+                          'temporada': temporada, 'minutos': float(minutos), 'Pases': float(i)}
+                         for e, n in equipos.items() for i in range(n)])
+
+
+def test_pertenencia_ascendidos_descendidos_y_salidas():
+    """Con exports de 12 meses: un equipo es de la liga donde suma ≥ 40 % de los
+    minutos del equipo mediano; si no es de ninguna liga cubierta, fuera (2026-10-31)."""
+    from uc_scout.ingest.wyscout_liga import combinar
+    a = _liga('Ecuador. Liga Pro', {**{f'A{i}': 12 for i in range(8)},
+                                    'Bajó': 3,           # 4 fechas de 2025 en A
+                                    'LAFC': 1})          # se fue a la MLS
+    b = _liga('Ecuador. Liga Pro Serie B', {**{f'B{i}': 12 for i in range(8)},
+                                           'Bajó': 12,  # 2026 entero en B
+                                           'Subió': 3,  # 2025 en B
+                                           'A0 U20': 2})  # filial de A0
+    a = pd.concat([a, _liga('Ecuador. Liga Pro', {'Subió': 12})])
+    wl, info = combinar([a, b, a.head(5)])               # el 3.º repite filas: se quitan
+    assert info['repetidas'] == 5
+    la = wl.groupby(['liga', 'equipo']).liga_actual.first()
+    assert la['Ecuador. Liga Pro', 'Bajó'] == 'Ecuador. Liga Pro Serie B'
+    assert la['Ecuador. Liga Pro Serie B', 'Subió'] == 'Ecuador. Liga Pro'
+    assert la['Ecuador. Liga Pro Serie B', 'A0 U20'] == 'Ecuador. Liga Pro'
+    assert 'LAFC' not in set(wl.equipo)
+    assert info['excluidos_fuera_de_cobertura'] == {'Ecuador. Liga Pro': 1}
+    assert not wl.duplicated(['jugador_id', 'liga']).any()
+    # el mismo jugador en las dos ligas conserva su id: es la misma persona
+    bajo = wl[wl.equipo == 'Bajó']
+    assert set(bajo[bajo.liga == 'Ecuador. Liga Pro'].jugador_id) <= set(bajo.jugador_id[bajo.liga != 'Ecuador. Liga Pro'])
+
+
+def test_ajuste_con_la_liga_actual():
+    from uc_scout.scoring import contexto
+    cfg = {'referencia': 'A', 'ligas': {
+        'A': {'factor': 1.0, 'alias': {'wyscout': ['Ecuador. Liga Pro']}},
+        'B': {'factor': 0.7, 'alias': {'wyscout': ['Ecuador. Liga Pro Serie B']}}}}
+    p = pd.DataFrame({'jugador': ['bajó', 'quedó'], 'puntos': [80.0, 80.0],
+                      'liga': ['Ecuador. Liga Pro'] * 2})
+    r = contexto.ajustar(p, 'wyscout', cfg=cfg,
+                         ligas_actuales=pd.Series({'bajó': 'Ecuador. Liga Pro Serie B', 'quedó': None}))
+    r = r.set_index('jugador')
+    assert r.loc['bajó', 'puntos_ajustados'] == pytest.approx(56) and r.loc['bajó', 'liga_club'] == 'B'
+    assert r.loc['quedó', 'puntos_ajustados'] == pytest.approx(80)

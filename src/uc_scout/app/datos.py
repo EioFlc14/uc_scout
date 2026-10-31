@@ -201,8 +201,10 @@ def ranking_entre_ligas(d: Datos, temporada: str, puesto: str, perfil: str,
     if not partes:
         return pd.DataFrame(), []
     r = pd.concat(partes, ignore_index=True).drop(columns='posicion')
-    eq = d.jugadores.set_index('jugador_id').equipo if 'equipo' in d.jugadores else None
-    r = contexto.ajustar(r, d.proveedor, eq)
+    j = d.jugadores.drop_duplicates('jugador_id').set_index('jugador_id')
+    eq = j.equipo if 'equipo' in j else None
+    la = j.liga_actual if 'liga_actual' in j else None     # ascendidos/descendidos (Wyscout de liga)
+    r = contexto.ajustar(r, d.proveedor, eq, ligas_actuales=la)
     fuera = contexto.ligas_sin_factor(p, d.proveedor)
     r = r[r.puntos_ajustados.notna()].sort_values('puntos_ajustados', ascending=False).reset_index(drop=True)
     r.insert(0, 'posicion', r.index + 1)

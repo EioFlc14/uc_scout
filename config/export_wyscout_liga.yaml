@@ -46,6 +46,29 @@ ligas:
   PARAGUAY-SERIE-A: Paraguay. Division Profesional
   URUGUAY-SERIE-A: Uruguay. Primera División
   VENEZUELA-SERIE-A: Venezuela. Primera División
+  PANAMA-SERIE-A: Panama. LPF
+
+# PERTENENCIA DE CADA EQUIPO A SU LIGA ACTUAL (decidido el 2026-10-31).
+# Los exports de Diego ("TorneoXTorneo", 2026-10-27) cubren los ÚLTIMOS 12 MESES,
+# no la temporada: cada liga trae también a los descendidos y ascendidos de la
+# temporada anterior y a los jugadores que ya se fueron, con el club ACTUAL como
+# equipo y los minutos que jugaron en ESA liga. Regla:
+#   · un equipo es de una liga si suma ahí ≥ `minimo` × los minutos del equipo
+#     mediano de esa liga (los equipos "completos": ≥ 10 filas);
+#   · cada fila va con la liga ACTUAL de su equipo (`liga_actual`). El score se
+#     calcula en la liga del archivo, pero al comparar entre ligas se aplica el
+#     factor de la liga actual: un descendido pesa menos, un ascendido más;
+#   · si el equipo no es de ninguna liga cubierta (se fue al exterior, o descendió
+#     a una 2.ª que no tenemos), la fila se EXCLUYE;
+#   · las filiales ("Aucas U20") cuentan como su club;
+#   · con menos de `min_equipos` equipos completos el export es parcial y no se
+#     infiere nada: todos los equipos son de esa liga.
+# `manual`: equipo → clave de `ligas` (o null para excluirlo). Manda sobre la regla.
+pertenencia:
+  minimo: 0.4
+  min_equipos: 8
+  filial: '\s+U\d{2}$'
+  manual: {}
 
 identificacion:
   jugador: Jugador

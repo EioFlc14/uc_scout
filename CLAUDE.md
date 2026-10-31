@@ -23,10 +23,10 @@ liga y equipo listo para los factores del club, **datos reales de liga entera
 (CSV de temporada de SICS de 14 países, 27 liga × temporada, 7.814 evaluables) y
 568 exports de Wyscout de los 16 planteles de Serie A y 3 de Argentina 2.ª,
 parser del export de liga entera de Wyscout e informe del plantel para el cuerpo
-técnico**, 122 tests en verde** (§7.2, puntos 10 a 23). Falta: los JSON, la
+técnico, y Wyscout de liga entera para las siete ligas del alcance**, 125 tests en verde** (§7.2, puntos 10 a 24). Falta: los JSON, la
 re-exportación de liga de Stalin, decidir qué se hace con EA FC (§6), la sesión
 con el cuerpo técnico (§7.3), decidir y entrenar el modelo neuronal del TFM
-**Última actualización:** 2026-10-25
+**Última actualización:** 2026-10-31
 
 ---
 
@@ -44,7 +44,8 @@ Un sistema que evalúa jugadores —los propios y los de otras ligas— contra e
 El sistema ordena y prioriza; la decisión final es del cuerpo técnico.
 
 **Ligas en alcance:** Ecuador Serie A y B, Uruguay 1.ª, Colombia 1.ª, Panamá LPF,
-Venezuela 1.ª.
+Venezuela 1.ª y **Argentina 2.ª (Primera Nacional)**, que faltaba en esta lista
+aunque ya se trataba como mercado (§4.12; añadida el 2026-10-31).
 
 **Contexto académico (2026-09-27):** el proyecto es el **Trabajo de Fin de Máster
 de una maestría en inteligencia artificial aplicada al deporte**. Por eso el
@@ -92,6 +93,25 @@ acepta los tres tipos a la vez (§7.2 punto 21).
 | `Data_WyScout/Descargas_UC` | **exports de liga entera de Wyscout** ("Stalin"): una fila por jugador con totales, /90 y % de temporada, 113-115 columnas, más valor de mercado, contrato, altura y pasaporte. 2026: Ecuador A y B, Argentina A y B, Chile, Colombia, Paraguay, Uruguay, Venezuela; también 2025 (más Brasil A y B) y 2024. **Las de 2026 son una foto de fin de mayo** (máx. 15 partidos). Mezcla además **listas del club**: `2da Altura`, `Jugadores Ofrecidos 2024/2025`, `Lista 2025`, `Otras Ligas 2026`, `Jugadores San Antonio 2024` | solo en `_drive/`: **otro formato, sin integrar** (§6) |
 | `Data_EA&FM` | **EA FC**, no FM: `eafc_15-24` (180.021 cartas FIFA 15-24; Ecuador como `Liga Pro` desde FIFA 21) y tres de EA FC 26 (`v1` y `v2` son la misma base de 16.228 con otro formato; `v3`, 18.405 al estilo sofifa). Ratings del videojuego, no datos de partido | solo en `_drive/`: **sin integrar** (§6) |
 
+**Tercera descarga, 2026-10-31: exports de liga de Wyscout de Diego**
+(`Data_WyScout/Descargas_DJ/TorneoXTorneo`, subidos el 2026-10-27; §7.2 punto 24).
+Un export de liga entera por país, con la **misma plantilla de 115 columnas que los
+de Stalin**: siguen faltando las 16 columnas de `no_disponibles`. Se bajaron solo
+las siete ligas del alcance (§1) y son la base de Wyscout en todas, Ecuador A
+incluida, para tener un solo estándar.
+
+| Rasgo | Qué es |
+|---|---|
+| Período | **Últimos 12 meses** (~2025-10-27 → 2026-10-27), no la temporada: medido contra los exports por jugador, el 85 % de los minutos encaja con esa ventana y solo el 55 % con LigaPro 2026. Los minutos son solo de esa liga, sin copas |
+| `_v1`, `_v2`, `_v3` | **Cortes por edad** (Wyscout no exporta más de ~490 filas): en Ecuador A, 16-30 y 30-41. Los de la edad del corte salen en los dos, idénticos (43 en Ecuador A) |
+| Equipo | El club **actual** del jugador. Por eso aparecen descendidos y ascendidos de 2025 y jugadores que ya se fueron, con sus minutos en esa liga |
+| Mínimo de minutos | **400'**: por debajo, Wyscout deja vacías todas las métricas (en Panamá y Argentina 2.ª, 45') |
+
+Ligas descargadas del Drive: Ecuador A y B, Uruguay, Colombia, Panamá, Venezuela y
+Argentina 2.ª,
+en `data/raw/wyscout_liga/` como `wyscout_liga_<LIGA>_2026_2026-10-27_v<n>.xlsx`.
+El resto de países de la carpeta, fuera del alcance, no se bajó.
+
 **Faltan respecto de lo anunciado:** SICS de **México** (ninguna división), **Brasil
 1.ª** y **Argentina 2.ª** — el archivo "Argentina 2 Div Clausura" sigue siendo la
 Clausura de Primera.
@@ -115,6 +135,45 @@ El club trabaja con **ocho puestos específicos** sobre un 4-3-3:
 - **3 ALTURA** = jugador entre líneas, más cerca del área.
 - El PDF no distingue lateral derecho/izquierdo ni extremo derecho/izquierdo:
   un solo perfil por par.
+
+#### Qué posición de Wyscout va a cada puesto del club
+
+Fuente: `config/puestos.yaml` (sección `wyscout`), que es lo que usa el sistema;
+esta tabla es su foto del 2026-10-31. **"A validar"** = traducción nuestra, sin
+confirmar por el club. Cambiar una es editar el YAML.
+
+| Puesto del club | Códigos de Wyscout | Qué son | A validar |
+|---|---|---|---|
+| **Arquero** | `GK` | arquero | — |
+| **Central** | `CB` · `LCB` · `RCB` · `LCB3` · `RCB3` | central; izquierdo / derecho; izquierdo / derecho de una línea de 3 | — |
+| **Lateral** | `LB` · `RB` | lateral izquierdo / derecho | — |
+| | `LB5` · `RB5` | lateral de una línea de 5 | sí |
+| | `LWB` · `RWB` | carrilero izquierdo / derecho | sí: ¿lateral o extremo? |
+| **Mediocentro** | `DMF` | pivote único | — |
+| | `LDMF` · `RDMF` | doble pivote | sí: ¿mediocentro o 2 altura? |
+| **2 altura** | `LCMF3` · `RCMF3` | interior de un medio de 3 (el 4-3-3 del club) | — |
+| | `LCMF` · `RCMF` | medio centro de un medio de dos | sí |
+| **3 altura** | `AMF` | mediapunta central, entre líneas | — |
+| **Extremo** | `LW` · `RW` · `LWF` · `RWF` | extremo; extremo adelantado del tridente | — |
+| | `LAMF` · `RAMF` | mediapunta abierto | sí: ¿extremo o 3 altura? |
+| **Delantero** | `CF` | delantero centro | — |
+| | `SS` | segundo delantero (aún no visto en los datos) | sí: ¿delantero o 3 altura? |
+
+Cómo se elige el puesto de un jugador en la temporada:
+
+- **Export por jugador** (partido a partido): cada partido aporta sus minutos al
+  puesto de su código; si trae varios, a partes iguales. El puesto de la temporada
+  es el de más minutos (§5.21).
+- **Export de liga** (una fila por jugador): la columna trae hasta tres códigos y
+  **manda el primero**, que es su posición principal: coincide con el puesto de más
+  minutos en el 93 % de 331 jugadores de Serie A cotejados con su export por
+  jugador (verificado el 2026-10-31). Repartir entre los tres acertaba el 82 % y
+  sesgaba hacia 2 altura: en un empate Mediocentro / 2 altura ganaba el orden
+  alfabético.
+
+SICS tiene su propia tabla en el mismo archivo (`sics_csv`, más `config/formaciones_sics.yaml`
+para el JSON). Allí **no existe el 2 altura**: su posición detallada no distingue
+interior de pivote, y todo cae en Mediocentro (§6).
 
 ### 3.2 Criterios
 
@@ -1589,6 +1648,21 @@ criterio del club menciona.
     parte del vector del proveedor con dato en el grupo. El dashboard lista esos
     criterios en el ranking.
 
+    **Matiz del 2026-10-31: en Wyscout el hueco de grupo se resuelve por
+    indicador, no por criterio.** Si una **columna** falta en toda la liga (las 16
+    que el export de liga no trae), salen solo los indicadores que la usan y el
+    criterio se calcula con los demás, que pesan igual entre sí (`CB_004` pasa de 6
+    indicadores a 4). El criterio solo queda sin dato si se le caen todos: hoy, los
+    dos de despejes orientados (`CB_006`, `FB_008`). Con la regla anterior se caían
+    32 de 55 criterios y al central le quedaba el 2 % del perfil; ahora, el 70 %.
+    Se activa con `hueco_de_grupo: quitar_indicador` en
+    `config/indicadores_wyscout.yaml`. **SICS sigue con la regla anterior**: sus 15
+    criterios de zona y secuencia se definen por las derivadas del JSON, y medirlos
+    sin ellas repetiría otros criterios del puesto (§7.2 punto 14). A cambio,
+    algunos criterios de Wyscout se miden con menos señal: `DM_002` queda con 1 de 4
+    indicadores, `CB_001`, `CB_004`, `FB_001` y `FB_004` quedan con los mismos 4, y
+    los de continuidad pierden los balones perdidos (§5.17, a revisar).
+
     En la salida del motor, por perfil: `puntos` (0-100 sobre el vector
     ajustado), `cobertura` (parte del vector ajustado con dato en ese jugador) y
     `peso_medible` (parte del vector original del club que el proveedor puede
@@ -1778,6 +1852,10 @@ Del proveedor y sus límites:
       Stalin**: re-exportar al día y añadir las columnas que faltan (mensaje enviado vía
       Diego). Y confirma de paso la pregunta de más arriba: **sí hay export masivo por
       liga en Wyscout**.
+      **Resuelto el 2026-10-31 (decisión del autor):** se integran los de Diego
+      (`TorneoXTorneo`) para las siete ligas del alcance, tal como vienen —12 meses, sin las 16
+      columnas— (§2, §7.2 punto 24). Queda abierto si Diego puede re-exportar por
+      temporada 2026, con las columnas y con un mínimo de minutos más bajo.
 - [ ] **¿Qué papel tiene EA FC?** Son ratings de videojuego (ritmo, aceleración,
       sprint…), no eventos. Tentador para `WG_014` / `FB_016` (velocidad), pero eso
       es exactamente "rellenar un hueco con otra cosa" (§4.14, §5.16): una nota de EA
@@ -2364,6 +2442,48 @@ de esa decisión.
       ~5 s. Lo que agotó la memoria el 2026-10-25 fue un recorrido de cientos de vistas en
       un solo proceso de prueba, no el uso normal.
 
+24. ~~**Wyscout de liga entera para las siete ligas (exports de Diego).**~~ **Hecho el
+    2026-10-31.** Qué traen, en §2.
+
+    - **Las siete ligas del alcance, un solo estándar**: los 15 archivos de
+      `TorneoXTorneo` van a `data/raw/wyscout_liga/` y mandan en su liga × temporada
+      (`2026`), también en Ecuador A, donde sustituyen a los 16 planteles por jugador
+      (que siguen dando el resto de la carrera). Ojo: la temporada se rotula `2026`
+      pero es una **ventana de 12 meses**.
+    - **Trozos por edad** (`ingest/wyscout_liga.combinar`): se juntan, se quitan las
+      filas idénticas (43) y los ids se rehacen sobre el conjunto. Un jugador que sale
+      en dos ligas (un descendido) conserva su id.
+    - **Pertenencia de cada equipo** (`pertenencia`, regla en
+      `config/export_wyscout_liga.yaml`): un equipo es de una liga si suma ahí ≥ 40 %
+      de los minutos del equipo mediano. Salen 16 equipos en Ecuador A (los mismos 16
+      planteles), 12 en B, 16 en Uruguay, 20 en Colombia, 12 en Panamá y 14 en
+      Venezuela. **Se excluyen 494 filas** de equipos que no son de ninguna liga
+      cubierta: los que se fueron al exterior y los descendidos a una 2.ª que no
+      tenemos (Envigado y Unión Magdalena; River Plate y Plaza Colonia; Chacaritas e
+      Imbabura). Las filiales (`Aucas U20`) cuentan como su club. Correcciones a mano
+      en `pertenencia.manual`. **Quien se fue a otra liga cubierta se queda** en el
+      ranking de su liga anterior, con su club nuevo (decidido el 2026-10-31): el
+      primer central de Ecuador A, J. Ontaneda, juega hoy en Águilas Doradas.
+    - **Ascendidos y descendidos** (decisión del autor): sus filas se puntúan en la
+      liga del archivo, pero llevan `liga_actual`, y al comparar entre ligas se les
+      aplica **el factor de la liga en que juegan ahora** (`contexto.ajustar`,
+      `ligas_actuales`): un descendido pesa menos, un ascendido más. Son 203 filas.
+      Un descendido sale dos veces en el ranking entre ligas: con su tramo en A y
+      con su tramo en B, los dos con el factor de B.
+    - **Mínimo de 400' del export**: por debajo no hay métricas; esas 967 filas no se
+      puntúan (se cuentan en el manifiesto). Con ellas en 0, los puntos medios
+      bajaban a 26-41 en vez de 50.
+    - **Puesto = 1.ª posición del export** (§3.1): 93 % de acierto frente al 82 %, y
+      sin el sesgo hacia 2 altura (había 127 de 2 altura y 7 mediocentros en Ecuador A;
+      ahora 54 y 26).
+    - **Hueco de grupo por indicador en Wyscout** (§5.18, matiz del 2026-10-31).
+    - Resultado: Ecuador A 381 evaluables, B 294, Uruguay 359, Colombia 480, Panamá
+      400, Venezuela 327, **Argentina 2.ª 1.042** (36 equipos, añadida al alcance el
+      mismo día); media 50 y cobertura 1 en todos los puestos. Cobertura por
+      perfil: la de la columna "con las 16 columnas" menos `CB_006` / `FB_008`
+      (central de área 70 %, arquero 84 %, lateral defensivo 55 %). 125 tests en
+      verde.
+
 ### 7.3 La prueba que decide si el mapeo sirve
 
 15. **Calcular los criterios del plantel de la Cato y enseñárselos al cuerpo
@@ -2524,6 +2644,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-10-31 | **Wyscout de liga entera para las siete ligas** → §2, §3.1, §5.18, §7.2 punto 24. Los exports de Diego (`TorneoXTorneo`) pasan a ser la base de Wyscout en Ecuador A y B, Uruguay, Colombia, Panamá, Venezuela y Argentina 2.ª (que se suma al alcance de §1), aunque cubren 12 meses y no traen las 16 columnas (decisión del autor). En Wyscout, una columna que falta en toda la liga quita solo sus indicadores, no el criterio. Pertenencia de equipos por minutos: fuera los que se fueron a ligas no cubiertas, y ascendidos y descendidos con el factor de su liga actual. Hallados el mínimo de 400' del export y el sesgo de puesto hacia 2 altura; corregidos. Tabla de posiciones Wyscout → puesto del club en §3.1. 125 tests en verde. |
 | 2026-10-25 | **Documentos al día** → §7.2 punto 23. Regenerados `Calculo_del_score.md`, el documento del gerente (`Metricas_nuevas_y_decisiones.md`), `Flujo_del_sistema.md`, `Preguntas_club.txt` y los cinco Excel de `analysis/`. Alias de SICS para Uruguay, Colombia y Venezuela y las 12 ligas nuevas en `pesos_contexto.yaml`, sin factor. Corregidas cifras de §4.9 que venían desfasadas desde septiembre. |
 | 2026-10-25 | **Informe del plantel, hueco de grupo y export de liga de Wyscout** → §5.18, §7.2 punto 23. Informe de la Cato para el cuerpo técnico (`Informe_plantel_Cato.xlsx`). Los criterios sin dato en todo un grupo se reparten como lo no medible (decisión del autor): antes los puntos de SICS se hundían en proporción a lo que falta sin JSON. Corregido `CB_005` de Wyscout, que usaba el minuto de la amarilla en vez del conteo. Motor ~2× más rápido, mismo resultado. Parser del export de liga de Wyscout con cada columna verificada contra el export por jugador; sus archivos esperan la re-exportación de Stalin. 122 tests en verde. |
 | 2026-10-25 | **Segunda descarga del Drive** → §2, §7.2 punto 22. SICS de 14 países (26 CSV nuevos, en español: diccionario ES→EN en `config/sics_csv_es.yaml`; `Despejes` resulta ser `Claims`), los 16 planteles de Serie A y 3 de Argentina 2.ª en Wyscout, y sin integrar los Excel de liga entera de Wyscout y EA FC (§6). Corregidos: delantero sin posición detallada, partido sin marcador, archivos `undefined` y de plantilla de arquero, homónimos numerados, dos apellidos frente a uno. Tabla maestra ~10× más rápida con resultado idéntico. 7.814 evaluables en SICS. Faltan SICS de México, Brasil 1.ª y Argentina 2.ª. 117 tests en verde. |

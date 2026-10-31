@@ -57,7 +57,11 @@ def parsear(crudo: dict) -> pd.DataFrame:
     out = pd.DataFrame({
         'jugador_wyscout': df[ide['jugador']].astype(str).str.strip(),
         'equipo': df[ide['equipo']].astype(str).str.strip(),
-        'posicion': df[ide['posicion']].where(df[ide['posicion']].notna()),
+        # En el export de liga la 1.ª posición es la principal de la temporada:
+        # coincide con el puesto de más minutos en 93 % de 331 jugadores de Serie A
+        # (frente al 82 % repartiendo entre todas; verificado el 2026-10-31).
+        'posicion': df[ide['posicion']].where(df[ide['posicion']].notna()).str.split(',').str[0].str.strip(),
+        'posiciones': df[ide['posicion']].where(df[ide['posicion']].notna()),
         'minutos': minutos,
         'partidos': pd.to_numeric(df[ide['partidos']], errors='coerce'),
     })
@@ -78,3 +82,63 @@ def parsear(crudo: dict) -> pd.DataFrame:
         out[k] = df[c].to_numpy() if c in df else None
     return out.assign(liga=m['liga'], temporada=m['temporada'], corte=m['corte'],
                       archivo=crudo['archivo']).reset_index(drop=True)
+
+
+def _ids(df: pd.DataFrame) -> pd.Series:
+    base = df.equipo + '/' + df.jugador_wyscout
+    n = base.groupby([df.liga, df.temporada, base]).cumcount()
+    return ID + base + n.map(lambda i: f' ({i + 1})' if i else '')
+
+
+def pertenencia(wl: pd.DataFrame, cfg: dict | None = None) -> pd.Series:
+    """Liga actual (competición) de cada fila, o None si su equipo no es de ninguna
+    liga cubierta. Regla en `pertenencia` de config/export_wyscout_liga.yaml."""
+    cfg = cfg or config()
+    p = cfg['pertenencia']
+    club = wl.equipo.str.replace(p['filial'], '', regex=True)
+    t = wl.groupby([wl.temporada, wl.liga, club]).agg(filas=('minutos', 'size'), minutos=('minutos', 'sum'))
+    t.index.names = ['temporada', 'liga', 'club']
+    miembro = {}
+    for (temp, liga), g in t.groupby(level=['temporada', 'liga']):
+        completos = g[g.filas >= 10]
+        clubes = g.index.get_level_values('club')
+        if len(completos) < p['min_equipos']:
+            sel = clubes                                  # export parcial: no se infiere
+        else:
+            sel = clubes[(g.minutos >= p['minimo'] * completos.minutos.median()).to_numpy()]
+        for c in sel:
+            miembro.setdefault((temp, c), set()).add(liga)
+    ligas = config()['ligas']
+    manual = {k: (ligas[v] if v else None) for k, v in (p.get('manual') or {}).items()}
+
+    def actual(temp, liga, c):
+        if c in manual:
+            return manual[c]
+        m = miembro.get((temp, c), set())
+        if liga in m:
+            return liga
+        return next(iter(m)) if len(m) == 1 else None    # ninguna, o ambigua: fuera
+    return pd.Series([actual(*k) for k in zip(wl.temporada, wl.liga, club)], index=wl.index)
+
+
+def combinar(partes: list[pd.DataFrame]) -> tuple[pd.DataFrame, dict]:
+    """Junta los archivos de liga (una liga puede venir en trozos por edad, que se
+    pisan en la edad del corte), quita las filas repetidas, rehace los ids y deja
+    solo los jugadores cuyo equipo es de una liga cubierta (`pertenencia`)."""
+    wl = pd.concat(partes, ignore_index=True)
+    datos = [c for c in wl.columns if c not in ('jugador_id', 'archivo')]
+    wl = wl.drop_duplicates(subset=datos).reset_index(drop=True)
+    wl['jugador_id'] = _ids(wl)
+    wl['liga_actual'] = pertenencia(wl)
+    fuera = wl.liga_actual.isna()
+    # El export puede llevar un mínimo de minutos para las métricas (los de Diego,
+    # 400'): por debajo, Wyscout deja vacías TODAS las columnas. Sin una sola métrica
+    # no hay nada que puntuar; con todo en 0 hundirían su grupo.
+    metricas = [c for c, r in config()['columnas'].items() if 'por90' in r and c in wl]
+    vacio = ~fuera & wl[metricas].isna().all(axis=1) & (wl.minutos > 0)
+    info = {'repetidas': int(sum(len(p) for p in partes) - len(wl)),
+            'excluidos_fuera_de_cobertura': wl[fuera].groupby('liga').size().to_dict(),
+            'de_otra_liga_actual': wl[~fuera & (wl.liga_actual != wl.liga)].groupby('liga').size().to_dict(),
+            'sin_metricas': {l: {'jugadores': int(len(g)), 'minutos_max': int(g.minutos.max())}
+                             for l, g in wl[vacio].groupby('liga')}}
+    return wl[~fuera & ~vacio].reset_index(drop=True), info

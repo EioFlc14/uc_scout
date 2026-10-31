@@ -83,7 +83,7 @@ ligas:
       wyscout: [Argentina. Liga Profesional de Fútbol]
   Argentina Primera Nacional:
     factor: null
-    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    nota: en el alcance desde el 2026-10-31 (§1); pendiente de definir con el club
     alias:
       sics: []
       wyscout: [Argentina. Primera Nacional]

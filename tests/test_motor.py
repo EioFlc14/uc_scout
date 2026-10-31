@@ -99,7 +99,8 @@ def test_hueco_del_grupo_se_reparte_y_el_del_jugador_no():
     el proveedor no mide: cobertura 1 y la media vuelve a 50. Sin dato en UN jugador
     → cuenta 0 y le baja la cobertura (decidido el 2026-10-25, §5.18)."""
     d = centrales()
-    d['Defensive Actions in Own Box'] = np.nan               # CB_001 sin dato en todos
+    d[['Defensive Actions in Own Box', 'Defensive Duels in Own Box',
+       'Defensive Duels Won in Own Box']] = np.nan            # CB_001 sin dato en todos
     r = puntuar(temporada(d, 'jugador', 'liga', 'temporada', COLS), 'sics', umbral_minutos=0)
     assert (r.criterios[r.criterios.criterio_id == 'CB_001'].estado == 'sin_dato').all()
     p = r.perfiles[r.perfiles.perfil == 'central_area']
@@ -118,6 +119,37 @@ def test_hueco_del_grupo_se_reparte_y_el_del_jugador_no():
     p = r.perfiles[r.perfiles.perfil == 'central_area'].set_index('jugador')
     assert p.loc['J3', 'cobertura'] < 0.99 and np.allclose(p.drop('J3').cobertura, 1)
     assert np.allclose(p.peso_grupo, 1)
+
+
+def test_indicador_sin_dato_en_el_grupo_sale_del_criterio(monkeypatch):
+    """Con `hueco_de_grupo: quitar_indicador` (Wyscout), una columna que la liga no
+    trae (vacía en TODO el grupo) quita solo los indicadores que la usan y el
+    criterio se calcula con los demás (2026-10-31). Sin esa opción (SICS) el
+    criterio entero queda sin dato. Si falta en UN jugador, su criterio sin dato."""
+    d = centrales()
+    d['Ball Recoveries'] = np.nan                            # 1 de los 6 indicadores de CB_004
+    r = puntuar(temporada(d, 'jugador', 'liga', 'temporada', COLS), 'sics', umbral_minutos=0)
+    assert (r.criterios[r.criterios.criterio_id == 'CB_004'].estado == 'sin_dato').all()
+
+    from uc_scout.scoring import motor
+    leer = motor._yaml
+    monkeypatch.setattr(motor, '_yaml', lambda n: {**leer(n), 'hueco_de_grupo': 'quitar_indicador'}
+                        if n == 'indicadores_sics.yaml' else leer(n))
+    r = puntuar(temporada(d, 'jugador', 'liga', 'temporada', COLS), 'sics', umbral_minutos=0)
+    c = r.criterios[r.criterios.criterio_id == 'CB_004'].set_index('jugador')
+    assert (c.estado == 'medido').all()
+    i = r.indicadores[r.indicadores.criterio_id == 'CB_004']
+    assert i[i.indicador == 'recuperaciones_90'].hueco_grupo.all()
+    assert not i[i.indicador != 'recuperaciones_90'].hueco_grupo.any()
+    resto = i[i.indicador != 'recuperaciones_90'].groupby('jugador').percentil.mean()
+    assert np.allclose(c.score.reindex(resto.index), resto)
+    assert c.score.idxmax() == 'J0'
+
+    d = centrales()
+    d.loc[d.jugador == 'J3', 'Ball Recoveries'] = np.nan     # solo un jugador
+    r = puntuar(temporada(d, 'jugador', 'liga', 'temporada', COLS), 'sics', umbral_minutos=0)
+    c = r.criterios[r.criterios.criterio_id == 'CB_004'].set_index('jugador')
+    assert c.loc['J3', 'estado'] == 'sin_dato' and (c.drop('J3').estado == 'medido').all()
 
 
 def test_umbral_y_nulos():
