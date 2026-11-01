@@ -1,0 +1,160 @@
+# EXPORT DE LIGA ENTERA DE WYSCOUT → COLUMNAS DEL EXPORT POR JUGADOR
+# Archivo editado a mano (no lo genera gen_config.py).
+#
+# El export de liga (búsqueda avanzada; los "Descargas_UC" de Stalin, §2) trae una
+# fila por jugador con la temporada agregada: totales, valores por 90 y porcentajes.
+# El sistema habla los nombres del export por jugador ("Player stats", partido a
+# partido), así que cada columna se reconstruye como un total de temporada:
+#
+#   total: <col>             la columna ya es el total
+#   por90: <col>             total = valor/90 × minutos / 90
+#   pct: <col>, de: <base>   logrados = % / 100 × total de <base> (ya reconstruida)
+#
+# VERIFICADO el 2026-10-25 cruzando los dos formatos sobre los mismos jugadores:
+# Serie A 2026, export de liga con corte al 2026-05-23 (el día en que 224 jugadores
+# tienen exactamente los mismos minutos en los dos) frente a la suma de sus partidos
+# hasta esa fecha; 212 jugadores sin homónimos. Las incluidas tienen error relativo
+# mediano ≤ 2 % y total de la liga a ±4 %; casi todas ≤ 0,2 % y ±1 %. Lo que no es
+# exacto encaja con correcciones de Wyscout posteriores al corte y con el redondeo
+# a dos decimales de los /90.
+#
+# NO son la misma métrica, aunque lo parezcan (rechazadas en el cruce):
+#   · "Posesión conquistada después de una entrada" ≠ Entradas a ras de suelo logradas (+164 %)
+#   · "Jugadas claves/90" ≠ Asistencias a tiro (−55 %); "Desmarques/90" tampoco
+#   · "Ataque en profundidad/90" y "Aceleraciones/90" ≠ Carreras en profundidad: esa
+#     es "Carreras en progresión/90" (error 0,2 %)
+#
+# Cuidado con el export por jugador: `Tarjeta amarilla` es el MINUTO de la tarjeta
+# y `Tarjetas amarillas` el conteo (por eso se corrigió CB_005 el 2026-10-25).
+
+version: '2026-10-25'
+
+# Nombre de archivo: wyscout_liga_<LIGA>_<temporada>_<corte>.xlsx (§8). <LIGA> es una
+# de estas claves, y su valor es la competición tal como la escribe el export por
+# jugador, para que los dos formatos caigan en el mismo grupo de comparación.
+# Solo Ecuador Serie A está verificada con jugadores en común; las demás salen de
+# los nombres que usa el export por jugador.
+ligas:
+  ECUADOR-SERIE-A: Ecuador. Liga Pro
+  ECUADOR-SERIE-B: Ecuador. Liga Pro Serie B
+  ARGENTINA-SERIE-A: Argentina. Liga Profesional de Fútbol
+  ARGENTINA-SERIE-B: Argentina. Primera Nacional
+  BRASIL-SERIE-A: Brazil. Serie A
+  BRASIL-SERIE-B: Brazil. Serie B
+  CHILE-SERIE-A: Chile. Primera División
+  COLOMBIA-SERIE-A: Colombia. Liga BetPlay
+  PARAGUAY-SERIE-A: Paraguay. Division Profesional
+  URUGUAY-SERIE-A: Uruguay. Primera División
+  VENEZUELA-SERIE-A: Venezuela. Primera División
+  PANAMA-SERIE-A: Panama. LPF
+
+# PERTENENCIA DE CADA EQUIPO A SU LIGA ACTUAL (decidido el 2026-10-31).
+# Los exports de Diego ("TorneoXTorneo", 2026-10-27) cubren los ÚLTIMOS 12 MESES,
+# no la temporada: cada liga trae también a los descendidos y ascendidos de la
+# temporada anterior y a los jugadores que ya se fueron, con el club ACTUAL como
+# equipo y los minutos que jugaron en ESA liga. Regla:
+#   · un equipo es de una liga si suma ahí ≥ `minimo` × los minutos del equipo
+#     mediano de esa liga (los equipos "completos": ≥ 10 filas);
+#   · cada fila va con la liga ACTUAL de su equipo (`liga_actual`). El score se
+#     calcula en la liga del archivo, pero al comparar entre ligas se aplica el
+#     factor de la liga actual: un descendido pesa menos, un ascendido más;
+#   · si el equipo no es de ninguna liga cubierta (se fue al exterior, o descendió
+#     a una 2.ª que no tenemos), la fila se EXCLUYE;
+#   · las filiales ("Aucas U20") cuentan como su club;
+#   · con menos de `min_equipos` equipos completos el export es parcial y no se
+#     infiere nada: todos los equipos son de esa liga.
+# `manual`: equipo → clave de `ligas` (o null para excluirlo). Manda sobre la regla.
+pertenencia:
+  minimo: 0.4
+  min_equipos: 8
+  filial: '\s+U\d{2}$'
+  manual: {}
+
+identificacion:
+  jugador: Jugador
+  equipo: Equipo durante el período seleccionado
+  equipo_actual: Equipo
+  posicion: Posición específica
+  minutos: Minutos jugados
+  partidos: Partidos jugados
+
+# Datos de mercado que trae el export; se guardan con el jugador, no puntúan.
+mercado:
+  edad: Edad
+  valor_eur: Valor de mercado
+  contrato_hasta: Vencimiento contrato
+  pais_nacimiento: País de nacimiento
+  pasaporte: Pasaporte
+  pie: Pie
+  altura_cm: Altura
+  peso_kg: Peso
+  cedido: En préstamo
+
+columnas:
+  Goles: {total: Goles}
+  xG: {total: xG}
+  Asistencias: {total: Asistencias}
+  xA: {total: xA}
+  Tiros: {total: Remates}
+  Tiros a puerta: {pct: 'Tiros a la portería, %', de: Tiros}
+  Tarjetas amarillas: {total: Tarjetas amarillas}
+  Tarjetas rojas: {total: Tarjetas rojas}
+  Duelos: {por90: Duelos/90}
+  Duelos ganados: {pct: 'Duelos ganados, %', de: Duelos}
+  Duelos defensivos: {por90: Duelos defensivos/90}
+  Duelos defensivos ganados: {pct: 'Duelos defensivos ganados, %', de: Duelos defensivos}
+  Duelos aéreos: {por90: Duelos aéreos en los 90}
+  Duelos aéreos ganados: {pct: 'Duelos aéreos ganados, %', de: Duelos aéreos}
+  Duelos ofensivos: {por90: Duelos atacantes/90}
+  Duelos ofensivos ganados: {pct: 'Duelos atacantes ganados, %', de: Duelos ofensivos}
+  Entradas a ras de suelo: {por90: Entradas/90}
+  Interceptaciones: {por90: Interceptaciones/90}
+  Faltas: {por90: Faltas/90}
+  Faltas recibidas: {por90: Faltas recibidas/90}
+  Regates: {por90: Regates/90}
+  Regates logrados: {pct: 'Regates realizados, %', de: Regates}
+  Toques en el área de penalti: {por90: Toques en el área de penalti/90}
+  Carreras en profundidad: {por90: Carreras en progresión/90}
+  Pases recibidos: {por90: Pases recibidos /90}
+  Pases: {por90: Pases/90}
+  Pases logrados: {pct: 'Precisión pases, %', de: Pases}
+  Pases hacia adelante: {por90: Pases hacia adelante/90}
+  Pases hacia adelante logrados: {pct: 'Precisión pases hacia adelante, %', de: Pases hacia adelante}
+  Pases largos: {por90: Pases largos/90}
+  Pases largos logrados: {pct: 'Precisión pases largos, %', de: Pases largos}
+  Second assists: {por90: Second assists/90}
+  Pases en el último tercio: {por90: Pases en el último tercio/90}
+  Pases en el último tercio logrados: {pct: 'Precisión pases en el último tercio, %', de: Pases en el último tercio}
+  Pases hacia el área de penalti: {por90: Pases al área de penalti/90}
+  # el rótulo dice "área pequeña", pero es la precisión de los pases al área de penalti (0,0 %)
+  Pases hacia el área de penalti precisos: {pct: 'Pases hacía el área pequeña, %', de: Pases hacia el área de penalti}
+  Pases en profundidad: {por90: Pases en profundidad/90}
+  Pases en profundidad logrados: {pct: 'Precisión pases en profundidad, %', de: Pases en profundidad}
+  Centros: {por90: Centros/90}
+  Centros precisos: {pct: 'Precisión centros, %', de: Centros}
+  Goles recibidos: {total: Goles recibidos}
+  Remates en contra: {total: Remates en contra}
+  Paradas: {pct: 'Paradas, %', de: Remates en contra}
+  Salidas: {por90: Salidas/90}          # verificada en arqueros, los únicos que la usan
+  xCG: {total: xG en contra}
+
+# Columnas que usan los indicadores de Wyscout y que la plantilla del export de
+# liga no trae (pedidas a Stalin el 2026-10-25). Quedan nulas: el criterio que las
+# use sale sin dato para todo el grupo, y su peso se reparte (§5.18).
+no_disponibles:
+  - Despejes
+  - Balones perdidos
+  - Balones perdidos en propia mitad
+  - Balones recuperados
+  - Balones recuperados en mitad adv.
+  - Duelos por balón perdido
+  - Duelos por balón perdido ganados
+  - Entradas a ras de suelo logradas
+  - Acciones totales
+  - Acciones logradas
+  - Asistencias a tiro
+  - Fuera de juego
+  - Saques de meta
+  - Saques de meta cortos
+  - Saques de meta largos
+  - Paradas de reflejos

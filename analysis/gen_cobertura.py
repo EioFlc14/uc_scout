@@ -130,7 +130,7 @@ WY = {
     'Regates': 'Regates / logrados', 'Regates logrados': 'Regates / logrados (2ª col)',
     'Remates en contra': 'Remates en contra', 'Salidas': 'Salidas',
     'Saques de meta cortos/largos': 'Saques de meta cortos + Saques de meta largos',
-    'Tarjetas': 'Tarjeta amarilla + Tarjeta roja',
+    'Tarjetas': 'Tarjetas amarillas + Tarjetas rojas',
     'Tiros': 'Tiros / logrados', 'Tiros logrados': 'Tiros / logrados (2ª col)',
     'Tiros por pie no disponibles en este archivo': None,
     'Toques en área': 'Toques en el área de penalti',

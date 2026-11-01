@@ -14,6 +14,13 @@ proveedor: wyscout
 
 metricas_modelo: [xG, xA, xCG]
 
+# Indicador sin dato en TODO un grupo (el export de liga no trae su columna, §2):
+# `quitar_indicador` = sale del criterio y el criterio se calcula con los demás
+# (decidido el 2026-10-31). Si se le caen todos, el criterio es hueco del grupo y
+# su peso se reparte (§5.18). La alternativa, `anular_criterio`, deja el criterio
+# entero sin dato en ese grupo.
+hueco_de_grupo: quitar_indicador
+
 criterios:
   GK_005:
     indicadores:
@@ -209,7 +216,7 @@ criterios:
       - {id: entradas_90, tipo: por90, num: Entradas a ras de suelo}
       - *despejes
       - {id: faltas_90, tipo: por90, num: Faltas, sentido: sin_definir}
-      - {id: amarillas_90, tipo: por90, num: Tarjeta amarilla, sentido: menos}
+      - {id: amarillas_90, tipo: por90, num: Tarjetas amarillas, sentido: menos}   # 'Tarjeta amarilla' es el MINUTO de la tarjeta (2026-10-25)
 
   CB_006:
     indicadores: [*despejes]

@@ -184,8 +184,8 @@ volcar('filtros.yaml',
                                  'cupo_extranjeros': {'activo': False},
                                  'altitud': {'activo': False},
                                  'lateralidad': {'activo': False}},
-        'umbral_minutos': {'activo': True, 'minimo': 600,
-                           'nota': 'referencia, pendiente de fijar (§8 Convenciones)'}})
+        'umbral_minutos': {'activo': False, 'minimo': 0,
+                           'nota': 'sin umbral (decidido el 2026-10-08): todos los jugadores con minutos entran al análisis; el filtro de minutos se aplica en el dashboard, a demanda'}})
 
 # ---------------- verificación ----------------
 err = []

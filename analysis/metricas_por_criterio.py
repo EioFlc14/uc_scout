@@ -177,7 +177,7 @@ d('CB_004',
 
 d('CB_005',
   ['Duelos defensivos', 'Duelos defensivos ganados', 'Entradas a ras de suelo', 'Despejes',
-   'Faltas', 'Tarjeta amarilla'],
+   'Faltas', 'Tarjetas amarillas'],
   ['Defensive Duels', 'Defensive Duels Won', 'Tackles', 'Aggression Index',
    'Decisive Actions Negative', 'Yellow Cards'],
   ['ev:Duel Won', 'ev:Duel Lost', 'ev:Intercept', 'ev:Foul',

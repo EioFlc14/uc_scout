@@ -48,3 +48,54 @@ def test_config_real_bien_formada():
     assert c['ligas'][c['referencia']]['factor'] == 1.0
     for v in c['ligas'].values():
         assert set(v['alias']) <= {'sics', 'wyscout'}
+
+
+def test_un_solo_factor_por_liga_para_todos_los_puestos():
+    """El mismo score en la misma liga da el mismo ajustado, sea cual sea el puesto."""
+    p = pd.DataFrame({'jugador': ['a', 'b', 'c'], 'puntos': [70.0] * 3,
+                      'liga': ['LIGAPRO SERIE B'] * 3,
+                      'puesto': ['Central', 'Extremo', 'Arquero']})
+    r = contexto.ajustar(p, 'sics', cfg=CFG)
+    assert r.factor_liga.eq(0.8).all()
+    assert r.puntos_ajustados.eq(70 * 0.8).all()
+
+
+@pytest.mark.parametrize('factor', [{'Central': 0.9, 'Extremo': 0.8}, [0.9, 0.8], '0.8', 0, -1, True])
+def test_rechaza_factores_que_no_son_un_numero_positivo(factor):
+    cfg = {**CFG, 'ligas': {**CFG['ligas'], 'Ecuador Serie B': {'factor': factor, 'alias': {}}}}
+    with pytest.raises(ValueError, match='Ecuador Serie B'):
+        contexto.ajustar(PERF, 'sics', cfg=cfg)
+
+
+def test_referencia_vale_1():
+    cfg = {**CFG, 'ligas': {**CFG['ligas'], 'Ecuador Serie A': {'factor': 1.2, 'alias': {}}}}
+    with pytest.raises(ValueError, match='referencia'):
+        contexto.validar(cfg)
+
+
+def test_ranking_entre_ligas_de_punta_a_punta(monkeypatch):
+    """Cada uno se puntúa en su liga, se lleva a la escala de la referencia y todos
+    van a una sola lista ordenada por el ajustado. Una liga sin peso queda fuera."""
+    from uc_scout.app import datos as D
+    cfg = {'referencia': 'Ecuador Serie A',
+           'ligas': {'Ecuador Serie A': {'factor': 1.0, 'alias': {'sics': ['LIGAPRO SERIE A']}},
+                     'Uruguay Primera': {'factor': 1.10, 'alias': {'sics': ['URUGUAY PRIMERA']}},
+                     'Panama LPF': {'factor': 0.85, 'alias': {'sics': ['PANAMA LPF']}},
+                     'Venezuela Primera': {'factor': None, 'alias': {'sics': ['VENEZUELA PRIMERA']}}},
+           'equipos': {}}
+    monkeypatch.setattr(contexto, 'config', lambda: cfg)
+    filas = [('ecu', 'LIGAPRO SERIE A', 80.0), ('pan', 'PANAMA LPF', 90.0),
+             ('uru', 'URUGUAY PRIMERA', 78.0), ('ven', 'VENEZUELA PRIMERA', 99.0)]
+    per = pd.DataFrame([{'jugador': j, 'liga': l, 'temporada': '2026', 'puesto': 'Central',
+                         'perfil': 'central_area', 'puntos': p, 'cobertura': 1.0} for j, l, p in filas])
+    tem = per[['jugador', 'liga', 'temporada']].assign(minutos=1800, partidos=20)
+    jug = pd.DataFrame({'jugador_id': [j for j, _, _ in filas], 'nombre': [j.upper() for j, _, _ in filas]})
+    d = D.Datos('sics', pd.DataFrame(), pd.DataFrame(), per, jug, tem)
+
+    r, fuera = D.ranking_entre_ligas(d, '2026', 'Central', 'central_area')
+    assert list(r.jugador) == ['uru', 'ecu', 'pan']                 # el 90 de Panamá queda tercero
+    assert list(r.posicion) == [1, 2, 3]
+    assert r.puntos_ajustados.tolist() == pytest.approx([78 * 1.10, 80.0, 90 * 0.85])
+    assert 'ven' not in set(r.jugador)                              # sin peso: fuera, nunca 1
+    assert any('Venezuela' in f for f in fuera)
+    assert contexto.lectura_ajustado(cfg) == 'Qué nivel tendría este jugador si jugara en Ecuador Serie A'

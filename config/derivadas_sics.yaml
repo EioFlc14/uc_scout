@@ -46,6 +46,11 @@ parametros:
   # Lado contrario: el pase sale al menos esto del centro, en el lado opuesto al
   # lado habitual del receptor.
   lado_margen_m: 10.0
+  # Liga con CSV de TEMPORADA (pipeline): las derivadas solo salen del JSON, así
+  # que se suman a la fila de temporada de un jugador solo si sus JSON cubren al
+  # menos esta parte de sus minutos de temporada. Si no, quedan nulas: un total
+  # con partidos faltantes engaña.
+  cobertura_json_temporada: 0.95
 
 metricas:
   Defensive Actions in Own Box:

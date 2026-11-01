@@ -21,7 +21,7 @@ def test_estructura(df):
     # §4.4: 188 filas, 72 columnas, carrera 2020-11 → 2026-08, 13 competiciones
     assert len(df) == 188
     metricas = [c for c in df.columns if c not in
-                {'jugador_wyscout', 'archivo', 'local', 'visitante', 'goles_local',
+                {'jugador_id', 'jugador_wyscout', 'archivo', 'carpeta', 'local', 'visitante', 'goles_local',
                  'goles_visitante', 'sufijo_marcador', *IDENTIFICACION.values()}]
     assert len(metricas) + len(IDENTIFICACION) == 72
     assert df.fecha.min().strftime('%Y-%m') == '2020-11'
@@ -51,3 +51,14 @@ def test_valores_libertad_uc(df):
                 'Toques en el área de penalti': 2}
     for k, v in esperado.items():
         assert r[k] == pytest.approx(v), k
+
+
+def test_homonimo_numerado_y_archivo_sin_nombre():
+    """El navegador numera los homónimos de un plantel ("A. Mina (1)"): el número va
+    al id, no al nombre. "Player stats undefined" no dice de quién es: se rechaza."""
+    from uc_scout.ingest.wyscout_xlsx import _ARCHIVO
+    m = _ARCHIVO.match('Player stats A. Mina (1).xlsx')
+    assert (m['jugador'], m['copia']) == ('A. Mina', ' (1)')
+    assert _ARCHIVO.match('Player stats A. Londoño - Wyscout.xlsx')['copia'] is None
+    with pytest.raises(ValueError, match='undefined'):
+        parsear({'archivo': 'Player stats undefined.xlsx', 'filas': [[]]})

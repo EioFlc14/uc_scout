@@ -45,10 +45,22 @@ Reglas que se aplican siempre:
 - **Muestras pequeñas:** un jugador con pocos minutos o pocos intentos se acerca a la media de su grupo hasta que acumule datos. Evita que alguien con 3 de 3 aparezca como el mejor.
 - **Indicadores de estilo** (`se muestra, no puntúa`): cuando no está claro si más es mejor o peor —por ejemplo, si el arquero saca en corto o en largo— el número se muestra en la ficha del jugador pero **no suma ni resta** al score hasta que el club lo defina.
 - **Nunca se mezclan proveedores.** Un score de SICS y uno de Wyscout del mismo jugador son dos lecturas distintas, que se muestran lado a lado y no se promedian.
+- **Lo que falta en toda una liga no castiga a nadie.** Si un criterio no tiene dato para ningún jugador de su liga y puesto —porque la liga no trae esa columna o porque aún no hay JSON—, sale del perfil en esa liga y su peso se reparte entre los demás, igual que lo que el proveedor no mide. Así 50 sigue siendo el jugador promedio. Si el dato le falta a **un solo jugador**, ese hueco sí le cuenta, y se ve en su cobertura.
 
 ---
 
-## 3. SICS · conteos que ahora se sacan del JSON
+## 3. SICS · de dónde salen hoy los datos
+
+**Estado a {{fecha}}.** Ya hay datos reales de **liga entera**: el CSV de temporada de SICS de 27 ligas y temporadas de 14 países, con todos los jugadores de cada liga. Es la base del score. Los **JSON de partido** todavía no han llegado, y son los que alimentan las {{n_derivadas}} métricas nuevas de la §4.
+
+Mientras falten, **los 15 criterios de zona y secuencia salen sin dato para todos** y su peso se reparte entre los demás (§2). Algunos pesan mucho en los perfiles del club: *Duelo fuera de la posición* `CB_005` ({{peso:CB_005}}), *Ubicación entre líneas* `SH_004` ({{peso:SH_004}}) y `TH_001` ({{peso:TH_001}}), *Juego interior* `WG_003` ({{peso:WG_003}}), *Equilibrio defensa-ataque* `DM_002` ({{peso:DM_002}}). Hoy esos criterios no cuentan, y los perfiles que más los pesan se ordenan solo por el resto. Es la razón principal para pedir los JSON.
+
+Dos detalles del CSV que conviene saber:
+
+- La columna que la interfaz en español de SICS llama **"Despejes" son en realidad las salidas del arquero** (*Claims* en inglés): solo la tienen los porteros. SICS sigue sin despejes, y por eso los despejes orientados (`CB_006`, `FB_008`) solo los mide Wyscout.
+- SICS **no distingue al interior (2.ª altura) del pivote**: los dos llegan como "mediocentro defensivo" y hoy se comparan juntos, como Mediocentro.
+
+### 3.1 Conteos que se sacan del JSON
 
 SICS entrega dos archivos por partido: un **CSV con totales por jugador**, que en la muestra trae solo a 12 jugadores de la Cato, y un **JSON con cada evento del partido**, de los dos equipos. Siempre que podemos, contamos desde el JSON, porque así hay dato de los rivales y de todos los jugadores.
 
@@ -149,6 +161,15 @@ Con esta etapa **Wyscout queda completo: los {{criterios_wyscout}} criterios que
 - **Defensa de área, duelo fuera de la posición y orientación ante el centro** (`CB_001`, `CB_005`, `FB_001`, `FB_004`) se miden en Wyscout con **totales sin zona**: duelos, intercepciones, despejes. Es todo lo que Wyscout tiene para esos criterios, y **nunca va a poder separarlos por zona**. En SICS sí se separan.
 - **Wyscout sí trae despejes**, que SICS no tiene. Por eso los dos criterios de **despejes orientados** (`CB_006`, `FB_008`) solo se miden con Wyscout.
 - **Goles evitados por el arquero** = goles esperados en contra (`xCG`) − goles recibidos, por 90'.
+- **Error corregido (25 de octubre):** en *Duelo fuera de la posición* `CB_005` del central, el indicador de amarillas usaba una columna del export que guarda el **minuto** de la tarjeta, no el número de tarjetas. Castigaba más una amarilla vista al final del partido. Ya usa el conteo.
+- **Export de liga entera: hoy es la base de Wyscout.** Wyscout permite exportar una liga completa de una vez, y cada columna se comprobó contra el export jugador por jugador: coinciden. Desde el 31 de octubre, Wyscout sale de los exports de liga que preparó Diego para las siete ligas del alcance (Ecuador A y B, Uruguay, Colombia, Panamá, Venezuela y Argentina 2.ª). Tres cosas que conviene saber:
+  - **Cubren los últimos 12 meses**, no la temporada 2026.
+  - **Les faltan 16 columnas** que usamos: despejes, balones perdidos y recuperados, entradas logradas, duelos por balón perdido, acciones totales y logradas, asistencias a tiro, fueras de juego, saques de meta y paradas de reflejos. **Se quitan solo los indicadores que las usan** y cada criterio se calcula con los que quedan. Solo se caen entero los dos de despejes orientados (`CB_006`, `FB_008`).
+  - **Por debajo de 400 minutos** (45 en Panamá y Argentina 2.ª) no traen ninguna métrica, y esos jugadores no se puntúan.
+- **Criterios que quedan más débiles en Wyscout por las columnas que faltan** (a revisar con usted):
+  - *Equilibrio defensa-ataque* `DM_002` ({{peso:DM_002}}) queda solo con **interceptaciones**: pierde recuperaciones y duelos tras pérdida, que son lo que el criterio busca.
+  - *Defensa de área* `CB_001`, *Duelo en la posición* `CB_004` ({{peso:CB_004}}) y la orientación del lateral `FB_001` y `FB_004` quedan **con los mismos cuatro indicadores** (duelos defensivos, su %, entradas e interceptaciones). En el central, defensa de área y duelo en la posición dan el mismo número.
+  - Los seis criterios de **continuidad** pierden los **balones perdidos**, que eran su contrapeso: premian solo el volumen de pases.
 - **Seis criterios de "continuidad en el juego"** traen en el mapeo los pases *logrados* pero no los *totales*. Sin el total no se puede calcular el % de acierto, así que va el volumen de pases logrados. Se puede corregir añadiendo `Pases` al mapeo (§6).
 - **Wyscout no mide** tiro exterior, remate dentro del área, remate de cabeza ni balón parado: su export no separa los tiros por zona, ni por parte del cuerpo, ni el balón parado del juego abierto. En esos criterios solo hay lectura de SICS.
 
@@ -199,9 +220,20 @@ En siete criterios el mapeo trae la métrica *lograda* sin su *total* (los seis 
 
 ---
 
+### 6.6 Datos que una liga no trae
+
+| Dato | Qué pasa | Afecta a |
+|---|---|---|
+| **Goles provocados** (SICS) | Viene vacío en 17 de las 27 ligas (entre ellas la Serie A, Argentina, Colombia y Perú) y relleno en otras (Serie B, Uruguay Apertura, Brasil C) | `ST_008` *Generar peligro de forma individual* ({{peso:ST_008}}): en esas ligas se mide sin él. ¿Se pide a SICS o sale del criterio? |
+| **Bolivia Clausura** (SICS) | Llega con medio export vacío (sin xT, toques, duelos ofensivos y defensivos ni pases del arquero) | Muchos criterios sin dato en esa liga. Conviene pedir que SICS lo revise |
+| **16 columnas del export de liga** (Wyscout) | No vienen en ninguna de las siete ligas | Se miden con menos indicadores; ver §5 |
+| **Jugadores con menos de 400'** (Wyscout) | El export no les da métricas (en Panamá y Argentina 2.ª el corte es 45') | No se puntúan: quedan fuera juveniles y suplentes con pocos minutos. Se puede pedir a Diego un corte más bajo |
+
+---
+
 ## 7. Qué viene después
 
-Con estas decisiones revisadas, el siguiente paso es el que decide si todo esto sirve: **calcular los criterios del plantel de la Cato y ponerlos delante del cuerpo técnico**. Si los números no coinciden con lo que ya saben de sus jugadores, se corrigen los umbrales o el mapeo **antes** de usarlo en el mercado. Para eso hacen falta los partidos de la temporada.
+**Ya está hecho el primer paso de la prueba que decide si todo esto sirve:** `Informe_plantel_Cato.xlsx` tiene a los jugadores de la Cato puntuados contra toda la Serie A 2026, con SICS y Wyscout lado a lado, y una hoja con los tres criterios más altos y más bajos de cada uno. Falta lo importante: **ponerlo delante del cuerpo técnico**. Si los números no coinciden con lo que ya saben de sus jugadores, se corrigen los umbrales o el mapeo **antes** de usarlo en el mercado. Cuando lleguen los JSON, el informe se regenera con los 15 criterios que hoy faltan.
 
 ---
 

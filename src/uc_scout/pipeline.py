@@ -4,18 +4,36 @@ Recorre todo lo descargado de cada proveedor, arma la tabla jugador × partido,
 la agrega por temporada y la puntúa con el motor. El dashboard solo lee lo que
 esto escribe: no recalcula nada (§5.13).
 
-SICS. Los JSON y los CSV se emparejan por el id de partido del nombre de archivo,
-con la convención de §8:
+SICS. Dos tipos de descarga, que pueden convivir en data/raw/sics/ (§8):
 
-    sics_json_<liga>_<temporada>_<partido_id>.json
-    sics_csv_<liga>_<temporada>_<partido_id>[_<lo que sea>].csv
+    sics_json_<liga>_<temporada>_<partido_id>.json         eventing de un partido
+    sics_csv_<liga>_<temporada>_<partido_id>[_<…>].csv     CSV de ese partido
+    sics_temporada_<liga>_<temporada>_<…>.csv              CSV de liga entera, con los
+                                                           totales de temporada (en la
+                                                           liga, guiones por espacios)
+
+Por liga × temporada, si hay CSV de TEMPORADA, esa es la base: trae a todos los
+jugadores de la liga. Los JSON de esa liga no se suman encima (contarían dos
+veces); solo aportan las métricas derivadas (config/derivadas_sics.yaml), que el
+CSV no tiene, y solo a quien sus JSON le cubren casi toda la temporada
+(`cobertura_json_temporada`). Si no, esas métricas quedan nulas y los criterios
+que las usan, sin dato. Una liga que solo tiene JSON se procesa partido a partido.
+
+Los JSON y los CSV de partido se emparejan por el id de partido del nombre:
 
 Puede haber más de un CSV por partido (uno por equipo): se concatenan. Un JSON
-sin CSV se procesa igual, pero sus jugadores no tienen puesto (el JSON no lo
-trae, §7.2 punto 14) y no se puntúan. Un nombre que no sigue la convención se
+sin CSV se procesa igual: el puesto sale del sistema y la casilla del JSON
+(§7.2 punto 18), pero faltan las métricas de modelo (xG, xT…), los toques y el
+año de nacimiento, que solo trae el CSV. Un nombre que no sigue la convención se
 toma como id el nombre entero, y solo se empareja si coincide exacto.
 
-Wyscout. Un .xlsx por jugador; temporada = año de la fecha del partido.
+Wyscout. Un .xlsx por jugador, sueltos o en subcarpetas (una por equipo
+descargado); temporada = año de la fecha del partido. La clave es `jugador_id`
+(subcarpeta/nombre): dos jugadores distintos pueden compartir nombre de archivo.
+Y el export de LIGA ENTERA, en data/raw/wyscout_liga/ (§7.2 punto 23): como el CSV
+de temporada de SICS, si existe para una liga × temporada es la base, y los
+exports por jugador de esa liga × temporada no se suman encima. Los demás
+(otras temporadas y competiciones de su carrera) siguen igual.
 
 Salida, una tabla por proveedor y nivel, más un manifiesto:
 
@@ -39,9 +57,11 @@ import pandas as pd
 
 from uc_scout import maestra, puestos
 from uc_scout.ingest import fuente
-from uc_scout.ingest.sics_csv import parsear as parsear_csv
+from uc_scout.ingest.sics_csv import parsear as parsear_csv, parsear_temporada
 from uc_scout.ingest.sics_json import parsear as parsear_json
-from uc_scout.ingest.wyscout_xlsx import parsear as parsear_wy
+from uc_scout.ingest.wyscout_liga import combinar as combinar_wy_liga, parsear as parsear_wy_liga
+from uc_scout.ingest.wyscout_xlsx import equipo_por_temporada, parsear as parsear_wy
+from uc_scout.metrics import derivadas
 from uc_scout.metrics.tabla_sics import tabla_partido
 from uc_scout.rutas import PROCESSED, RAW
 from uc_scout.scoring.motor import Resultado, _yaml, columnas_usadas, puntuar, temporada, version_config
@@ -60,12 +80,18 @@ def emparejar(jsons: list[str], csvs: list[str]) -> dict[str, list[str]]:
     return {j: sorted(por_id.get(id_partido(j), [])) for j in jsons}
 
 
+def tipo_archivo(nombre: str) -> str:
+    """Segundo campo de la convención de §8 (`json`, `csv`, `temporada`); '' si no la sigue."""
+    partes = Path(nombre).stem.split('_')
+    return partes[1] if len(partes) >= 5 or (len(partes) >= 4 and partes[1] == 'temporada') else ''
+
+
 def tabla_sics(carpeta: Path) -> tuple[pd.DataFrame, pd.DataFrame, dict, dict]:
     """Tabla jugador × partido, jugadores, resumen, y lo que la tabla maestra
     necesita (partidos y alineaciones), en `para_maestra`."""
     cols = columnas_usadas(_yaml('indicadores_sics.yaml'))
     fj, fc = fuente('sics', carpeta=carpeta), fuente('sics_csv', carpeta=carpeta)
-    pares = emparejar(fj.listar(), fc.listar())
+    pares = emparejar(fj.listar(), [c for c in fc.listar() if tipo_archivo(c) != 'temporada'])
     partidos, jugadores, cabeceras, alineaciones = [], [], [], []
     for js, csvs in pares.items():
         p = parsear_json(fj.obtener(js))
@@ -91,10 +117,96 @@ def tabla_sics(carpeta: Path) -> tuple[pd.DataFrame, pd.DataFrame, dict, dict]:
     return tabla, jug, info, {'partidos': pd.DataFrame(cabeceras), 'alineaciones': pd.concat(alineaciones)}
 
 
-def puntuar_sics(tabla: pd.DataFrame, umbral: float | None) -> tuple[Resultado, pd.DataFrame]:
+def tabla_sics_temporada(carpeta: Path) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Filas de los CSV de temporada (una por jugador × equipo), sus jugadores y un resumen.
+
+    Incluye las filas `sin_minutos` (traspasos, ver sics_csv): la tabla maestra las
+    usa; el scoring y la trazabilidad las descartan."""
+    fc = fuente('sics_csv', carpeta=carpeta)
+    archivos = [c for c in fc.listar() if tipo_archivo(c) == 'temporada']
+    if not archivos:
+        return pd.DataFrame(), pd.DataFrame(), {}
+    partes, info = [], {}
+    for a in archivos:
+        d = parsear_temporada(fc.obtener(a))
+        d['puesto'] = puestos.puesto_sics_csv(d)
+        con = d[~d.sin_minutos]
+        info[a] = {'liga': d.liga.iloc[0], 'temporada': d.temporada.iloc[0], 'filas': len(con),
+                   'filas_sin_minutos': int(d.sin_minutos.sum()), 'sin_puesto': int(con.puesto.isna().sum()), 'columnas_sin_dato': d.attrs['columnas_sin_dato']}
+        partes.append(d)
+    ts = pd.concat(partes, ignore_index=True)
+    # nombre, equipo y nacimiento: los de la fila con más minutos (el equipo actual si lo traspasaron)
+    jug = ts[~ts.sin_minutos].sort_values('minutos').groupby('jugador_id').last().reset_index()[
+        ['jugador_id', 'jugador', 'equipo', 'anio_nacimiento']].rename(columns={'jugador': 'nombre'})
+    # apellido y nombre de pila solo cuando no hay ambigüedad: "LONDONO AZARIAS"
+    dos = jug.nombre.str.split().str.len() == 2
+    jug['apellido'] = jug.nombre.str.split().str[0].where(dos)
+    jug['nombre_pila'] = jug.nombre.str.split().str[1].where(dos)
+    return ts, jug, info
+
+
+def _derivadas_en_temporada(t: pd.DataFrame, ts: pd.DataFrame, tabla: pd.DataFrame,
+                            deriv: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Pone en cada fila de temporada las derivadas de sus JSON, si cubren su temporada.
+
+    El enlace JSON → CSV es por nombre (apellido + nombre del JSON = jugador del CSV,
+    §4.6) dentro de la misma liga y temporada; un nombre que da dos claves no se enlaza.
+    Devuelve la tabla y las filas de partido usadas (para la trazabilidad).
+    """
+    t = t.copy()
+    t[deriv] = float('nan')
+    vacio = tabla.iloc[:0]
+    if not len(tabla) or not deriv:
+        return t, vacio
+    minimo = derivadas.config()['parametros']['cobertura_json_temporada']
+    claves = ts.drop_duplicates(['liga', 'temporada', 'jugador', 'jugador_id'])
+    unicas = claves.groupby(['liga', 'temporada', 'jugador']).jugador_id.agg(lambda s: s.iloc[0] if len(s) == 1 else None)
+    js = tabla.assign(clave=[unicas.get((l, tp, n)) for l, tp, n in
+                             zip(tabla.competicion, tabla.temporada.astype(str), tabla.nombre_sics)])
+    js = js[js.clave.notna()]
+    if not len(js):
+        return t, vacio
+    suma = js.groupby(['clave', 'competicion', 'temporada'])[deriv + ['minutos']].sum()
+    suma.index = suma.index.set_names(['jugador', 'liga', 'temporada'])
+    suma = suma.reset_index().astype({'temporada': str})
+    m = t[['jugador', 'liga', 'temporada', 'minutos']].merge(suma, on=['jugador', 'liga', 'temporada'],
+                                                             how='left', suffixes=('', '_json'))
+    ok = (m.minutos_json >= minimo * m.minutos).to_numpy()
+    t.loc[ok, deriv] = m.loc[ok, deriv].to_numpy()
+    usados = set(zip(m.jugador[ok], m.liga[ok], m.temporada[ok]))
+    filas = js[[(c, l, str(tp)) in usados for c, l, tp in zip(js.clave, js.competicion, js.temporada)]]
+    return t, filas
+
+
+def puntuar_sics(tabla: pd.DataFrame, umbral: float | None, ts: pd.DataFrame | None = None
+                 ) -> tuple[Resultado, pd.DataFrame, dict]:
+    """Puntúa SICS. Devuelve el resultado, la tabla de temporada y la parte de
+    cada liga × temporada que salió de cada tipo de dato."""
     cols = columnas_usadas(_yaml('indicadores_sics.yaml'))
-    t = temporada(tabla, 'jugador_id', 'competicion', 'temporada', cols)
-    return puntuar(t, 'sics', umbral), t
+    ts = pd.DataFrame() if ts is None else ts
+    if len(ts):
+        ts = ts[~ts.sin_minutos]
+    con_temp = set(zip(ts.liga, ts.temporada)) if len(ts) else set()
+    partes, info = [], {'derivadas_desde_json': {}}
+    if len(tabla):
+        en = [(c, str(tp)) in con_temp for c, tp in zip(tabla.competicion, tabla.temporada)]
+        solo_json = tabla[[not e for e in en]]
+        if len(solo_json):
+            partes.append(temporada(solo_json, 'jugador_id', 'competicion', 'temporada', cols))
+    filas_json = pd.DataFrame()
+    if len(ts):
+        deriv = sorted(cols & set(derivadas.nombres()))
+        t = temporada(ts.drop(columns=['jugador']).rename(columns={'jugador_id': 'jugador'}),
+                      'jugador', 'liga', 'temporada', cols - set(deriv))
+        t['partidos'] = float('nan')           # el CSV de temporada no lo dice
+        sub = tabla[en] if len(tabla) else tabla
+        t, filas_json = _derivadas_en_temporada(t, ts, sub, deriv)
+        for (lg, tp), g in t.groupby(['liga', 'temporada']):
+            info['derivadas_desde_json'][f'{lg} {tp}'] = int(g[deriv].notna().all(axis=1).sum()) if deriv else 0
+        partes.append(t)
+    temp = pd.concat(partes, ignore_index=True) if partes else pd.DataFrame()
+    info['filas_json_derivadas'] = filas_json
+    return puntuar(temp, 'sics', umbral), temp, info
 
 
 def tabla_wyscout(carpeta: Path) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
@@ -102,18 +214,60 @@ def tabla_wyscout(carpeta: Path) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     archivos = f.listar()
     if not archivos:
         return pd.DataFrame(), pd.DataFrame(), {'jugadores': 0}
-    wy = pd.concat([parsear_wy(f.obtener(a)) for a in archivos], ignore_index=True)
+    # Un export con otra plantilla (la de arquero de Wyscout trae otras columnas) se
+    # deja fuera y se reporta: no tumba al resto.
+    partes, fuera = [], {}
+    for a in archivos:
+        try:
+            partes.append(parsear_wy(f.obtener(a)))
+        except ValueError as e:
+            fuera[a] = str(e)
+    wy = pd.concat(partes, ignore_index=True)
     wy['temporada'] = wy.fecha.dt.year.astype(str)
-    jug = wy[['jugador_wyscout']].drop_duplicates().rename(columns={'jugador_wyscout': 'jugador_id'})
-    jug['nombre'] = jug.jugador_id
-    return wy, jug, {'jugadores': len(archivos)}
+    # equipo de su temporada más reciente; si jugó varias competiciones, la de más partidos
+    eq = equipo_por_temporada(wy).sort_values(['temporada', 'partidos']).drop_duplicates('jugador_id', keep='last')
+    jug = wy[['jugador_id', 'jugador_wyscout']].drop_duplicates('jugador_id') \
+        .rename(columns={'jugador_wyscout': 'nombre'}) \
+        .merge(eq[['jugador_id', 'equipo']], on='jugador_id', how='left')
+    return wy, jug, {'jugadores': len(archivos) - len(fuera), 'descartados': fuera}
 
 
-def puntuar_wyscout(wy: pd.DataFrame, umbral: float | None) -> tuple[Resultado, pd.DataFrame]:
+def tabla_wyscout_liga(carpeta: Path) -> tuple[pd.DataFrame, dict]:
+    """Filas de los exports de liga entera (una por jugador × liga × temporada)."""
+    f = fuente('wyscout_liga', carpeta=carpeta)
+    archivos = f.listar()
+    if not archivos:
+        return pd.DataFrame(), {}
+    partes = [parsear_wy_liga(f.obtener(a)) for a in archivos]
+    wl, resumen = combinar_wy_liga(partes)
+    info = {a: {'liga': p.liga.iloc[0], 'temporada': p.temporada.iloc[0], 'corte': p.corte.iloc[0],
+                'filas': len(p)} for a, p in zip(archivos, partes)}
+    info['_combinado'] = resumen
+    return wl, info
+
+
+def puntuar_wyscout(wy: pd.DataFrame, umbral: float | None,
+                    wl: pd.DataFrame | None = None) -> tuple[Resultado, pd.DataFrame]:
     cols = columnas_usadas(_yaml('indicadores_wyscout.yaml'))
-    claves = ['jugador_wyscout', 'competicion', 'temporada']
-    mp = puestos.minutos_por_puesto_wyscout(wy, claves)
-    t = temporada(wy, *claves, cols, minutos_puesto=mp)
+    claves = ['jugador_id', 'competicion', 'temporada']
+    partes = []
+    if len(wy):
+        mp = puestos.minutos_por_puesto_wyscout(wy, claves)
+        partes.append(temporada(wy, *claves, cols, minutos_puesto=mp))
+    if wl is not None and len(wl):
+        # la liga entera manda en su liga × temporada: lo de los exports por jugador sale
+        con_liga = set(zip(wl.liga, wl.temporada))
+        if partes:
+            t = partes[0]
+            partes[0] = t[[(l, str(tp)) not in con_liga for l, tp in zip(t.liga, t.temporada)]]
+        w = wl[wl.minutos > 0].rename(columns={'liga': 'competicion'})
+        mp = puestos.minutos_por_puesto_wyscout(w, claves)
+        tl = temporada(w.assign(**{c: w.get(c, float('nan')) for c in cols - set(w)}),
+                       *claves, cols, minutos_puesto=mp)
+        tl['partidos'] = w.set_index(claves).partidos.reindex(
+            pd.MultiIndex.from_frame(tl[['jugador', 'liga', 'temporada']])).to_numpy()
+        partes.append(tl)
+    t = pd.concat(partes, ignore_index=True)
     return puntuar(t, 'wyscout', umbral), t
 
 
@@ -153,25 +307,65 @@ def ejecutar(raw: Path = RAW, salida: Path = PROCESSED, umbral: float | None = N
     man = {'generado': datetime.datetime.now().isoformat(timespec='seconds'),
            'version_config': version_config(), 'sintetico': False, 'raw': str(raw), 'proveedores': {}}
     tabla, jug, info, para_maestra = tabla_sics(raw / 'sics')
-    if len(tabla):
-        r, t = puntuar_sics(tabla, umbral)
+    ts, jug_t, info_t = tabla_sics_temporada(raw / 'sics')
+    if info_t:
+        info['csv_temporada'] = info_t
+    if len(tabla) or len(ts):
+        r, t, extra = puntuar_sics(tabla, umbral, ts)
+        filas_json = extra.pop('filas_json_derivadas')
+        info.update(extra)
         cols = columnas_usadas(_yaml('indicadores_sics.yaml'))
-        etiqueta = tabla.partido_id.astype(str) + ' · ' + tabla.equipo.astype(str)
-        escribir(salida, 'sics', r, jug, t, por_partido(tabla, 'jugador_id', 'competicion', etiqueta, cols))
+        con_temp = set(zip(ts.liga, ts.temporada)) if len(ts) else set()
+        traza = []
+        if len(tabla):
+            solo = tabla[[(c, str(tp)) not in con_temp for c, tp in zip(tabla.competicion, tabla.temporada)]]
+            etiqueta = solo.partido_id.astype(str) + ' · ' + solo.equipo.astype(str)
+            traza.append(por_partido(solo, 'jugador_id', 'competicion', etiqueta, cols))
+        if len(ts):
+            tc = ts[~ts.sin_minutos]
+            traza.append(por_partido(tc, 'jugador_id', 'liga', 'temporada completa · ' + tc.equipo.astype(str), cols))
+        if len(filas_json):
+            # solo las derivadas: lo demás ya está en la fila de temporada; sin minutos, para no contarlos dos veces
+            deriv = cols & set(derivadas.nombres())
+            fj = filas_json.assign(jugador_id=filas_json.clave, minutos=float('nan'))
+            traza.append(por_partido(fj, 'jugador_id', 'competicion',
+                                     fj.partido_id.astype(str) + ' · ' + fj.equipo.astype(str) + ' (solo derivadas)', deriv))
+        jug_todos = pd.concat([j for j in (jug, jug_t) if len(j)], ignore_index=True)
+        escribir(salida, 'sics', r, jug_todos, t, pd.concat(traza, ignore_index=True))
         info['evaluables'] = int(r.criterios.jugador.nunique()) if len(r.criterios) else 0
     man['proveedores']['sics'] = info
     wy, jug, info = tabla_wyscout(raw / 'wyscout')
-    if len(wy):
-        r, t = puntuar_wyscout(wy, umbral)
+    wl, info_l = tabla_wyscout_liga(raw / 'wyscout_liga')
+    if info_l:
+        info['export_liga'] = info_l
+    if len(wy) or len(wl):
+        r, t = puntuar_wyscout(wy, umbral, wl)
         cols = columnas_usadas(_yaml('indicadores_wyscout.yaml'))
-        etiqueta = wy.local + ' - ' + wy.visitante
-        escribir(salida, 'wyscout', r, jug, t,
-                 por_partido(wy.assign(puesto=wy.posicion), 'jugador_wyscout', 'competicion', etiqueta, cols))
+        traza, jugs = [], [jug] if len(jug) else []
+        if len(wy):
+            con_liga = set(zip(wl.liga, wl.temporada)) if len(wl) else set()
+            solo = wy[[(c, tp) not in con_liga for c, tp in zip(wy.competicion, wy.temporada)]]
+            traza.append(por_partido(solo.assign(puesto=solo.posicion), 'jugador_id', 'competicion',
+                                     solo.local + ' - ' + solo.visitante, cols))
+        if len(wl):
+            w = wl[wl.minutos > 0]
+            traza.append(por_partido(w.assign(puesto=w.posicion), 'jugador_id', 'liga',
+                                     'temporada completa (export de liga, corte ' + w.corte.astype(str) + ') · '
+                                     + w.equipo, cols & set(w.columns)))
+            jugs.append(w[['jugador_id', 'jugador_wyscout', 'equipo', 'liga_actual']].drop_duplicates('jugador_id')
+                        .rename(columns={'jugador_wyscout': 'nombre'}))
+        escribir(salida, 'wyscout', r, pd.concat(jugs, ignore_index=True), t, pd.concat(traza, ignore_index=True))
         info['evaluables'] = int(r.criterios.jugador.nunique()) if len(r.criterios) else 0
     man['proveedores']['wyscout'] = info
     salida.mkdir(parents=True, exist_ok=True)
-    if len(tabla) and len(wy):
-        m = maestra.construir(para_maestra['partidos'], para_maestra['alineaciones'], wy)
+    if (len(wy) or len(wl)) and (len(tabla) or len(ts)):
+        partes = []
+        extra = wl[wl.minutos > 0][['jugador_id', 'jugador_wyscout', 'temporada', 'equipo']] if len(wl) else None
+        if len(ts):        # primero: en las ligas con CSV de temporada, los scores van con esa clave
+            partes.append(maestra.construir_por_temporada(ts, wy, extra=extra))
+        if len(tabla) and len(wy):
+            partes.append(maestra.construir(para_maestra['partidos'], para_maestra['alineaciones'], wy))
+        m = maestra.combinar(partes)
         guardar_maestra(salida, m)
         man['maestra'] = m.metodo.value_counts().to_dict()
     (salida / 'manifiesto.json').write_text(json.dumps(man, ensure_ascii=False, indent=2), encoding='utf-8')
@@ -182,7 +376,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--raw', type=Path, default=RAW)
     ap.add_argument('--salida', type=Path, default=PROCESSED)
-    ap.add_argument('--umbral', type=float, default=None, help='minutos mínimos (por defecto, config/filtros.yaml)')
+    ap.add_argument('--umbral', type=float, default=None, help='minutos mínimos para entrar al análisis (por defecto, ninguno: config/filtros.yaml)')
     a = ap.parse_args()
     print(json.dumps(ejecutar(a.raw, a.salida, a.umbral), ensure_ascii=False, indent=2))
 

@@ -1,0 +1,201 @@
+# CSV DE SICS EXPORTADO EN ESPAÑOL → NOMBRES DEL EXPORT EN INGLÉS
+# Archivo editado a mano (no lo genera gen_config.py).
+#
+# Las descargas del 2026-10-22 (Bolivia, Brasil 2 y 3, Chile, Colombia, Costa Rica,
+# El Salvador, Guatemala, Honduras, Paraguay, Perú, Uruguay, Venezuela) vienen con
+# la interfaz de SICS en español. Es el mismo export de 142 columnas, pero:
+#
+#   · los encabezados están traducidos Y en otro orden (no se puede traducir por
+#     posición: la columna 18 es `Shots from Inside the Box` en un idioma y
+#     `Enfrentar los tiros a puerta esperados` en el otro);
+#   · las posiciones, el macropuesto y el pie también vienen en español.
+#
+# Todo el resto del sistema (mapeo, recetas, indicadores, puestos) habla los
+# nombres en inglés, así que el parser traduce al leer y sigue igual.
+#
+# Traducciones de SICS que engañan, verificadas contra los datos:
+#   · `Despejes` es `Claims` (salidas del arquero), NO despejes: es la columna que
+#     ocupa su lugar en el bloque del arquero y solo la tienen los porteros
+#     (Uruguay Apertura: 1.067 en porteros, 0 en el resto). SICS sigue sin despejes.
+#   · `Pase previo al tiro` es `Assists` (en SICS, el pase que precede al tiro) y
+#     `Asistencias` es `Goal Assists`.
+#   · `Pases claves` es `Killer Passes`; `Pase hacia atrás` es `Cut Back`.
+#   · `Goles en el área del penalti` es `Goals on Penalty` (goles de penalti) y
+#     `Goles de penalti` es `Goals on Penalty Action`: mismo orden que en inglés.
+#   · `Jugadas a balón parado` es `Free Kicks`, y `… concedidas` `Free Kicks Conceded`.
+#
+# Si SICS cambia un rótulo, el parser falla con el nombre que no reconoce.
+
+version: '2026-10-25'
+
+columnas:
+  Jugadores: Players
+  Equipo: Team
+  Posición: Position
+  Posición detallada: Detailed position
+  Pie: Foot
+  Nacionalidad: Citizenship
+  Tiempo de juego: Play Time
+  Goles: Goals
+  Tiros: Shots
+  Tiro de gol: Shots Goal
+  Pase previo al tiro: Assists
+  Pases claves: Killer Passes
+  Pases laterales: Side Balls
+  Drible: Dribbling
+  Duelos: Duels
+  Faltas: Fouls
+  Faltas sufridas: Fouls Suffered
+  Pared: One-Two
+  Enfrentar los tiros a puerta esperados: Faced Expected Goals on Target
+  Goles evitados por el portero: GK Goals Prevented
+  xG: xG
+  xGOT: xGOT
+  xA: xA
+  xAs: xAs
+  xOvA: xOvA
+  Calidad del tiro: Shot Quality
+  No-penalti xG: no-penalty xG
+  Juego-abierto xG: open-play xG
+  xT: xT
+  xT de pases: xT from passes
+  xT en conducción: xT from carries
+  Índice de agresividad: Aggression Index
+  Toques: Touches
+  Toques en la propia mitad: Touches in the defensive half
+  Toques en la mitad ofensiva: Touches in the offensive half
+  Toques en el tercio ofensivo: Touches in the offensive third
+  Toques en el área adversaria: Touches in opposite box
+  Toques en la zona de asistencia: Touches in assist zone
+  Toques del portero fuera de propia área: Goalkeeper touches outside the penalty box
+  Tiros dentro del área: Shots from Inside the Box
+  Tiros desde el área chica: Shots from the Goal area
+  Tiros desde fuera del área: Shots from Outside the Box
+  Penaltis: Penalties
+  Tiro de cabeza: Head Shot
+  Tiros a puerta: Shots on Target
+  Tiros a puerta dentro del área: Shots on Target from Inside the Box
+  Tiros a puerta desde fuera del área: Shots on Target from Outside the Box
+  Tiro de gol dentro del área: Shots Goal from Inside The Box
+  Tiro de gol dentro del área chica: Shots Goal from the Goal area
+  TIro de gol desde fuera del área: Shots Goal from Outside The Box
+  Goles con el pie: Foot Goals
+  Goles de cabeza: Head Goals
+  Goles en el área del penalti: Goals on Penalty
+  Goles provocados: Goals Provoked
+  Golez de tiro libre directo: Goals on Direct FreeKick
+  Goles de jugada iniciadas de un tiro libre directo: Goals on Open Play started from Direct FreeKick
+  Goles de jugada iniciadas de un tiro libre central: Goals on Open Play started from Central FreeKick
+  Goles de jugada iniciadas de un tiro libre lateral: Goals on Open Play started from Lateral FreeKick
+  Goles de jugada iniciadas en el corner: Goals on Open Play started from Corner
+  Goles de jugada iniciadas en un saque lateral: Goals on Open Play started from Throw In
+  Goles de penalti: Goals on Penalty Action
+  Asistencias: Goal Assists
+  Pase previo al tiro en el área: Assists in the Box
+  Asistencias en el área: Goal Assists in the Box
+  Centros: Crosses
+  Centros precisos: Accurate Crosses
+  Pase hacia atrás: Cut Back
+  Pase hacia atrás preciso: Accurate Cut Back
+  Centros desde el tercer cuarto: Early Cross
+  Centros desde el tercer cuarto precisos: Accurate early crosses
+  Centros desde el último cuarto: Late crosses
+  Centros desde el último cuarto precisos: Accurate late crosses
+  Jugadas a balón parado: Free Kicks
+  'Jugadas a balón parado: Tiro libre central': 'Set Pieces: Central Free Kick'
+  'Jugadas a balón parado: Tiro libre lateral': 'Set Pieces: Lateral Free Kick'
+  'Jugadas a balón parado: Tiro libre directo': 'Set Pieces: Direct Free Kick'
+  'Jugadas a balón parado: saque de esquina': 'Set Pieces: Corner'
+  'Jugada a balón parado: Penalti': 'Set Pieces: Penalty'
+  'Jugadas a balón parado: saque de banda': 'Set Pieces: Throw-in'
+  Drible exitoso: Successful Dribbling
+  Posesiones perdidas: Lost Possessions
+  Posesiones perdidas en defensa: Lost Possessions in Defensive Half
+  Fueras de juego: Offsides
+  Acciones decisivas negativas: Decisive Actions Negative
+  Acciones decisivas positivas: Decisive Actions Positive
+  Recuperaciones del balón: Ball Recoveries
+  Recuperaciones de balón en ataque: Ball Recoveries in Offensive Half
+  Drible sufrido: Suffered Dribbling
+  Drible negativo sufrido: Negative Suffered Dribbling
+  Jugadas a balón parado concedidas: Free Kicks Conceded
+  'Jugadas a balón parado concedidas: Tiro libre central': 'Set Pieces Conceded: Central Free Kick'
+  'Jugadas a balón parado concedidas: Tiro libre lateral': 'Set Pieces Conceded: Lateral Free Kick'
+  'Jugadas a balón parado concedidas: Tiro libre directo': 'Set Pieces Conceded: Direct Free Kick'
+  'Jugadas a balón parado concedidas: saque de esquina': 'Set Pieces Conceded: Corner'
+  'Jugada a balón parado: Penalti concedido': 'Set Pieces Conceded: Penalty conceded'
+  'Jugadas a balón parado concedidas: saque de banda': 'Set Pieces Conceded: Throw-in'
+  Goles en propia puerta: Own Goals
+  Tiros a puerta sufridos: Shots on Target Suffered
+  Tiros a puerta salvados: Shots on Target Saved
+  Penaltis salvados: Penalties Saved
+  Penaltis sufridos: Penalties Suffered
+  Pases: Passes
+  Pases precisos: Accurate Passes
+  Pases en el área: Passes in the Box
+  Pases precisos en el área: Accurate Passes in the Box
+  Pases recibidos: Passes Received
+  Pases recibidos en el área: Passes Received in the Box
+  Juego recibido del portero: Goalkeeper Plays Received
+  Juego recibido del portero en el área rival: Goalkeeper Plays Received in Offensive Half
+  Pases claves en el área: Killer Passes in the Box
+  Pases claves recibidos: Killer Passes Received
+  Pases claves recibidos en el área: Killer Passes Received in the Box
+  Terceros pases: Third Passes
+  Goles de tercer pase: Goal Third Passes
+  Duelos ganados: Duels Won
+  Duelos ganados en ataque: Duels Won in the Offensive Half
+  Duelos ganados con falta: Duels Won on Foul
+  Duelos aéreos: Aerial Duels
+  Duelos aéreos ganados: Aerial Duels Won
+  Entradas: Tackles
+  Entradas ganadas: Tackles Won
+  Duelos perdidos en ataque: Duels Lost in the Offensive Half
+  Duelos Ofensivos: Offensive Duels
+  Duelos Ofensivos Ganados: Offensive Duels Won
+  Duelos Ofensivos Perdidos: Offensive Duels Lost
+  Duelos Defensivos: Defensive Duels
+  Duelos Defensivos Ganados: Defensive Duels Won
+  Duelos Defensivos Perdidos: Defensive Duels Lost
+  Tarjetas amarillas: Yellow Cards
+  Segundas tarjetas amarillas: Second Yellow Cards
+  Tarjetas rojas: Red Cards
+  Salvadas: Saves
+  Salvadas con la mano: Hand Saves
+  Salvadas con el pie: Foot Saves
+  Goles sufridos por el portero: Goals Suffered by Goalkeeper
+  Despejes: Claims
+  Pases del portero: Goalkeeper Passes
+  Pases exitosos del portero: Successful Goalkeeper Passes
+  Lanzamientos: Throws
+  Lanzamientos exitosos: Successful Throws
+  Lanzamientos con la mano: Throwns by Hand
+  Patadas con el pie: Foot Kicks
+
+# Valores de `Position` (macropuesto) en el CSV de temporada.
+macro:
+  Portero: Goalkeeper
+  Defensa: Defender
+  Mediocampista: Midfielder
+  Centrodelantero: Forward
+
+# Valores de `Detailed position`. Los lateral/volante en inglés tienen dos variantes
+# (`Left-Back` y `Left Full Back`); en español solo se ha visto una. Se traduce a la
+# más común, `Left-Back`.
+posicion:
+  Portero: Goalkeeper
+  Defensa Central: Centre-Back
+  Lateral derecho: Right-Back
+  Lateral izquierdo: Left-Back
+  Mediocampista defensivo: Defensive Midfielder
+  Mediocampista ofensivo: Attacking Midfielder
+  Volante por derecha: Right Midfielder
+  Volante por izquierda: Left Midfielder
+  Extremo derecho: Right Winger
+  Extremo izquierdo: Left Winger
+  Centrodelantero: Centre-Forward
+
+pie:
+  Derecha: right
+  Izquierda: left
+  Ambas: both

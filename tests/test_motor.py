@@ -94,6 +94,64 @@ def test_defecto_es_la_media_de_los_perfiles(res):
     assert np.allclose(p.central_defecto, (p.central_area + p.central_espacios) / 2)
 
 
+def test_hueco_del_grupo_se_reparte_y_el_del_jugador_no():
+    """Sin dato en TODO el grupo (sin JSON de la liga) → sale del vector, como lo que
+    el proveedor no mide: cobertura 1 y la media vuelve a 50. Sin dato en UN jugador
+    → cuenta 0 y le baja la cobertura (decidido el 2026-10-25, §5.18)."""
+    d = centrales()
+    d[['Defensive Actions in Own Box', 'Defensive Duels in Own Box',
+       'Defensive Duels Won in Own Box']] = np.nan            # CB_001 sin dato en todos
+    r = puntuar(temporada(d, 'jugador', 'liga', 'temporada', COLS), 'sics', umbral_minutos=0)
+    assert (r.criterios[r.criterios.criterio_id == 'CB_001'].estado == 'sin_dato').all()
+    p = r.perfiles[r.perfiles.perfil == 'central_area']
+    assert np.allclose(p.cobertura, 1)
+    w = _yaml('perfiles.yaml')['perfiles']['central_area']['pesos']
+    medibles = {c for c, m in _yaml('mapeo_sics.yaml')['criterios'].items() if m['fidelidad'] != 'no mide'}
+    total = sum(v for k, v in w.items() if k in medibles)
+    assert np.allclose(p.peso_grupo, 1 - w['CB_001'] / total)
+    assert p.puntos.mean() == pytest.approx(50, abs=3)
+    pd_ = r.perfiles.pivot_table(index='jugador', columns='perfil', values='puntos')
+    assert np.allclose(pd_.central_defecto, (pd_.central_area + pd_.central_espacios) / 2)
+
+    d = centrales()
+    d.loc[d.jugador == 'J3', 'Defensive Actions in Own Box'] = np.nan   # solo un jugador
+    r = puntuar(temporada(d, 'jugador', 'liga', 'temporada', COLS), 'sics', umbral_minutos=0)
+    p = r.perfiles[r.perfiles.perfil == 'central_area'].set_index('jugador')
+    assert p.loc['J3', 'cobertura'] < 0.99 and np.allclose(p.drop('J3').cobertura, 1)
+    assert np.allclose(p.peso_grupo, 1)
+
+
+def test_indicador_sin_dato_en_el_grupo_sale_del_criterio(monkeypatch):
+    """Con `hueco_de_grupo: quitar_indicador` (Wyscout), una columna que la liga no
+    trae (vacía en TODO el grupo) quita solo los indicadores que la usan y el
+    criterio se calcula con los demás (2026-10-31). Sin esa opción (SICS) el
+    criterio entero queda sin dato. Si falta en UN jugador, su criterio sin dato."""
+    d = centrales()
+    d['Ball Recoveries'] = np.nan                            # 1 de los 6 indicadores de CB_004
+    r = puntuar(temporada(d, 'jugador', 'liga', 'temporada', COLS), 'sics', umbral_minutos=0)
+    assert (r.criterios[r.criterios.criterio_id == 'CB_004'].estado == 'sin_dato').all()
+
+    from uc_scout.scoring import motor
+    leer = motor._yaml
+    monkeypatch.setattr(motor, '_yaml', lambda n: {**leer(n), 'hueco_de_grupo': 'quitar_indicador'}
+                        if n == 'indicadores_sics.yaml' else leer(n))
+    r = puntuar(temporada(d, 'jugador', 'liga', 'temporada', COLS), 'sics', umbral_minutos=0)
+    c = r.criterios[r.criterios.criterio_id == 'CB_004'].set_index('jugador')
+    assert (c.estado == 'medido').all()
+    i = r.indicadores[r.indicadores.criterio_id == 'CB_004']
+    assert i[i.indicador == 'recuperaciones_90'].hueco_grupo.all()
+    assert not i[i.indicador != 'recuperaciones_90'].hueco_grupo.any()
+    resto = i[i.indicador != 'recuperaciones_90'].groupby('jugador').percentil.mean()
+    assert np.allclose(c.score.reindex(resto.index), resto)
+    assert c.score.idxmax() == 'J0'
+
+    d = centrales()
+    d.loc[d.jugador == 'J3', 'Ball Recoveries'] = np.nan     # solo un jugador
+    r = puntuar(temporada(d, 'jugador', 'liga', 'temporada', COLS), 'sics', umbral_minutos=0)
+    c = r.criterios[r.criterios.criterio_id == 'CB_004'].set_index('jugador')
+    assert c.loc['J3', 'estado'] == 'sin_dato' and (c.drop('J3').estado == 'medido').all()
+
+
 def test_umbral_y_nulos():
     d = centrales()
     d.loc[d.jugador == 'J1', 'minutos'] = 10.0              # 100' en total: no evaluable
@@ -142,3 +200,23 @@ def test_nombre_del_perfil_por_defecto():
     ids = set(_yaml('perfiles.yaml')['perfiles'])
     for puesto in _yaml('criterios.yaml')['puestos']:
         assert perfil_defecto(puesto) not in ids
+
+
+def test_sin_umbral_por_defecto_entran_todos(monkeypatch):
+    """Sin umbral (config/filtros.yaml): entra todo el que tenga puesto y algún minuto;
+    con 0 minutos no hay tasa por 90 y queda fuera."""
+    import uc_scout.scoring.motor as M
+    real = M._yaml
+    monkeypatch.setattr(M, '_yaml', lambda n: {'umbral_minutos': {'activo': False, 'minimo': 600}}
+                        if n == 'filtros.yaml' else real(n))
+    d = centrales()
+    d.loc[d.jugador == 'J1', 'minutos'] = 10.0                # 100' en la temporada
+    d.loc[d.jugador == 'J2', 'minutos'] = 0.0
+    r = puntuar(temporada(d, 'jugador', 'liga', 'temporada', COLS), 'sics')
+    assert 'J1' in set(r.perfiles.jugador)
+    assert 'J2' not in set(r.perfiles.jugador)
+
+
+def test_config_real_sin_umbral():
+    import uc_scout.scoring.motor as M
+    assert M._yaml('filtros.yaml')['umbral_minutos']['activo'] is False

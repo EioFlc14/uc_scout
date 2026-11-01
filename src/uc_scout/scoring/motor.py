@@ -7,19 +7,32 @@ que citan los indicadores.
   1. Temporada: suma de cada columna y de los minutos. Un nulo en un partido deja
      nula la columna en la temporada: un total con partidos faltantes engaña.
      Puesto de temporada = el de más minutos (config/puestos.yaml).
-  2. Grupo de comparación = liga × temporada × puesto, solo jugadores con minutos
-     ≥ umbral (config/filtros.yaml). Los demás no son evaluables.
+  2. Grupo de comparación = liga × temporada × puesto. Entran todos los jugadores
+     con puesto y algún minuto: sin umbral de minutos por defecto (decidido el
+     2026-10-08); el filtro de minutos es del dashboard, a demanda. La corrección
+     por poca muestra (paso 3) acerca a la media a quien jugó poco. Si
+     config/filtros.yaml activa `umbral_minutos`, quien no llega no es evaluable.
   3. Indicador: valor crudo → shrinkage (Beta-Binomial / Gamma-Poisson / ninguno;
      ninguno también para `cociente`, una razón que no es tasa de éxito)
      → percentil en el grupo, invertido si "menos es mejor".
-  4. Criterio = media simple de sus indicadores con sentido definido. Si falta
-     alguno, el criterio queda sin dato: no se promedia lo que haya.
+  4. Criterio = media simple de sus indicadores con sentido definido. Si a UN
+     jugador le falta alguno, su criterio queda sin dato: no se promedia lo que haya.
+     Si el indicador no tiene dato en NINGÚN jugador del grupo (la liga no trae la
+     columna) y el proveedor declara `hueco_de_grupo: quitar_indicador` (Wyscout,
+     decidido el 2026-10-31), sale del criterio en ese grupo y el criterio se calcula
+     con los demás (`hueco_grupo` en la tabla de indicadores).
   5. Perfil: los criterios que el proveedor no mide (`no mide` en su mapeo) se
      conocen de antemano y salen del vector; el peso del club se reparte en
      proporción entre los que sí mide, por perfil y por proveedor (§5.18).
-     puntos = Σ peso ajustado × score de los criterios con dato; cobertura = Σ peso
-     ajustado de esos criterios (1 si todo lo medible tiene dato). `peso_medible`
-     es la parte del vector original del club que el proveedor puede medir.
+     Lo mismo, dentro de cada grupo, con los criterios que no tienen dato en NINGÚN
+     jugador del grupo (la liga no trae la columna, o no hay JSON de esa liga): es
+     un hueco del grupo, no del jugador, y se sabe antes de mirar a nadie
+     (decidido el 2026-10-25). Así 50 sigue siendo el jugador promedio del grupo.
+     puntos = Σ peso ajustado × score de los criterios con dato; un hueco de UN
+     jugador cuenta 0 y baja su cobertura = Σ peso ajustado de sus criterios con
+     dato (1 si tiene todo lo que tiene el grupo). `peso_grupo` es la parte del
+     vector del proveedor con dato en el grupo; `peso_medible`, la parte del vector
+     original del club que el proveedor puede medir.
 """
 import hashlib
 from dataclasses import dataclass
@@ -81,6 +94,26 @@ def vectores_puesto(puesto: str, perfiles: dict, medibles: set[str]) -> dict:
     w = pd.concat([w for w, _ in v.values()], axis=1).fillna(0).mean(axis=1)
     v[perfil_defecto(puesto)] = (w, float(np.mean([m for _, m in v.values()])))
     return v
+
+
+def vectores_grupo(vectores: dict, disponibles: set[str]) -> dict:
+    """Los vectores de `vectores_puesto` sin los criterios que no tienen dato en
+    ningún jugador del grupo, vueltos a sumar 1, y la parte de cada vector que
+    queda. El defecto se rehace como media de los perfiles ya ajustados, igual que
+    en `vectores_puesto`, para que siga siendo la media de sus scores (§5.19)."""
+    out, ajustados = {}, []
+    defecto = next(pid for pid in vectores if pid.endswith('_defecto'))
+    for pid, (w, medible) in vectores.items():
+        if pid == defecto:
+            continue
+        base = w[w.index.isin(disponibles)]
+        parte = float(base.sum())
+        w2 = base / parte if parte > 0 else w
+        out[pid] = (w2, medible, parte)
+        ajustados.append((w2, parte))
+    wd = pd.concat([w for w, _ in ajustados], axis=1).fillna(0).mean(axis=1)
+    out[defecto] = (wd, vectores[defecto][1], float(np.mean([p for _, p in ajustados])))
+    return out
 
 
 def columnas_usadas(cfg: dict) -> set[str]:
@@ -154,65 +187,87 @@ def puntuar(temp: pd.DataFrame, proveedor: str, umbral_minutos: float | None = N
     perfiles = _yaml('perfiles.yaml')['perfiles']
     criterios_cat = _yaml('criterios.yaml')['puestos']
     if umbral_minutos is None:
-        umbral_minutos = _yaml('filtros.yaml')['umbral_minutos']['minimo']
+        u = _yaml('filtros.yaml')['umbral_minutos']
+        umbral_minutos = u['minimo'] if u.get('activo') else 0
     modelo = set(cfg.get('metricas_modelo') or [])
     version = version_config()
 
     t = temp.copy()
-    t['evaluable'] = t.puesto.notna() & (t.minutos >= umbral_minutos)
+    # con 0 minutos no hay tasa por 90 que calcular
+    t['evaluable'] = t.puesto.notna() & (t.minutos > 0) & (t.minutos >= umbral_minutos)
     ev = t[t.evaluable]
     grupos = ['liga', 'temporada', 'puesto']
 
-    # ---- indicadores
-    filas = []
+    # ---- indicadores. Se juntan arrays y se arma una sola tabla al final: con la
+    # carrera entera de Wyscout son decenas de miles de grupo × indicador, y una
+    # tabla por cada uno se llevaba la mitad del tiempo del pipeline.
+    COLS_IND = ['jugador', 'liga', 'temporada', 'puesto', 'criterio_id', 'indicador', 'sentido',
+                'valor', 'valor_encogido', 'percentil', 'tamano_grupo']
+    partes = []
     for (liga, temp_, puesto), g in ev.groupby(grupos):
         ids_puesto = {c['id'] for c in criterios_cat[puesto]['criterios']}
+        jug = g.jugador.to_numpy()
         for cid in sorted(ids_puesto & set(cfg['criterios'])):
             for ind in cfg['criterios'][cid]['indicadores']:
                 crudo, enc = _valor_indicador(g, ind, modelo)
                 sentido = ind.get('sentido', 'mas')
                 pct = percentil(enc.dropna(), menos_es_mejor=(sentido == 'menos')) \
                     .reindex(g.index) if sentido != 'sin_definir' else pd.Series(np.nan, index=g.index)
-                filas.append(pd.DataFrame({
-                    'jugador': g.jugador, 'liga': liga, 'temporada': temp_, 'puesto': puesto,
-                    'criterio_id': cid, 'indicador': ind['id'], 'sentido': sentido,
-                    'valor': crudo, 'valor_encogido': enc, 'percentil': pct,
-                    'tamano_grupo': len(g)}))
-    ind_df = pd.concat(filas, ignore_index=True) if filas else pd.DataFrame(
-        columns=['jugador', 'liga', 'temporada', 'puesto', 'criterio_id', 'indicador', 'sentido',
-                 'valor', 'valor_encogido', 'percentil', 'tamano_grupo'])
+                partes.append((jug, liga, temp_, puesto, cid, ind['id'], sentido,
+                               crudo.to_numpy(float), enc.to_numpy(float), pct.to_numpy(float),
+                               bool(crudo.isna().all())))
+    if partes:
+        n = [len(x[0]) for x in partes]
+        ind_df = pd.DataFrame({
+            'jugador': np.concatenate([x[0] for x in partes]),
+            **{c: np.repeat([x[i] for x in partes], n) for i, c in enumerate(COLS_IND[1:7], 1)},
+            **{c: np.concatenate([x[i] for x in partes]) for i, c in enumerate(COLS_IND[7:10], 7)},
+            'tamano_grupo': np.repeat(n, n),
+            'hueco_grupo': np.repeat([x[10] for x in partes], n)})
+    else:
+        ind_df = pd.DataFrame(columns=COLS_IND + ['hueco_grupo'])
 
-    # ---- criterios: todos los del puesto, con su estado
-    puntuables = ind_df[ind_df.sentido != 'sin_definir']
-    sc = puntuables.groupby(['jugador', 'liga', 'temporada', 'criterio_id']).percentil \
-        .agg(lambda s: s.mean() if s.notna().all() else np.nan).rename('score')
-    filas = []
-    for _, j in ev.iterrows():
-        for c in criterios_cat[j.puesto]['criterios']:
-            cid = c['id']
-            if mapeo[cid]['fidelidad'] == 'no mide':
-                estado, s = 'no_mide', np.nan
-            elif cid not in cfg['criterios']:
-                estado, s = 'sin_indicadores_aun', np.nan
-            else:
-                s = sc.get((j.jugador, j.liga, j.temporada, cid), np.nan)
-                estado = 'medido' if pd.notna(s) else 'sin_dato'
-            filas.append({'jugador': j.jugador, 'liga': j.liga, 'temporada': j.temporada,
-                          'puesto': j.puesto, 'criterio_id': cid, 'score': s, 'estado': estado,
-                          'fidelidad': mapeo[cid]['fidelidad']})
-    cri_df = pd.DataFrame(filas)
+    # ---- criterios: todos los del puesto, con su estado. Con `hueco_de_grupo:
+    # quitar_indicador` (Wyscout), un indicador sin dato en NINGÚN jugador del grupo
+    # (la liga no trae la columna) sale del criterio en ese grupo y el criterio se
+    # calcula con los demás (2026-10-31); si se le caen todos, es hueco del grupo y
+    # su peso se reparte (§5.18). Por defecto (SICS) el criterio entero queda sin
+    # dato: sus criterios de zona y secuencia no se miden sin las derivadas del JSON.
+    claves = ['jugador', 'liga', 'temporada', 'criterio_id']
+    usar = ind_df.sentido != 'sin_definir'
+    if cfg.get('hueco_de_grupo', 'anular_criterio') == 'quitar_indicador':
+        usar &= ~ind_df.hueco_grupo.astype(bool)
+    pc = ind_df[usar].groupby(claves).percentil
+    sc = pc.mean().where(pc.count() == pc.size()).rename('score')   # si falta un indicador, sin dato
+    cat = pd.DataFrame([(p, c['id']) for p, b in criterios_cat.items() for c in b['criterios']],
+                       columns=['puesto', 'criterio_id'])
+    cri_df = ev[['jugador', 'liga', 'temporada', 'puesto']].merge(cat, on='puesto', how='left') \
+        .merge(sc.reset_index(), on=claves, how='left')
+    cri_df['fidelidad'] = cri_df.criterio_id.map({k: v['fidelidad'] for k, v in mapeo.items()})
+    no_mide = cri_df.fidelidad == 'no mide'
+    sin_ind = ~no_mide & ~cri_df.criterio_id.isin(set(cfg['criterios']))
+    cri_df.loc[no_mide | sin_ind, 'score'] = np.nan
+    cri_df['estado'] = np.select([no_mide, sin_ind, cri_df.score.notna()],
+                                 ['no_mide', 'sin_indicadores_aun', 'medido'], 'sin_dato')
+    cri_df = cri_df[['jugador', 'liga', 'temporada', 'puesto', 'criterio_id', 'score', 'estado', 'fidelidad']]
 
     # ---- perfiles del puesto + el vector por defecto (§5.19), ajustados a lo medible
+    # y a lo que tiene dato en el grupo. Por grupo, matriz jugador × criterio.
     medibles = {cid for cid, m in mapeo.items() if m['fidelidad'] != 'no mide'}
-    filas = []
-    for (jug, liga, temp_, puesto), g in cri_df.groupby(['jugador', 'liga', 'temporada', 'puesto']):
-        s = g.set_index('criterio_id').score
-        for pid, (w, medible) in vectores_puesto(puesto, perfiles, medibles).items():
-            con = s.reindex(w.index).notna()
-            filas.append({'jugador': jug, 'liga': liga, 'temporada': temp_, 'puesto': puesto,
-                          'perfil': pid, 'puntos': float((w[con] * s.reindex(w.index)[con]).sum()),
-                          'cobertura': min(1.0, float(w[con].sum())), 'peso_medible': medible})
-    per_df = pd.DataFrame(filas)
+    partes = []
+    for (liga, temp_, puesto), gg in cri_df.groupby(grupos):
+        m = gg.pivot(index='jugador', columns='criterio_id', values='score')
+        disp = set(gg.criterio_id[gg.estado == 'medido'])
+        for pid, (w, medible, parte) in vectores_grupo(vectores_puesto(puesto, perfiles, medibles), disp).items():
+            x = m.reindex(columns=w.index)
+            partes.append(pd.DataFrame({
+                'jugador': m.index, 'liga': liga, 'temporada': temp_, 'puesto': puesto, 'perfil': pid,
+                'puntos': x.fillna(0).to_numpy() @ w.to_numpy(),
+                'cobertura': np.minimum(1.0, x.notna().to_numpy() @ w.to_numpy()),
+                'peso_grupo': parte, 'peso_medible': medible}))
+    per_df = pd.concat(partes, ignore_index=True) if partes else pd.DataFrame(
+        columns=['jugador', 'liga', 'temporada', 'puesto', 'perfil', 'puntos', 'cobertura',
+                 'peso_grupo', 'peso_medible'])
 
     for d in (ind_df, cri_df, per_df):
         d['proveedor'] = proveedor

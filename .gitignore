@@ -15,3 +15,7 @@ venv/
 # Datos derivados: se regeneran desde data/raw y data/ con el pipeline
 data/interim/
 data/processed/
+
+# Copia íntegra del Drive compartido (§2): se vuelve a bajar del Drive. EA FC
+# pesa 113 MB y un archivo roza el límite de 100 MB de GitHub.
+data/raw/_drive/
