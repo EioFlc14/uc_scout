@@ -23,10 +23,11 @@ liga y equipo listo para los factores del club, **datos reales de liga entera
 (CSV de temporada de SICS de 14 países, 27 liga × temporada, 7.814 evaluables) y
 568 exports de Wyscout de los 16 planteles de Serie A y 3 de Argentina 2.ª,
 parser del export de liga entera de Wyscout e informe del plantel para el cuerpo
-técnico, y Wyscout de liga entera para las siete ligas del alcance**, 125 tests en verde** (§7.2, puntos 10 a 24). Falta: los JSON, la
-re-exportación de liga de Stalin, decidir qué se hace con EA FC (§6), la sesión
-con el cuerpo técnico (§7.3), decidir y entrenar el modelo neuronal del TFM
-**Última actualización:** 2026-10-31
+técnico, y Wyscout de liga entera para las siete ligas del alcance**, 125 tests en verde** (§7.2, puntos 10 a 24). Falta: la
+re-exportación de Diego con menos de 400' (§2), las respuestas del club (factores de
+liga, posiciones), las sesiones con el cuerpo técnico (§7.3), decidir y entrenar el
+modelo neuronal del TFM. SICS se usa solo con el CSV: no se esperan los JSON (§6)
+**Última actualización:** 2026-11-01
 
 ---
 
@@ -1797,15 +1798,15 @@ criterio del club menciona.
 
 **Las tres primeras son las que bloquean.**
 
-- [ ] **¿Se ofrece `Extremo profundo` como perfil?** Pregunta nueva, y la más
+- [x] ~~ **¿Se ofrece `Extremo profundo` como perfil?**~~ *(cerrada el 2026-11-01, ver tabla de resueltas)* Pregunta nueva, y la más
       incómoda que traen los perfiles: **está definido por lo que no se puede
       medir**. Con datos de eventos, ordenar por él devuelve casi la misma lista
       que `Extremo de juego` — medido, no supuesto (§4.10, §4.13).
-- [ ] **¿Se contrata SkillCorner?** Es la única vía para los criterios que el
+- [x] ~~ **¿Se contrata SkillCorner?**~~ *(cerrada el 2026-11-01, ver tabla de resueltas)* Es la única vía para los criterios que el
       eventing no puede medir (§4.12), y el club **acaba de subirles el peso**.
       Mientras no se decida, los dos extremos y los dos laterales se evalúan cojos
       y hay que decirlo en el informe.
-- [ ] **Jugadores de referencia y anti-referencias** por puesto, para validar que
+- [x] ~~ **Jugadores de referencia y anti-referencias**~~ *(cerrada el 2026-11-01, ver tabla de resueltas)* por puesto, para validar que
       el ranking los recupera. Pedido desde el 2026-08-18, sin respuesta. **Con
       perfiles conviene pedirlos por perfil**: un central de área de referencia no
       es el mismo jugador que uno de espacios, y es la única forma de comprobar
@@ -1813,7 +1814,7 @@ criterio del club menciona.
 
 Del proveedor y sus límites:
 
-- [ ] **Confirmar por escrito el alcance de la licencia** de SICS y de Wyscout. La
+- [x] ~~ **Confirmar por escrito el alcance de la licencia**~~ *(cerrada el 2026-11-01, ver tabla de resueltas)* de SICS y de Wyscout. La
       respuesta de §4.12 es sobre cobertura, y cubrir no es tener licenciado.
 - [x] ¿Existe **export masivo por liga** en Wyscout, o solo jugador por jugador?
       **Sí** (2026-10-25): la búsqueda avanzada exporta la liga entera, una fila por
@@ -1826,11 +1827,11 @@ Del proveedor y sus límites:
       12 %.
 - [ ] ¿**API** en SICS, Wyscout, SkillCorner u Opta? Cambia la ingesta, no el
       resto del pipeline (§5.8).
-- [ ] Confirmar con SICS por qué el CSV de J24 trae 12 de 16 jugadores.
+- [x] ~~ Confirmar con SICS por qué el CSV de J24 trae 12 de 16 jugadores.~~ *(cerrada el 2026-11-01, ver tabla de resueltas)*
       **Descartado que sea un filtro por minutos** (2026-09-27): falta Martínez,
       titular con 75,4 min, y están Cacciabue (50,8) y Mina (75,7). **Y el CSV de
       temporada tampoco lo trae** (2026-10-12): 1.114 min en Wyscout, ausente en SICS.
-- [ ] **¿Por qué SICS no rellena `Goals Provoked` en 17 de las 27 ligas** (Serie A,
+- [x] ~~ **¿Por qué SICS no rellena `Goals Provoked` en 17 de las 27 ligas**~~ *(cerrada el 2026-11-01, ver tabla de resueltas)* (Serie A,
       Argentina, Colombia, Perú…) y sí en Serie B, Uruguay Apertura o Brasil C? Sin
       ella, `ST_008` queda sin dato para todos los delanteros de esas ligas.
       Relacionado: **Bolivia Clausura** llega con medio export vacío (§7.2 punto 22). Si no se arregla en origen, decidir con el gerente si sale del
@@ -1856,31 +1857,31 @@ Del proveedor y sus límites:
       (`TorneoXTorneo`) para las siete ligas del alcance, tal como vienen —12 meses, sin las 16
       columnas— (§2, §7.2 punto 24). Queda abierto si Diego puede re-exportar por
       temporada 2026, con las columnas y con un mínimo de minutos más bajo.
-- [ ] **¿Qué papel tiene EA FC?** Son ratings de videojuego (ritmo, aceleración,
+- [x] ~~ **¿Qué papel tiene EA FC?**~~ *(cerrada el 2026-11-01, ver tabla de resueltas)* Son ratings de videojuego (ritmo, aceleración,
       sprint…), no eventos. Tentador para `WG_014` / `FB_016` (velocidad), pero eso
       es exactamente "rellenar un hueco con otra cosa" (§4.14, §5.16): una nota de EA
       no es dato duro. Usos que no chocan con §5: contexto en la ficha, o validación
       externa del componente de ML. FM no llegó.
-- [ ] **Las listas del club en `Descargas_UC`** (`2da Altura`, `Jugadores Ofrecidos`,
+- [x] ~~ **Las listas del club en `Descargas_UC`**~~ *(cerrada el 2026-11-01, ver tabla de resueltas)* (`2da Altura`, `Jugadores Ofrecidos`,
       `Lista 2025`) ¿son jugadores de referencia (§6, arriba)? `2da Altura` tiene 4
       nombres: es lo más parecido a una referencia por perfil que ha llegado.
 - [ ] Faltan **México**, **Brasil 1.ª** y **Argentina 2.ª** de SICS, anunciados.
-- [ ] Criterio para gastar los **45 JSON semanales**: ¿qué partidos se priorizan?
+- [x] ~~ Criterio para gastar los **45 JSON semanales**~~ *(cerrada el 2026-11-01, ver tabla de resueltas)*: ¿qué partidos se priorizan?
       Con la Copa Ecuador solo en SICS, entra en la cuenta.
 
 Del catálogo:
 
-- [ ] **Confirmar que la baja de `WG_004`** (Extremo · Juego al espacio,
+- [x] ~~ **Confirmar que la baja de `WG_004`**~~ *(cerrada el 2026-11-01, ver tabla de resueltas)* (Extremo · Juego al espacio,
       verticalidad) es deliberada y no un descuido al armar el archivo. Es el único
       criterio que desaparece y era de los que sí tenían dato (§3.2).
-- [ ] **Validar el reparto nuevo entre `GK_006` y `GK_007`**: "relación con la
+- [x] ~~ **Validar el reparto nuevo entre `GK_006` y `GK_007`**~~ *(cerrada el 2026-11-01, ver tabla de resueltas)*: "relación con la
       línea" cambió de criterio (§3.2) y hay que revisar las métricas de ambos.
 - [ ] **Validar el mapeo de los tres criterios añadidos desde el PDF**
       (`FB_016`, `WG_013`, `WG_014`): la traducción a métricas la propusimos
       nosotros, no viene del club. Con perfiles pesan más y de forma desigual:
       `WG_013` **16 %** en `Extremo de juego` y 10 % en `Extremo profundo`,
       `WG_014` 7 % y **23 %**, `FB_016` 2 % y 5 %.
-- [ ] **Validar las tablas de puesto**: `config/puestos.yaml` (11 códigos
+- [ ] **Validar las tablas de puesto** → **material listo el 2026-11-01**: `analysis/Validacion_posiciones.xlsx` (`gen_validacion_posiciones.py`), las 17 posiciones a decidir con ejemplos de la Serie A y una columna para la decisión del club.: `config/puestos.yaml` (11 códigos
       `a_validar`) y `config/formaciones_sics.yaml` (16 sistemas, todos
       `a_validar`): ¿el doble pivote es Mediocentro o 2 altura? ¿Los carrileros son
       Lateral o Extremo? ¿El mediapunta abierto es Extremo o 3 altura? Decide el
@@ -1888,7 +1889,7 @@ Del catálogo:
 - [ ] **Confirmar la errata `DELANTERO DE POISICIÓN`** en la hoja `1.Criterios`.
       Se muestra como "Delantero de posición"; el rótulo literal del archivo queda
       guardado en `config/perfiles.yaml` (`rotulo_archivo`) para trazabilidad.
-- [ ] **Confirmar que el archivo lo cerró quien correspondía.** El libro del
+- [x] ~~ **Confirmar que el archivo lo cerró quien correspondía.**~~ *(cerrada el 2026-11-01: la versión final es la de septiembre con perfiles)* El libro del
       2026-09-14 lo modificó `STALIN JHAIR SANTILLAN TIBAN`; los anteriores los
       cerraba Yerai Canales. No es un problema, pero la ponderación de cuatro
       puestos cambió y conviene que el club lo dé por bueno explícitamente.
@@ -1896,6 +1897,20 @@ Del catálogo:
 - [ ] **Qué componente de ML o redes neuronales lleva el TFM** (§1). Las cuatro
       opciones y lo descartado están en **§5.20**. Preferencia actual: **B,
       similaridad y arquetipos**, sin decidir.
+
+### Resueltas (2026-11-01)
+
+| Pregunta | Respuesta |
+|---|---|
+| ¿Se ofrece `Extremo profundo`? | **Sí, con los datos que haya.** Se ofrece midiendo lo que se puede (45 % del perfil con SICS, 33 % con Wyscout), y la cobertura se muestra → §4.13. |
+| ¿Se contrata SkillCorner? | **No.** Los criterios que necesitan tracking se quedan sin dato (§5.16). |
+| Jugadores de referencia por perfil | **No se van a pedir.** La validación queda en la sesión con el cuerpo técnico (§7.3), que serán reuniones continuas, no un hito. |
+| Licencia por escrito de SICS y Wyscout | **No se persigue.** |
+| EA FC y las listas del club en `Descargas_UC` | **No tienen importancia** para el sistema; quedan sin integrar. |
+| Preguntas a SICS (`Goals Provoked`, F. Martínez, CSV de J24) | **No se hacen.** Se trabaja con lo que llega. |
+| Baja de `WG_004` y reparto `GK_006` / `GK_007` | **Manda el último archivo de criterios del club, tal como está** (decisión del autor): `WG_004` queda fuera y `GK_006` / `GK_007` con sus nombres finales. Las dos versiones del archivo (la del 2026-08-25, cerrada por Yerai Canales, y la de perfiles del 2026-09-20, cerrada por Stalin Santillán) traen exactamente los mismos 91 criterios, así que da igual cuál se tome para esto. Los pesos por perfil solo están en la segunda. **La versión final es la del 2026-09-20 con perfiles** (confirmado por el autor el 2026-11-01): es la que usa el sistema. |
+| JSON de partido de SICS | **No se esperan: SICS se usa solo con el CSV de temporada** (decisión del autor; no se ve factible conseguirlos). Los 13 criterios que dependen de las derivadas del JSON quedan sin dato en SICS y su peso se reparte (§5.18), como hoy. No se miden con los proxies del CSV que quedan (amarillas para `CB_005`, solo recuperaciones para `DM_002`, paredes y killer passes para `WG_003`): miden otra cosa (§5.16). Sin JSON tampoco hay 2 altura en SICS. |
+| Factores de liga | **Hay una propuesta nuestra, PROVISIONAL**, para las siete ligas del alcance (`config/pesos_contexto.yaml`): Ecuador A 1,00 · Colombia 1,00 · Uruguay 0,95 · Argentina 2.ª 0,85 · Venezuela 0,80 · Ecuador B 0,70 · Panamá 0,65. Sigue siendo pregunta para el club. |
 
 ### Resueltas (2026-10-02)
 
@@ -2547,6 +2562,11 @@ uc_scout/
 │   │                                      doc_metricas_cuerpo.md + config/
 │   ├── gen_perfiles.py                  → Perfiles_y_cobertura.xlsx; verifica que
 │   │                                      los 12 perfiles sumen 1.00
+│   ├── gen_medicion_actual.py           → Medicion_actual_por_proveedor.xlsx: cómo se
+│   │                                      mide HOY cada criterio (indicadores, columnas,
+│   │                                      ligas con dato), para revisar con el club
+│   ├── gen_validacion_posiciones.py     → Validacion_posiciones.xlsx: las posiciones
+│   │                                      a validar, con ejemplos, para el club
 │   ├── gen_informe_cato.py              → Informe_plantel_Cato.xlsx: el plantel
 │   │                                      contra la Serie A, para el cuerpo técnico (§7.3)
 │   ├── Cobertura_Wyscout_vs_SICS.xlsx   qué cubre cada fuente (§4.7)
@@ -2652,6 +2672,7 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-11-01 | **Factores de liga provisionales, archivo de medición actual y preguntas cerradas** → §6. Propuesta nuestra de factores para las siete ligas, marcada PROVISIONAL. Nuevo `analysis/gen_medicion_actual.py` → `Medicion_actual_por_proveedor.xlsx`: criterio → indicadores → columnas por proveedor y en cuántas ligas tiene dato hoy cada uno (SICS: 19 completos, 32 en parte de las ligas —casi todo por Bolivia Clausura—, 13 sin dato por falta de JSON, 9 del 2 altura sin puesto; Wyscout: 23 completos, 30 con menos indicadores, 2 sin dato). Cerradas: `Extremo profundo` se ofrece, no hay SkillCorner, ni jugadores de referencia, ni licencia, ni EA FC, ni preguntas a SICS; manda el archivo de criterios tal como está (`WG_004` fuera); **SICS solo con el CSV, sin esperar los JSON**. Nuevo `gen_validacion_posiciones.py` → `Validacion_posiciones.xlsx`. |
 | 2026-10-31 | **Wyscout de liga entera para las siete ligas** → §2, §3.1, §5.18, §7.2 punto 24. Los exports de Diego (`TorneoXTorneo`) pasan a ser la base de Wyscout en Ecuador A y B, Uruguay, Colombia, Panamá, Venezuela y Argentina 2.ª (que se suma al alcance de §1), aunque cubren 12 meses y no traen las 16 columnas (decisión del autor). En Wyscout, una columna que falta en toda la liga quita solo sus indicadores, no el criterio. Pertenencia de equipos por minutos: fuera los que se fueron a ligas no cubiertas, y ascendidos y descendidos con el factor de su liga actual. Hallados el mínimo de 400' del export y el sesgo de puesto hacia 2 altura; corregidos. Tabla de posiciones Wyscout → puesto del club en §3.1. 125 tests en verde. |
 | 2026-10-25 | **Documentos al día** → §7.2 punto 23. Regenerados `Calculo_del_score.md`, el documento del gerente (`Metricas_nuevas_y_decisiones.md`), `Flujo_del_sistema.md`, `Preguntas_club.txt` y los cinco Excel de `analysis/`. Alias de SICS para Uruguay, Colombia y Venezuela y las 12 ligas nuevas en `pesos_contexto.yaml`, sin factor. Corregidas cifras de §4.9 que venían desfasadas desde septiembre. |
 | 2026-10-25 | **Informe del plantel, hueco de grupo y export de liga de Wyscout** → §5.18, §7.2 punto 23. Informe de la Cato para el cuerpo técnico (`Informe_plantel_Cato.xlsx`). Los criterios sin dato en todo un grupo se reparten como lo no medible (decisión del autor): antes los puntos de SICS se hundían en proporción a lo que falta sin JSON. Corregido `CB_005` de Wyscout, que usaba el minuto de la amarilla en vez del conteo. Motor ~2× más rápido, mismo resultado. Parser del export de liga de Wyscout con cada columna verificada contra el export por jugador; sus archivos esperan la re-exportación de Stalin. 122 tests en verde. |

@@ -20,6 +20,12 @@
 # Equipo sin factor o no listado: factor de equipo 1 (sin ajuste por equipo), y
 # se muestra como "—". El ajuste por equipo es un refinamiento opcional.
 #
+# FACTORES PROVISIONALES (2026-11-01): para las siete ligas del alcance hay una
+# propuesta nuestra, marcada PROVISIONAL en su nota, para poder usar ya la
+# comparación entre ligas. No son del club: se apoyan en el nivel relativo que se
+# percibe de cada liga (resultados en torneos Conmebol/Concacaf, valor de las
+# plantillas, ser 1.ª o 2.ª división), no en un cálculo. Siguen como pregunta abierta.
+#
 # QUÉ TIENE QUE RELLENAR EL CLUB: `factor` de cada liga (y de los equipos que
 # quiera). La liga de referencia vale 1 por definición.
 #
@@ -42,32 +48,32 @@ ligas:
       sics: [LIGAPRO SERIE A]
       wyscout: [Ecuador. Liga Pro, Ecuador. LigaPro Serie A]
   Ecuador Serie B:
-    factor: null
-    nota: pendiente de definir con el club
+    factor: 0.7
+    nota: 'PROVISIONAL (propuesta nuestra, 2026-11-01): segunda división; el salto a la Serie A es grande. A confirmar con el club'
     alias:
       sics: [LIGAPRO SERIE B]
       wyscout: [Ecuador. Liga Pro Serie B, Ecuador. LigaPro Serie B]
   Uruguay Primera:
-    factor: null
-    nota: pendiente de definir con el club
+    factor: 0.95
+    nota: 'PROVISIONAL (propuesta nuestra, 2026-11-01): liga formadora y competitiva; resultados internacionales recientes algo por debajo de Ecuador. A confirmar con el club'
     alias:
       sics: [URUGUAY PRIMERA]
       wyscout: [Uruguay. Primera División]
   Colombia Primera:
-    factor: null
-    nota: pendiente de definir con el club
+    factor: 1.0
+    nota: 'PROVISIONAL (propuesta nuestra, 2026-11-01): nivel parecido a la Serie A: rendimiento continental y valor de plantillas comparables. A confirmar con el club'
     alias:
       sics: [COLOMBIA PRIMERA A]
       wyscout: [Colombia. Liga BetPlay, Colombia. Primera A]
   Panama LPF:
-    factor: null
-    nota: pendiente de definir con el club
+    factor: 0.65
+    nota: 'PROVISIONAL (propuesta nuestra, 2026-11-01): la más baja del alcance; Concacaf, presupuestos y plantillas muy por debajo. A confirmar con el club'
     alias:
       sics: []
       wyscout: [Panama. LPF]
   Venezuela Primera:
-    factor: null
-    nota: pendiente de definir con el club
+    factor: 0.8
+    nota: 'PROVISIONAL (propuesta nuestra, 2026-11-01): en alza, pero aún por debajo del grupo Ecuador–Colombia–Uruguay en torneos Conmebol. A confirmar con el club'
     alias:
       sics: [VENEZUELA PRIMERA]
       wyscout: [Venezuela. Primera División]
@@ -82,8 +88,8 @@ ligas:
       sics: [LIGA PROFESIONAL ARGENTINA]
       wyscout: [Argentina. Liga Profesional de Fútbol]
   Argentina Primera Nacional:
-    factor: null
-    nota: en el alcance desde el 2026-10-31 (§1); pendiente de definir con el club
+    factor: 0.85
+    nota: 'PROVISIONAL (propuesta nuestra, 2026-11-01): segunda de Argentina, larga y muy disputada; por encima de Venezuela y Ecuador B, por debajo de las primeras del grupo. A confirmar con el club'
     alias:
       sics: []
       wyscout: [Argentina. Primera Nacional]
