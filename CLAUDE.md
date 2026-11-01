@@ -1910,6 +1910,8 @@ Del catálogo:
 | Preguntas a SICS (`Goals Provoked`, F. Martínez, CSV de J24) | **No se hacen.** Se trabaja con lo que llega. |
 | Baja de `WG_004` y reparto `GK_006` / `GK_007` | **Manda el último archivo de criterios del club, tal como está** (decisión del autor): `WG_004` queda fuera y `GK_006` / `GK_007` con sus nombres finales. Las dos versiones del archivo (la del 2026-08-25, cerrada por Yerai Canales, y la de perfiles del 2026-09-20, cerrada por Stalin Santillán) traen exactamente los mismos 91 criterios, así que da igual cuál se tome para esto. Los pesos por perfil solo están en la segunda. **La versión final es la del 2026-09-20 con perfiles** (confirmado por el autor el 2026-11-01): es la que usa el sistema. |
 | JSON de partido de SICS | **No se esperan: SICS se usa solo con el CSV de temporada** (decisión del autor; no se ve factible conseguirlos). Los 13 criterios que dependen de las derivadas del JSON quedan sin dato en SICS y su peso se reparte (§5.18), como hoy. No se miden con los proxies del CSV que quedan (amarillas para `CB_005`, solo recuperaciones para `DM_002`, paredes y killer passes para `WG_003`): miden otra cosa (§5.16). Sin JSON tampoco hay 2 altura en SICS. |
+| ¿Se juntan los torneos de SICS de una temporada? | **No** (decisión del autor). SICS entrega un CSV por torneo (Uruguay: Apertura, Intermedio y Clausura; Colombia y Venezuela: Apertura y Clausura) y cada uno es su propio ranking. Wyscout, en cambio, es un bloque de 12 meses: al ponerlos lado a lado no miden el mismo período. |
+| SICS de Panamá y Argentina 2.ª | Hace falta su **CSV de temporada de liga entera**. SICS sí tiene ligas de Concacaf (Costa Rica, El Salvador, Guatemala, Honduras), así que Panamá probablemente existe y el archivo llegó incompleto (2 equipos); Argentina 2.ª, sin confirmar que SICS la cubra. Al llegar, solo hay que añadir su alias de SICS en `config/pesos_contexto.yaml`. |
 | Factores de liga | **Hay una propuesta nuestra, PROVISIONAL**, para las siete ligas del alcance (`config/pesos_contexto.yaml`): Ecuador A 1,00 · Colombia 1,00 · Uruguay 0,95 · Argentina 2.ª 0,85 · Venezuela 0,80 · Ecuador B 0,70 · Panamá 0,65. Sigue siendo pregunta para el club. |
 
 ### Resueltas (2026-10-02)
@@ -2565,6 +2567,8 @@ uc_scout/
 │   ├── gen_medicion_actual.py           → Medicion_actual_por_proveedor.xlsx: cómo se
 │   │                                      mide HOY cada criterio (indicadores, columnas,
 │   │                                      ligas con dato), para revisar con el club
+│   ├── gen_agenda_club.py               → Agenda_reunion_club.xlsx: temas, decisiones y
+│   │                                      material para la reunión con el club
 │   ├── gen_validacion_posiciones.py     → Validacion_posiciones.xlsx: las posiciones
 │   │                                      a validar, con ejemplos, para el club
 │   ├── gen_informe_cato.py              → Informe_plantel_Cato.xlsx: el plantel
