@@ -2483,6 +2483,14 @@ de esa decisión.
       perfil: la de la columna "con las 16 columnas" menos `CB_006` / `FB_008`
       (central de área 70 %, arquero 84 %, lateral defensivo 55 %). 125 tests en
       verde.
+    - **Documentos regenerados el 2026-11-01**: `Calculo_del_score.md` (fuente de
+      Wyscout, puesto por 1.ª posición, pertenencia, hueco por indicador, peso de la
+      liga actual), el documento del gerente (`doc_metricas_cuerpo.md` →
+      `Metricas_nuevas_y_decisiones.md`: los criterios que quedan más débiles y el
+      mínimo de 400'), `Flujo_del_sistema.md` e `Informe_plantel_Cato.xlsx`, donde la
+      Cato de Wyscout sale ahora del export de liga (19 jugadores; 8 se quedan fuera
+      por tener menos de 400'). **El mínimo de 400' es del export de Diego, no del
+      sistema**: en Panamá y Argentina 2.ª el corte es 45'.
 
 ### 7.3 La prueba que decide si el mapeo sirve
 

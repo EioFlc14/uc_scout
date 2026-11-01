@@ -165,7 +165,7 @@ sistema lo dice y no se los inventa.**
 | Pantallas (ranking, ficha, cobertura, parecidos) | ✅ Listo |
 | Datos de mercado de Transfermarkt | ✅ Listo, probado con jugadores de la Cato |
 | Comparación entre ligas | ⚙️ Listo, faltan los factores del club |
-| **Datos reales de temporada** | ✅ **SICS: 27 ligas y temporadas de 14 países**, con unos 7.800 jugadores puntuados. **Wyscout: los 16 planteles de la Serie A** |
+| **Datos reales de temporada** | ✅ **SICS: 27 ligas y temporadas de 14 países**, con unos 7.800 jugadores puntuados. **Wyscout: las siete ligas del alcance entera** (Ecuador A y B, Uruguay, Colombia, Panamá, Venezuela y Argentina 2.ª), unos 3.300 jugadores puntuados, de los últimos 12 meses |
 | Partidos con coordenadas (JSON de SICS) | ⏳ Llegando. Sin ellos, 15 criterios de zona y secuencia todavía no cuentan |
 | Informe del plantel de la Cato para el cuerpo técnico | ✅ Listo para la sesión (`Informe_plantel_Cato.xlsx`) |
 
@@ -185,7 +185,7 @@ sistema lo dice y no se los inventa.**
 4. **¿SkillCorner?** Es lo único que haría medibles la velocidad, los retornos y el
    juego sin balón.
 5. **Factores por liga y equipo**, para comparar un jugador de Panamá con uno de la
-   Serie A.
+   Serie A. Faltan los de las seis ligas que no son la Serie A.
 
 **La primera prueba de fuego:** mostrarle al cuerpo técnico las notas de sus
 propios jugadores (el informe ya está preparado). Si no coinciden con lo que ya

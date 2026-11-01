@@ -1,6 +1,6 @@
 # Cómo se calcula el score — de principio a fin
 
-*UC Scout · octubre 2026, actualizado el 25 de octubre. Describe lo que hace hoy
+*UC Scout · octubre 2026, actualizado el 1 de noviembre. Describe lo que hace hoy
 el sistema (`src/uc_scout/scoring/`), con los pesos y parámetros de `config/`.*
 
 ---
@@ -103,10 +103,20 @@ partido o ya sumadas por temporada, según lo que entregue el proveedor.
 | Proveedor | De dónde salen |
 |---|---|
 | **SICS** | Hoy, del **CSV de temporada de la liga entera**: una fila por jugador con sus totales. Hay 27 ligas y temporadas de 14 países; las de fuera de Ecuador y Argentina vienen con la interfaz en español y se traducen al leer. Cuando lleguen los **archivos de eventos (JSON)** de cada partido, aportan **28 métricas propias** calculadas con las coordenadas y la secuencia de las acciones (p. ej. *acciones defensivas dentro del área propia*, *recepciones entre líneas*); el JSON reproduce exactamente las planillas de SICS. |
-| **Wyscout** | Del **export por jugador**, una fila por partido con sus totales (hoy, los 16 planteles de la Serie A). Si existe el **export de liga entera** de una liga y temporada, ese es la base: trae a todos los jugadores de la liga, con totales, valores por 90 y porcentajes, de los que se reconstruyen los totales. Ninguno de los dos trae coordenadas: no se pueden calcular métricas por zona. |
+| **Wyscout** | Hoy, del **export de liga entera** de las siete ligas del alcance (Ecuador A y B, Uruguay, Colombia, Panamá, Venezuela y Argentina 2.ª): una fila por jugador con totales, valores por 90 y porcentajes, de los que se reconstruyen los totales. El **export por jugador** (una fila por partido) aporta el resto de la carrera de cada jugador: copas y otras ligas. Ninguno de los dos trae coordenadas: no se pueden calcular métricas por zona. |
 
 > **Hoy faltan los JSON de SICS.** Mientras no estén, los 15 criterios que se miden
 > con esas 28 métricas quedan sin dato para todos (ver paso 9, sección 10.2).
+
+> **Tres rasgos del export de liga de Wyscout que conviene tener presentes:**
+>
+> - **Cubre los últimos 12 meses**, no la temporada: de finales de octubre de 2025 a
+>   finales de octubre de 2026. Se rotula como temporada 2026.
+> - **Le faltan 16 columnas** que usan los indicadores (despejes, balones perdidos y
+>   recuperados, entradas logradas, acciones, asistencias a tiro, saques de meta…).
+>   Se quitan solo los indicadores que las usan (sección 9).
+> - **Por debajo de 400 minutos** (45 en Panamá y Argentina 2.ª), Wyscout no
+>   entrega ninguna métrica: esos jugadores no se puntúan.
 
 ---
 
@@ -120,6 +130,12 @@ aplican**.
   el puesto sale del sistema táctico del equipo y la casilla que ocupa en el JSON
   (`config/formaciones_sics.yaml`).
 - **En la temporada**: el puesto es **aquel en el que jugó más minutos**.
+- **En el export de liga de Wyscout**, que trae una sola fila por jugador con hasta
+  tres posiciones, **manda la primera**: es su posición principal. Coincide con el
+  puesto de más minutos en el 93 % de 331 jugadores de la Serie A.
+
+La tabla completa de qué posición de cada proveedor va a cada puesto del club está
+en `CLAUDE.md`, §3.1.
 
 > Pendiente de validar con el club: algunas traducciones no son obvias (¿el doble
 > pivote es Mediocentro o 2 altura? ¿Los carrileros son Lateral o Extremo?).
@@ -151,6 +167,14 @@ Se suman todos los partidos de la temporada **por jugador, liga y temporada**.
   del ranking por un buen partido suelto.
 - **Grupo de comparación = misma liga × misma temporada × mismo puesto**, dentro
   del mismo proveedor.
+- **En el export de liga de Wyscout, solo cuentan los equipos de la liga.** Como
+  cubre 12 meses, trae también a jugadores que ya se fueron, con su club actual. Un
+  equipo es de una liga si suma ahí al menos el 40 % de los minutos de un equipo
+  típico de esa liga. Si el club actual no es de ninguna liga cubierta (se fue al
+  exterior, o descendió a una 2.ª que no tenemos), el jugador se excluye. Si se fue
+  a otra liga cubierta, se queda en el ranking de su liga anterior con su club nuevo.
+  Ascendidos y descendidos se quedan, y al comparar entre ligas llevan el peso de la
+  liga en la que juegan ahora (sección 12).
 
 > El grupo es el **puesto**, no el perfil. Un central se compara con todos los
 > centrales, no solo con "los centrales de área": nadie ha etiquetado a los
@@ -195,7 +219,10 @@ Dos reglas:
 
 Con Wyscout el mismo criterio usa las columnas de Wyscout (duelos defensivos,
 entradas a ras de suelo, interceptaciones, balones recuperados): **mismo
-criterio, otras estadísticas**.
+criterio, otras estadísticas**. En el export de liga de Wyscout no vienen ni las
+entradas logradas ni los balones recuperados, así que `CB_004` se mide con cuatro
+indicadores: duelos defensivos por 90, su %, entradas por 90 e interceptaciones
+por 90.
 
 ---
 
@@ -262,8 +289,18 @@ Esto resuelve el problema de las unidades: "% de pase", "duelos por 90" y "xG po
 
 - Todos los indicadores de un criterio **pesan igual**. La única priorización del
   club son los pesos entre criterios.
-- **Si falta algún indicador, el criterio queda sin dato.** No se promedia lo que
-  haya, porque eso cambiaría silenciosamente qué se está midiendo.
+- **Si a un jugador le falta algún indicador, su criterio queda sin dato.** No se
+  promedia lo que haya, porque eso cambiaría silenciosamente qué se está midiendo
+  para él frente a sus rivales.
+- **Excepción en Wyscout: si un indicador falta en toda la liga** (su columna no
+  viene en el export), se quita ese indicador para todos los jugadores de la liga y
+  el criterio se calcula con los demás (decidido el 2026-10-31). Así todos se miden
+  con lo mismo. El criterio solo queda sin dato si se le caen todos los
+  indicadores: hoy, los dos de despejes orientados. Sin esta regla, al central le
+  quedaba en Wyscout el 2 % de su perfil; con ella, el 70 %. A cambio, algunos
+  criterios se miden con menos señal: `DM_002` (equilibrio defensa-ataque) queda
+  solo con interceptaciones. En SICS no se aplica: sus criterios de zona y
+  secuencia perderían justo lo que los define.
 
 Cada criterio de cada jugador queda en uno de estos estados:
 
@@ -309,6 +346,10 @@ Se trata igual que lo no medible (decidido el 2026-10-25): en ese grupo (liga ×
 temporada × puesto), **el criterio sale del perfil y su peso se reparte** entre los
 que sí tienen dato. Es un hueco que se conoce antes de mirar a ningún jugador.
 
+En Wyscout esto casi no ocurre, porque primero se quitan los indicadores sin dato
+(sección 9) y el criterio se cae solo si no le queda ninguno. Hoy pasa con los dos
+de despejes orientados (`CB_006`, `FB_008`), que dependen solo de los despejes.
+
 **Por qué importa.** Si ese criterio contara 0 para todos, el score de toda la liga
 se hundiría en proporción a lo que falta. Antes del cambio, los laterales de la
 Serie A con SICS tenían una media de 27,5 en vez de 50, y nadie pasaba de 38: un
@@ -324,7 +365,8 @@ y cuenta 0 (sección 11).
 
 Pesos del club y pesos aplicados después de repartir lo no medible (con los JSON de
 SICS disponibles; mientras falten, en SICS también salen `CB_001` y `CB_005`, y su
-peso se reparte igual entre los demás):
+peso se reparte igual entre los demás). En la columna de Wyscout, con el export de
+liga sale además `CB_006`, porque no trae despejes: su 2 % se reparte igual.
 
 | Criterio | Club · área | **SICS · área** | **Wyscout · área** | Club · espacios | **SICS · espacios** | **Wyscout · espacios** |
 |---|---|---|---|---|---|---|
@@ -366,7 +408,7 @@ Cada score sale acompañado de tres números:
 | Número | Qué dice | Depende de |
 |---|---|---|
 | **Parte del perfil medible** (`peso_medible`) | Qué parte de los 100 puntos del club cae en criterios que el proveedor puede medir. Central de área con SICS: 83 %. Extremo profundo con SICS: 45 %. | El perfil y el proveedor. Es igual para todos los jugadores. |
-| **Parte con dato en su liga** (`peso_grupo`) | De lo medible, qué parte tiene dato en su liga y puesto. Hoy, con SICS en la Serie A: laterales 55 %, centrales 65 %, extremos 69 %, porque faltan los JSON. | La liga, la temporada y el puesto. |
+| **Parte con dato en su liga** (`peso_grupo`) | De lo medible, qué parte tiene dato en su liga y puesto. Hoy, con SICS en la Serie A: laterales 55 %, centrales 65 %, extremos 69 %, porque faltan los JSON. Con Wyscout, cerca del 97 % en centrales y laterales (faltan los despejes orientados) y 100 % en el resto. | La liga, la temporada y el puesto. |
 | **Cobertura del jugador** (`cobertura`) | De lo que tiene dato en su liga, qué parte tiene dato **para este jugador**. 100 % = no le falta nada que sus rivales sí tengan. | Cada jugador. |
 
 En la pantalla de ranking, el primero aparece arriba como **"Parte del perfil que
@@ -497,6 +539,12 @@ cálculo cambiara, el test fallaría.*
   2026-10-08). Un solo número por liga, fácil de definir y de revisar.
 - El peso se aplica **al score final del perfil**, no a cada estadística ni a
   cada criterio.
+- **Ascendidos y descendidos llevan el peso de la liga en la que juegan ahora**
+  (decidido el 2026-10-31). Con el export de liga de Wyscout de 12 meses, un
+  jugador de un equipo que descendió de la Serie A tiene score en la Serie A (por
+  sus partidos de 2025), pero se ajusta con el peso de la Serie B: pesa menos. Un
+  ascendido, al revés. Un descendido puede salir dos veces en la comparación: con
+  su tramo en cada liga, los dos con el peso de la actual.
 - **Una liga sin peso no entra en la comparación**, y el dashboard la lista aparte
   con el motivo. Nunca se supone que vale 1.
 - El ajustado **puede pasar de 100** y no se recorta. Un 95 en Uruguay con 1,10
@@ -660,4 +708,4 @@ el ranking después de una revisión.
 | **Corrección para métricas de modelo** (xG, xT…) | Hoy van sin corrección por poca muestra |
 | **Indicadores de estilo** | Hoy se muestran pero no puntúan |
 | **JSON de partidos de SICS** | Hasta que lleguen, los 15 criterios de zona y secuencia salen sin dato en todas las ligas, y su peso se reparte |
-| **Export de liga de Wyscout al día** | El de 2026 está cortado en mayo y le faltan columnas (despejes, balones perdidos y recuperados…); hasta entonces, Wyscout sale de los exports por jugador de los 16 planteles de la Serie A |
+| **Export de liga de Wyscout por temporada y completo** | El que hay cubre 12 meses, le faltan 16 columnas y no puntúa a quien tiene menos de 400 minutos. Si Diego lo re-exporta por temporada 2026, con las columnas y con un mínimo más bajo, se reemplazan los archivos y se vuelve a correr |

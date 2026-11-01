@@ -18,8 +18,8 @@ Hojas:
   Para la sesión  los 3 criterios más altos y más bajos de cada jugador, para
               preguntar "¿coincide con lo que ven?"
 
-Un jugador entra si jugó Serie A 2026 con la Cato según SICS, o si está en la
-carpeta de la Cato de Wyscout y tiene minutos en Liga Pro 2026. Los dos
+Un jugador entra si jugó Serie A 2026 con la Cato según SICS, o si en el export
+de liga de Wyscout de la Serie A su club actual es la Cato (o su filial U20). Los dos
 proveedores se enlazan por la tabla maestra (processed/maestra.parquet).
 """
 import sys
@@ -43,7 +43,7 @@ OUT = RAIZ / 'analysis' / 'Informe_plantel_Cato.xlsx'
 LIGA = {'sics': ('LIGAPRO SERIE A', '2026'), 'wyscout': ('Ecuador. Liga Pro', '2026')}
 CSV_SICS = DATA / 'raw' / 'sics' / 'sics_temporada_LIGAPRO-SERIE-A_2026_completa.csv'
 EQUIPO_SICS = 'UNIVERSIDAD CATOLICA'
-CARPETA_WY = 'UniversidadCatolica/'
+EQUIPO_WY = 'liga:Universidad Católica'    # export de liga: club actual (§7.2 punto 24)
 ORDEN = ['Arquero', 'Central', 'Lateral', 'Mediocentro', '2 altura', '3 altura', 'Extremo', 'Delantero']
 TOP = 3
 
@@ -95,7 +95,7 @@ def construir() -> dict[str, pd.DataFrame]:
     ts = parsear_temporada(obtener('sics_csv', str(CSV_SICS)))
     cato = set(ts[(ts.equipo == EQUIPO_SICS) & ~ts.sin_minutos].jugador_id)
     s = plantel(sics, lambda j: j in cato)
-    w = plantel(wy, lambda j: j.startswith(CARPETA_WY))
+    w = plantel(wy, lambda j: j.startswith(EQUIPO_WY + '/') or j.startswith(EQUIPO_WY + ' U'))
     # enlace: Wyscout → SICS por la tabla maestra (solo enlaces auto/manual)
     ok = m[m.metodo.isin(['auto', 'manual'])].set_index('jugador_wyscout').sics_id.astype(str)
     w['sics'] = w.jugador.map(ok)
@@ -188,8 +188,10 @@ LEEME = [
                   'entre los demás criterios, como lo que el proveedor no mide. Están en la hoja '
                   '"Sin dato en la liga".'),
     ('SICS y Wyscout', 'Son dos mediciones independientes, nunca se promedian. Pueden discrepar: miden '
-                       'distinto (CLAUDE.md §4.3). Wyscout compara contra los planteles actuales (414 jugadores); '
-                       'SICS contra todos los que jugaron (463).'),
+                       'distinto (CLAUDE.md §4.3). Wyscout compara contra su export de liga entera de los últimos '
+                       '12 meses (no la temporada), sin los jugadores de menos de 400 minutos y sin 16 columnas '
+                       '(despejes, balones perdidos y recuperados…): esos criterios se miden con menos '
+                       'indicadores. SICS compara contra todos los que jugaron la temporada 2026.'),
     ('Lo que estos números no ven', 'Coordinación de línea, retornos, jugar en el sitio, vigilancias y '
                                     'velocidad no los mide ningún proveedor de eventos: son del ojeador.'),
     ('Limitaciones conocidas', 'SICS no tiene posición de interior: no hay "2 altura" en SICS, va a Mediocentro. '
