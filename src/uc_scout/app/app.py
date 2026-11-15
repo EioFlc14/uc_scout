@@ -10,11 +10,13 @@ Uso:  uv run streamlit run src/uc_scout/app/app.py                         (solo
 import os
 
 import altair as alt
+import numpy as np
 import pandas as pd
 import streamlit as st
 
 from uc_scout.app import datos as D
 from uc_scout.ml import arquetipos as ARQ
+from uc_scout.ml import indicadores as MIND
 from uc_scout.ml import matriz as MAT
 from uc_scout.ml import similaridad as SIM
 from uc_scout.scoring import contexto as CTX
@@ -41,6 +43,15 @@ def _arquetipos(proveedor: str, puesto: str, version: str):
     except ValueError:                 # muy pocos jugadores para agrupar
         return m, None, None
     return m, a, ARQ.validar(m, a)
+
+
+@st.cache_data
+def _indicadores_ml(proveedor: str, puesto: str, version: str):
+    """Matriz jugador × indicador del puesto, su métrica aprendida (None si no mejora)
+    y la validación que la decidió."""
+    m = MIND.construir(_cargar(proveedor, version).indicadores, puesto)
+    W, info = SIM.metrica_para(m)
+    return m, W, info
 
 
 def etiqueta(fila) -> str:
@@ -318,21 +329,48 @@ if 'parecidos' in tabs:
     with tabs['parecidos']:
         st.header('Jugadores parecidos')
         st.caption(f'Mismo proveedor ({D.PROVEEDORES[prov]}) y mismo puesto. Se parecen si destacan y '
-                   'flaquean en los mismos criterios, no por tener el mismo nivel. Componente de ML del '
-                   'TFM, línea base (§5.20, opción B).')
+                   'flaquean en lo mismo, no por tener el mismo nivel. Componente de ML del TFM (§5.20).')
         if r.empty:
             st.info('No hay jugadores con estos filtros.')
         else:
             m, a, val = _arquetipos(prov, puesto, man.get('version_config', ''))
+            mi, W, info = _indicadores_ml(prov, puesto, man.get('version_config', ''))
             nombres = d.jugadores.set_index('jugador_id').nombre
             ref_i = st.selectbox('Jugador de referencia', r.index, format_func=lambda i: etiqueta(r.loc[i]), key='ref')
+            metodo = st.radio('Comparar por', ['Indicadores', 'Criterios (línea base)'], horizontal=True,
+                              help='Indicadores: recupera cerca del doble que los criterios al buscar al mismo '
+                                   'jugador en otro torneo (§7.2 punto 25). Criterios: la línea base, que '
+                                   'permite ponderar por el perfil.')
             cA, cB, cC = st.columns(3)
             ponderar = cA.toggle(f'Ponderar por «{nombre_perfil}»', value=False,
-                                 help='Parecidos en lo que este perfil premia.')
+                                 disabled=metodo == 'Indicadores',
+                                 help='Parecidos en lo que este perfil premia (solo por criterios).')
             misma = cB.toggle('Solo su liga', value=False)
             n = cC.number_input('Cuántos', 5, 30, 10)
             ref = (r.loc[ref_i].jugador, r.loc[ref_i].get('liga', liga), temp)
-            if ref not in m.X.index:
+            if metodo == 'Indicadores':
+                if ref not in mi.X.index:
+                    st.warning('Este jugador tiene demasiados indicadores sin dato para compararlo.')
+                else:
+                    par = SIM.parecidos_indicadores(mi, ref, n=int(n), W=W, misma_liga=misma)
+                    par['nombre'] = par.jugador.map(nombres).fillna(par.jugador)
+                    st.dataframe(par[['nombre', 'liga', 'temporada', 'similaridad', 'coinciden_en', 'sin_dato']],
+                                 hide_index=True, width='stretch',
+                                 column_config={'nombre': 'Jugador', 'liga': 'Liga', 'temporada': 'Temporada',
+                                                'similaridad': st.column_config.ProgressColumn(
+                                                    'Similaridad', min_value=-1, max_value=1, format='%.2f'),
+                                                'coinciden_en': 'Más coinciden en (indicadores)',
+                                                'sin_dato': st.column_config.NumberColumn(
+                                                    'Indicadores sin dato', help='Cuentan como la mediana del grupo.')})
+                    val_txt = ('' if np.isnan(info['top1_crudo']) else
+                               f" Validación: se encuentra a sí mismo en otro torneo el {info['top1_metrica']:.0%} "
+                               f"de las veces con la métrica y el {info['top1_crudo']:.0%} sin ella "
+                               f"({info['pares']} jugadores con dos torneos o temporadas).")
+                    st.caption(f'{mi.X.shape[1]} indicadores. ' + (
+                        'Con métrica aprendida: lo que cambia de un torneo a otro del mismo jugador pesa menos.'
+                        if W is not None else 'Sin métrica aprendida: no mejora en este puesto, o no hay '
+                        'jugadores en dos torneos o temporadas para aprenderla.') + val_txt)
+            elif ref not in m.X.index:
                 st.warning('Este jugador tiene demasiados criterios sin dato para compararlo.')
             else:
                 par = SIM.parecidos(m, ref, n=int(n), pesos=w if ponderar else None, misma_liga=misma)
