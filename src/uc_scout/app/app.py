@@ -50,7 +50,17 @@ def _indicadores_ml(proveedor: str, puesto: str, version: str):
     """Matriz jugador × indicador del puesto, su métrica aprendida (None si no mejora)
     y la validación que la decidió."""
     m = MIND.construir(_cargar(proveedor, version).indicadores, puesto)
-    W, info = SIM.metrica_para(m)
+    # SICS con los torneos juntados en un año (config/temporada_sics.yaml): los pares
+    # "mismo jugador, otro torneo" salen de los indicadores por torneo que guarda el
+    # pipeline, y la métrica aprendida ahí se aplica a la matriz anual.
+    torneos = D.CARPETA / f'{proveedor}_indicadores_torneos.parquet'
+    if not torneos.exists():
+        W, info = SIM.metrica_para(m)
+        return m, W, info
+    mt = MIND.construir(pd.read_parquet(torneos), puesto)
+    W, info = SIM.metrica_para(mt)
+    if W is not None:
+        m = MIND.MatrizIndicadores(m.proveedor, m.puesto, m.X.reindex(columns=mt.X.columns), m.descartados)
     return m, W, info
 
 
@@ -88,8 +98,13 @@ with st.sidebar:
                             help=f'Junta en una sola lista las ligas que tienen peso y ordena por el score '
                                  f'ajustado: {_minuscula(CTX.lectura_ajustado())} (§5.4).')
     liga = st.selectbox('Liga', ligas, disabled=entre_ligas)
+    # Sin selector de temporada (decisión del autor, 2026-11-28): un solo grupo por
+    # liga, el año más reciente. En SICS los torneos ya vienen juntados en el año
+    # (config/temporada_sics.yaml); en Wyscout, los años anteriores que aparecen
+    # por la carrera de algún jugador no se ofrecen.
     temps = sorted(d.perfiles[d.perfiles.liga == liga].temporada.unique(), reverse=True)
-    temp = st.selectbox('Temporada', temps)
+    temp = temps[0]
+    st.caption(f'Temporada {temp}')
     puestos = [p for p in D.catalogo()['orden'] if p in set(d.perfiles.puesto)]
     puesto = st.selectbox('Puesto', puestos)
     perfiles = D.perfiles_de(puesto)

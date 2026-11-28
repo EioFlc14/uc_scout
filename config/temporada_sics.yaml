@@ -1,0 +1,23 @@
+# TORNEOS DE SICS: ¿UN RANKING POR TORNEO O UNO POR AÑO?
+# Archivo editado a mano.
+#
+# SICS entrega un CSV de temporada por torneo: Apertura y Clausura (Colombia,
+# Paraguay, Perú, Venezuela, Argentina…), más Intermedio en Uruguay. El nombre
+# lleva el torneo en la temporada: sics_temporada_<liga>_2026-Apertura_….csv.
+#
+# juntar_torneos: true  → los torneos de un mismo año se suman en una sola
+#   temporada "2026" por liga (suma de sumas, §5.21: los conteos se suman y los %
+#   se recalculan con los totales). Un jugador traspasado a mitad de año dentro de
+#   la misma liga suma sus dos equipos; si cambió de liga, sale en las dos.
+#   Decisión del autor del 2026-11-28; sustituye a la del 2026-11-01 ("no se juntan").
+# juntar_torneos: false → un ranking por torneo, como antes.
+#
+# Con true, el pipeline guarda además los indicadores por torneo en
+# data/processed/sics_indicadores_torneos.parquet, solo para el componente de ML:
+# los pares "mismo jugador, otro torneo" son su señal autosupervisada (§5.20).
+#
+# Ojo: una columna vacía en TODO un torneo (Bolivia Clausura, export recortado) deja
+# sin dato esa columna en el año entero de esa liga: no se puede sumar un total que
+# falta.
+
+juntar_torneos: true

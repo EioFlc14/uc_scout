@@ -40,7 +40,10 @@ SALIDA = rutas.RAIZ / 'analysis' / 'ML_resultados'
 
 
 def _leer(proveedor: str) -> pd.DataFrame:
-    i = pd.read_parquet(rutas.PROCESSED / f'{proveedor}_indicadores.parquet',
+    # con los torneos de SICS juntados en un año, los pares salen del archivo por torneo
+    torneos = rutas.PROCESSED / f'{proveedor}_indicadores_torneos.parquet'
+    archivo = torneos if torneos.exists() else rutas.PROCESSED / f'{proveedor}_indicadores.parquet'
+    i = pd.read_parquet(archivo,
                         columns=['jugador', 'liga', 'temporada', 'puesto', 'indicador', 'sentido',
                                  'percentil', 'proveedor'])
     if proveedor == 'wyscout':

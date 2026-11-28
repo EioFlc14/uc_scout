@@ -135,9 +135,9 @@ def test_dashboard_recorre_todo(liga_demo, monkeypatch):
     for prov in ('sics', 'wyscout'):
         at.sidebar.radio[0].set_value(prov).run()
         for puesto in demo.PLANTILLA:
-            at.sidebar.selectbox[2].set_value(puesto).run()
+            at.sidebar.selectbox[1].set_value(puesto).run()
             for perfil in datos.perfiles_de(puesto):
-                at.sidebar.selectbox[3].set_value(perfil).run()
+                at.sidebar.selectbox[2].set_value(perfil).run()
                 assert not at.exception, (prov, puesto, perfil, at.exception)
             # parecidos: por indicadores (defecto, ya corrió) y por criterios ponderados por perfil
             assert not at.exception, (prov, puesto, 'parecidos', at.exception)

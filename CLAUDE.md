@@ -54,6 +54,13 @@ factores de liga, porque está valorando jugadores de esas ligas. Tienen datos d
 los dos proveedores: SICS (CSV de Apertura y Clausura 2026) y Wyscout (export de
 liga de Diego, `TorneoXTorneo`, bajado ese día).
 
+**Solo esas nueve ligas entran al sistema** (decisión del autor, 2026-11-28): las que
+tienen peso del club en `config/pesos_contexto.yaml` (`solo_ligas_con_factor: true`).
+Lo demás descargado —SICS de Bolivia, Brasil B y C, Chile, Argentina Primera y
+Centroamérica, y las competiciones sueltas de la carrera de cada jugador en
+Wyscout— se queda en `data/raw/` pero no se puntúa ni sale en el dashboard. Sumar
+una liga es darle factor.
+
 **Contexto académico (2026-09-27):** el proyecto es el **Trabajo de Fin de Máster
 de una maestría en inteligencia artificial aplicada al deporte**. Por eso el
 sistema **debe incluir un componente de machine learning o redes neuronales**, y
@@ -1962,7 +1969,7 @@ Del catálogo:
 | Preguntas a SICS (`Goals Provoked`, F. Martínez, CSV de J24) | **No se hacen.** Se trabaja con lo que llega. |
 | Baja de `WG_004` y reparto `GK_006` / `GK_007` | **Manda el último archivo de criterios del club, tal como está** (decisión del autor): `WG_004` queda fuera y `GK_006` / `GK_007` con sus nombres finales. Las dos versiones del archivo (la del 2026-08-25, cerrada por Yerai Canales, y la de perfiles del 2026-09-20, cerrada por Stalin Santillán) traen exactamente los mismos 91 criterios, así que da igual cuál se tome para esto. Los pesos por perfil solo están en la segunda. **La versión final es la del 2026-09-20 con perfiles** (confirmado por el autor el 2026-11-01): es la que usa el sistema. |
 | JSON de partido de SICS | **No se esperan: SICS se usa solo con el CSV de temporada** (decisión del autor; no se ve factible conseguirlos). Los 13 criterios que dependen de las derivadas del JSON quedan sin dato en SICS y su peso se reparte (§5.18), como hoy. No se miden con los proxies del CSV que quedan (amarillas para `CB_005`, solo recuperaciones para `DM_002`, paredes y killer passes para `WG_003`): miden otra cosa (§5.16). Sin JSON tampoco hay 2 altura en SICS. |
-| ¿Se juntan los torneos de SICS de una temporada? | **No** (decisión del autor). SICS entrega un CSV por torneo (Uruguay: Apertura, Intermedio y Clausura; Colombia y Venezuela: Apertura y Clausura) y cada uno es su propio ranking. Wyscout, en cambio, es un bloque de 12 meses: al ponerlos lado a lado no miden el mismo período. |
+| ¿Se juntan los torneos de SICS de una temporada? | **Sí, desde el 2026-11-28** (decisión del autor; sustituye al "no" del 2026-11-01): un solo ranking por liga y año, sumando los torneos (suma de sumas, §5.21), con el interruptor `juntar_torneos` en `config/temporada_sics.yaml`. Los indicadores por torneo se guardan aparte (`processed/sics_indicadores_torneos.parquet`) solo para el ML, que necesita los pares "mismo jugador, otro torneo" (§5.20); el dashboard aprende ahí la métrica y la aplica a la matriz anual. ~~**No** (decisión del autor).~~ SICS entrega un CSV por torneo (Uruguay: Apertura, Intermedio y Clausura; Colombia y Venezuela: Apertura y Clausura) y cada uno es su propio ranking. Wyscout, en cambio, es un bloque de 12 meses: al ponerlos lado a lado no miden el mismo período. |
 | SICS de Panamá y Argentina 2.ª | Hace falta su **CSV de temporada de liga entera**. SICS sí tiene ligas de Concacaf (Costa Rica, El Salvador, Guatemala, Honduras), así que Panamá probablemente existe y el archivo llegó incompleto (2 equipos); Argentina 2.ª, sin confirmar que SICS la cubra. **Revisado de nuevo el 2026-11-02: los dos siguen mal** (§7.1). Al llegar, solo hay que añadir su alias de SICS en `config/pesos_contexto.yaml`. |
 | Factores de liga | ~~Propuesta provisional nuestra (2026-11-01)~~. **Respondido por el club el 2026-11-28** (`config/pesos_contexto.yaml`): Ecuador A 1,00 · Colombia 1,00 · **Paraguay 0,95** · Uruguay 0,85 · Argentina 2.ª 0,80 · **Perú 0,75** · Venezuela 0,65 · Ecuador B 0,60 · Panamá 0,50. Criterio: nivel competitivo medio. El club **añade Paraguay y Perú** porque está valorando jugadores de esas ligas. |
 

@@ -66,6 +66,20 @@ def _indice(seccion: dict, proveedor: str) -> dict[str, tuple[str, float | None]
     return out
 
 
+def en_alcance(ligas: pd.Series, proveedor: str, cfg: dict | None = None) -> pd.Series:
+    """True para las ligas que entran al sistema.
+
+    Con `solo_ligas_con_factor: true` en pesos_contexto.yaml (decisión del autor,
+    2026-11-28), solo entran las ligas a las que el club les dio peso; el resto de
+    lo descargado no se puntúa. Sin esa clave, entran todas."""
+    cfg = config() if cfg is None else cfg
+    if not cfg.get('solo_ligas_con_factor'):
+        return pd.Series(True, index=ligas.index)
+    idx = _indice(cfg.get('ligas'), proveedor)
+    ok = {k for k, (_, f) in idx.items() if f is not None}
+    return ligas.astype(str).map(lambda l: plegar(l) in ok)
+
+
 def ajustar(perfiles: pd.DataFrame, proveedor: str, equipos: pd.Series | None = None,
             cfg: dict | None = None, ligas_actuales: pd.Series | None = None) -> pd.DataFrame:
     """Añade liga_club, factor_liga, equipo_club, factor_equipo y puntos_ajustados.

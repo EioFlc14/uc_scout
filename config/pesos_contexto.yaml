@@ -45,6 +45,13 @@
 version: '2026-11-28'
 referencia: Ecuador Serie A
 
+# ALCANCE (decisión del autor, 2026-11-28): solo se puntúan las ligas con factor,
+# que son las nueve que nombró el club. Lo demás que se haya descargado (Bolivia,
+# Brasil, Chile, Argentina Primera, Centroamérica, y las competiciones sueltas de la
+# carrera de cada jugador en Wyscout) queda fuera del pipeline y del dashboard.
+# Para sumar una liga: darle factor. false = se puntúa todo lo descargado.
+solo_ligas_con_factor: true
+
 ligas:
   Ecuador Serie A:
     factor: 1.0

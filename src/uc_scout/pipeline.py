@@ -64,6 +64,7 @@ from uc_scout.ingest.wyscout_xlsx import equipo_por_temporada, parsear as parsea
 from uc_scout.metrics import derivadas
 from uc_scout.metrics.tabla_sics import tabla_partido
 from uc_scout.rutas import PROCESSED, RAW
+from uc_scout.scoring import contexto
 from uc_scout.scoring.motor import Resultado, _yaml, columnas_usadas, puntuar, temporada, version_config
 
 
@@ -178,6 +179,14 @@ def _derivadas_en_temporada(t: pd.DataFrame, ts: pd.DataFrame, tabla: pd.DataFra
     return t, filas
 
 
+def juntar_torneos(ts: pd.DataFrame) -> pd.DataFrame:
+    """Los torneos de un año (`2026-Apertura`, `2026-Clausura`…) pasan a una sola
+    temporada `2026`; el torneo queda en `torneo`. La suma la hace `temporada()`,
+    que ya agrega las filas de un jugador × liga × temporada (config/temporada_sics.yaml)."""
+    return ts.assign(torneo=ts.temporada.astype(str),
+                     temporada=ts.temporada.astype(str).str.split('-').str[0])
+
+
 def puntuar_sics(tabla: pd.DataFrame, umbral: float | None, ts: pd.DataFrame | None = None
                  ) -> tuple[Resultado, pd.DataFrame, dict]:
     """Puntúa SICS. Devuelve el resultado, la tabla de temporada y la parte de
@@ -206,6 +215,8 @@ def puntuar_sics(tabla: pd.DataFrame, umbral: float | None, ts: pd.DataFrame | N
         partes.append(t)
     temp = pd.concat(partes, ignore_index=True) if partes else pd.DataFrame()
     info['filas_json_derivadas'] = filas_json
+    if len(temp):     # solo las ligas a las que el club dio peso (pesos_contexto.yaml)
+        temp = temp[contexto.en_alcance(temp.liga, 'sics')].reset_index(drop=True)
     return puntuar(temp, 'sics', umbral), temp, info
 
 
@@ -268,6 +279,7 @@ def puntuar_wyscout(wy: pd.DataFrame, umbral: float | None,
             pd.MultiIndex.from_frame(tl[['jugador', 'liga', 'temporada']])).to_numpy()
         partes.append(tl)
     t = pd.concat(partes, ignore_index=True)
+    t = t[contexto.en_alcance(t.liga, 'wyscout')].reset_index(drop=True)   # pesos_contexto.yaml
     return puntuar(t, 'wyscout', umbral), t
 
 
@@ -310,6 +322,11 @@ def ejecutar(raw: Path = RAW, salida: Path = PROCESSED, umbral: float | None = N
     ts, jug_t, info_t = tabla_sics_temporada(raw / 'sics')
     if info_t:
         info['csv_temporada'] = info_t
+    ts_torneos = None
+    if len(ts) and _yaml('temporada_sics.yaml').get('juntar_torneos'):
+        ts_torneos, ts = ts, juntar_torneos(ts)
+        info['torneos_juntados'] = sorted({f'{l} {t}' for l, t in zip(ts_torneos.liga, ts_torneos.temporada)
+                                           if '-' in str(t)})
     if len(tabla) or len(ts):
         r, t, extra = puntuar_sics(tabla, umbral, ts)
         filas_json = extra.pop('filas_json_derivadas')
@@ -323,7 +340,8 @@ def ejecutar(raw: Path = RAW, salida: Path = PROCESSED, umbral: float | None = N
             traza.append(por_partido(solo, 'jugador_id', 'competicion', etiqueta, cols))
         if len(ts):
             tc = ts[~ts.sin_minutos]
-            traza.append(por_partido(tc, 'jugador_id', 'liga', 'temporada completa · ' + tc.equipo.astype(str), cols))
+            torneo = tc.torneo.astype(str) if 'torneo' in tc else pd.Series('temporada completa', index=tc.index)
+            traza.append(por_partido(tc, 'jugador_id', 'liga', torneo + ' · ' + tc.equipo.astype(str), cols))
         if len(filas_json):
             # solo las derivadas: lo demás ya está en la fila de temporada; sin minutos, para no contarlos dos veces
             deriv = cols & set(derivadas.nombres())
@@ -331,8 +349,12 @@ def ejecutar(raw: Path = RAW, salida: Path = PROCESSED, umbral: float | None = N
             traza.append(por_partido(fj, 'jugador_id', 'competicion',
                                      fj.partido_id.astype(str) + ' · ' + fj.equipo.astype(str) + ' (solo derivadas)', deriv))
         jug_todos = pd.concat([j for j in (jug, jug_t) if len(j)], ignore_index=True)
+        traza = [x[contexto.en_alcance(x.liga, 'sics')] for x in traza]   # solo ligas con peso
         escribir(salida, 'sics', r, jug_todos, t, pd.concat(traza, ignore_index=True))
         info['evaluables'] = int(r.criterios.jugador.nunique()) if len(r.criterios) else 0
+        if ts_torneos is not None:      # solo para el ML: pares "mismo jugador, otro torneo"
+            rt, _, _ = puntuar_sics(pd.DataFrame(), umbral, ts_torneos)
+            rt.indicadores.to_parquet(salida / 'sics_indicadores_torneos.parquet', index=False)
     man['proveedores']['sics'] = info
     wy, jug, info = tabla_wyscout(raw / 'wyscout')
     wl, info_l = tabla_wyscout_liga(raw / 'wyscout_liga')
@@ -354,6 +376,7 @@ def ejecutar(raw: Path = RAW, salida: Path = PROCESSED, umbral: float | None = N
                                      + w.equipo, cols & set(w.columns)))
             jugs.append(w[['jugador_id', 'jugador_wyscout', 'equipo', 'liga_actual']].drop_duplicates('jugador_id')
                         .rename(columns={'jugador_wyscout': 'nombre'}))
+        traza = [x[contexto.en_alcance(x.liga, 'wyscout')] for x in traza]   # solo ligas con peso
         escribir(salida, 'wyscout', r, pd.concat(jugs, ignore_index=True), t, pd.concat(traza, ignore_index=True))
         info['evaluables'] = int(r.criterios.jugador.nunique()) if len(r.criterios) else 0
     man['proveedores']['wyscout'] = info
