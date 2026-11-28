@@ -47,6 +47,7 @@ ligas:
   URUGUAY-SERIE-A: Uruguay. Primera División
   VENEZUELA-SERIE-A: Venezuela. Primera División
   PANAMA-SERIE-A: Panama. LPF
+  PERU-SERIE-A: Peru. Primera División
 
 # PERTENENCIA DE CADA EQUIPO A SU LIGA ACTUAL (decidido el 2026-10-31).
 # Los exports de Diego ("TorneoXTorneo", 2026-10-27) cubren los ÚLTIMOS 12 MESES,

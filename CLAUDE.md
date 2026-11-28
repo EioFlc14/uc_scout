@@ -49,6 +49,10 @@ El sistema ordena y prioriza; la decisión final es del cuerpo técnico.
 **Ligas en alcance:** Ecuador Serie A y B, Uruguay 1.ª, Colombia 1.ª, Panamá LPF,
 Venezuela 1.ª y **Argentina 2.ª (Primera Nacional)**, que faltaba en esta lista
 aunque ya se trataba como mercado (§4.12; añadida el 2026-10-31).
+**Paraguay 1.ª y Perú Liga 1** se suman el 2026-11-28: las añadió el club al dar los
+factores de liga, porque está valorando jugadores de esas ligas. Tienen datos de
+los dos proveedores: SICS (CSV de Apertura y Clausura 2026) y Wyscout (export de
+liga de Diego, `TorneoXTorneo`, bajado ese día).
 
 **Contexto académico (2026-09-27):** el proyecto es el **Trabajo de Fin de Máster
 de una maestría en inteligencia artificial aplicada al deporte**. Por eso el
@@ -110,8 +114,8 @@ incluida, para tener un solo estándar.
 | Equipo | El club **actual** del jugador. Por eso aparecen descendidos y ascendidos de 2025 y jugadores que ya se fueron, con sus minutos en esa liga |
 | Mínimo de minutos | **400'**: por debajo, Wyscout deja vacías todas las métricas (en Panamá y Argentina 2.ª, 45') |
 
-Ligas descargadas del Drive: Ecuador A y B, Uruguay, Colombia, Panamá, Venezuela y
-Argentina 2.ª,
+Ligas descargadas del Drive: Ecuador A y B, Uruguay, Colombia, Panamá, Venezuela,
+Argentina 2.ª y, desde el 2026-11-28, Paraguay y Perú,
 en `data/raw/wyscout_liga/` como `wyscout_liga_<LIGA>_2026_2026-10-27_v<n>.xlsx`.
 El resto de países de la carpeta, fuera del alcance, no se bajó.
 
@@ -1775,7 +1779,7 @@ criterio del club menciona.
       inventar scores (§5.18).
     - **Similaridad**: la métrica **lineal** aprendida de los pares (blanqueo) mejora
       1-5 puntos el top-1 sobre el coseno crudo; la **red contrastiva** (tres
-      versiones, la última residual sobre la lineal) **empata** con ella. Con ~5.000
+      versiones, la última residual sobre la lineal) **empata** con ella. Con ~3.100
       pares la estructura que identifica a un jugador es esencialmente lineal. Es el
       resultado del TFM para el módulo 5, tema 5 (ML vs DL), y es honesto.
     - **Arquetipos**: no hay grupos claros (silueta 0,21-0,27, apenas sobre la nula):
@@ -1855,13 +1859,13 @@ Del proveedor y sus límites:
       **Sí** (2026-10-25): la búsqueda avanzada exporta la liga entera, una fila por
       jugador (§2, §7.2 punto 23). Queda pedir que la plantilla traiga todas las
       columnas que usamos.
-- [ ] ¿Algún export o la API de Wyscout trae el **desglose de tiros por zona** y
+- [x] ~~¿Algún export o la API de Wyscout trae el **desglose de tiros por zona** y
       el **remate de cabeza**? Seis criterios dependen de eso (§4.8), y con pesos
       son 10 % del mediocentro, 20 % del 2 altura, 19 % del 3 altura y **12 % del
       `Delantero de posición`**, donde el club subió el remate de cabeza de 7 % a
-      12 %.
-- [ ] ¿**API** en SICS, Wyscout, SkillCorner u Opta? Cambia la ingesta, no el
-      resto del pipeline (§5.8).
+      12 %.~~ **No** (autor, 2026-11-24): esos seis criterios siguen sin dato en Wyscout.
+- [x] ~~¿**API** en SICS, Wyscout, SkillCorner u Opta?~~ **No hay** (autor,
+      2026-11-24): todo sigue por archivo (§5.8).
 - [x] ~~ Confirmar con SICS por qué el CSV de J24 trae 12 de 16 jugadores.~~ *(cerrada el 2026-11-01, ver tabla de resueltas)*
       **Descartado que sea un filtro por minutos** (2026-09-27): falta Martínez,
       titular con 75,4 min, y están Cacciabue (50,8) y Mina (75,7). **Y el CSV de
@@ -1871,10 +1875,11 @@ Del proveedor y sus límites:
       ella, `ST_008` queda sin dato para todos los delanteros de esas ligas.
       Relacionado: **Bolivia Clausura** llega con medio export vacío (§7.2 punto 22). Si no se arregla en origen, decidir con el gerente si sale del
       criterio (§5.17).
-- [ ] **El 2 altura no existe en SICS**: su posición detallada no distingue
-      interior de pivote (`Defensive Midfielder`). Hoy todos van a Mediocentro. ¿Se
-      acepta, o se intenta separar con el sistema + casilla del JSON cuando haya
-      JSON de la liga?
+- [x] **El 2 altura no existe en SICS**: su posición detallada no distingue
+      interior de pivote (`Defensive Midfielder`). **Se acepta** (decisión del autor,
+      2026-11-24): en SICS todos van a Mediocentro y el 2 altura se evalúa solo con
+      Wyscout. La vía del JSON quedó cerrada al no esperarse los JSON (§6, resueltas
+      2026-11-01); no se toma la posición de Wyscout ni se separa con un modelo.
 - [ ] **¿Se integran los exports de liga entera de Wyscout** (`Descargas_UC`, §2)?
       Son el grupo de comparación que a Wyscout le falta (Ecuador A 2026: 408
       jugadores, contra 16 planteles bajados uno a uno), pero son **otro formato**
@@ -1911,7 +1916,7 @@ Del catálogo:
       criterio que desaparece y era de los que sí tenían dato (§3.2).
 - [x] ~~ **Validar el reparto nuevo entre `GK_006` y `GK_007`**~~ *(cerrada el 2026-11-01, ver tabla de resueltas)*: "relación con la
       línea" cambió de criterio (§3.2) y hay que revisar las métricas de ambos.
-- [ ] **Validar el mapeo de los tres criterios añadidos desde el PDF**
+- [x] *(cerrada el 2026-11-24: el mapeo se queda como está)* ~~**Validar el mapeo de los tres criterios añadidos desde el PDF**~~
       (`FB_016`, `WG_013`, `WG_014`): la traducción a métricas la propusimos
       nosotros, no viene del club. Con perfiles pesan más y de forma desigual:
       `WG_013` **16 %** en `Extremo de juego` y 10 % en `Extremo profundo`,
@@ -1921,7 +1926,8 @@ Del catálogo:
       `a_validar`): ¿el doble pivote es Mediocentro o 2 altura? ¿Los carrileros son
       Lateral o Extremo? ¿El mediapunta abierto es Extremo o 3 altura? Decide el
       grupo de comparación de cada jugador, y en los rivales sale solo de aquí.
-- [ ] **Confirmar la errata `DELANTERO DE POISICIÓN`** en la hoja `1.Criterios`.
+- [x] **Errata `DELANTERO DE POISICIÓN`** en la hoja `1.Criterios`: **cerrada,
+      es errata** (autor, 2026-11-24).
       Se muestra como "Delantero de posición"; el rótulo literal del archivo queda
       guardado en `config/perfiles.yaml` (`rotulo_archivo`) para trazabilidad.
 - [x] ~~ **Confirmar que el archivo lo cerró quien correspondía.**~~ *(cerrada el 2026-11-01: la versión final es la de septiembre con perfiles)* El libro del
@@ -1932,10 +1938,17 @@ Del catálogo:
 - [x] ~~**Qué componente de ML o redes neuronales lleva el TFM**~~ *(cerrada el
       2026-11-15)*: opción B con los módulos 4 y 5 del máster (scikit-learn y
       Keras), medida en §7.2 punto 25 → §5.20.
-- [ ] **¿Se suma el módulo 6 (NLP)?** Informes en texto del plantel o de un
-      candidato generados desde los scores. Condiciones: el LLM redacta pero **no
-      pone números** (se le pasan y se verifica que no diga ninguno que no exista),
-      y ojo con mandar datos licenciados de SICS/Wyscout a una API externa.
+- [x] ~~**¿Se suma el módulo 6 (NLP)?**~~ **Sí, se suma al sistema** (decisión del
+      autor, 2026-11-15): informes en texto generados desde los scores. Condiciones:
+      el LLM redacta pero **no pone números** (se le pasan y se verifica que no diga
+      ninguno que no exista), y ojo con mandar datos licenciados de SICS/Wyscout a
+      una API externa.
+- [ ] **Módulo 6: qué LLM y qué informes.** Sin decidir (el autor lo deja para
+      después). Opciones de modelo: API externa (mejor español; salen los scores
+      derivados, no los exports), local con Ollama (nada sale; sin GPU y 14 GB de
+      RAM, lento y peor redacción) o los dos tras una interfaz común. Informes
+      candidatos: ficha de un candidato, explicación de los parecidos, párrafo por
+      jugador del informe del plantel.
 
 ### Resueltas (2026-11-01)
 
@@ -1951,7 +1964,7 @@ Del catálogo:
 | JSON de partido de SICS | **No se esperan: SICS se usa solo con el CSV de temporada** (decisión del autor; no se ve factible conseguirlos). Los 13 criterios que dependen de las derivadas del JSON quedan sin dato en SICS y su peso se reparte (§5.18), como hoy. No se miden con los proxies del CSV que quedan (amarillas para `CB_005`, solo recuperaciones para `DM_002`, paredes y killer passes para `WG_003`): miden otra cosa (§5.16). Sin JSON tampoco hay 2 altura en SICS. |
 | ¿Se juntan los torneos de SICS de una temporada? | **No** (decisión del autor). SICS entrega un CSV por torneo (Uruguay: Apertura, Intermedio y Clausura; Colombia y Venezuela: Apertura y Clausura) y cada uno es su propio ranking. Wyscout, en cambio, es un bloque de 12 meses: al ponerlos lado a lado no miden el mismo período. |
 | SICS de Panamá y Argentina 2.ª | Hace falta su **CSV de temporada de liga entera**. SICS sí tiene ligas de Concacaf (Costa Rica, El Salvador, Guatemala, Honduras), así que Panamá probablemente existe y el archivo llegó incompleto (2 equipos); Argentina 2.ª, sin confirmar que SICS la cubra. **Revisado de nuevo el 2026-11-02: los dos siguen mal** (§7.1). Al llegar, solo hay que añadir su alias de SICS en `config/pesos_contexto.yaml`. |
-| Factores de liga | **Hay una propuesta nuestra, PROVISIONAL**, para las siete ligas del alcance (`config/pesos_contexto.yaml`): Ecuador A 1,00 · Colombia 1,00 · Uruguay 0,95 · Argentina 2.ª 0,85 · Venezuela 0,80 · Ecuador B 0,70 · Panamá 0,65. Sigue siendo pregunta para el club. |
+| Factores de liga | ~~Propuesta provisional nuestra (2026-11-01)~~. **Respondido por el club el 2026-11-28** (`config/pesos_contexto.yaml`): Ecuador A 1,00 · Colombia 1,00 · **Paraguay 0,95** · Uruguay 0,85 · Argentina 2.ª 0,80 · **Perú 0,75** · Venezuela 0,65 · Ecuador B 0,60 · Panamá 0,50. Criterio: nivel competitivo medio. El club **añade Paraguay y Perú** porque está valorando jugadores de esas ligas. |
 
 ### Resueltas (2026-10-02)
 
@@ -2033,17 +2046,17 @@ de esa decisión.
 
 | # | Qué | Material |
 |---|---|---|
-| 4 | **Factores de liga**: confirmar o cambiar la propuesta provisional | `config/pesos_contexto.yaml`, hoja "Factores de liga" |
-| 5 | **Validar las 17 posiciones dudosas** | `Validacion_posiciones.xlsx` |
-| 6 | **Revisar cómo se mide cada criterio**, sobre todo los débiles (`DM_002`, `CB_001` = `CB_004` en Wyscout, continuidad) y los tres añadidos desde el PDF | `Medicion_actual_por_proveedor.xlsx`, hoja "Criterios a revisar" |
-| 7 | **Sentido de los indicadores de estilo** (16) | hoja "Estilo" |
-| 8 | Revisiones continuas con el cuerpo técnico sobre el plantel (§7.3) — no es un hito cerrado | `Informe_plantel_Cato.xlsx` |
+| 4 | ~~Factores de liga~~ **Respondido el 2026-11-28** (§6, resueltas 2026-11-01) | `config/pesos_contexto.yaml` |
+| 5 | ~~Validar las 17 posiciones dudosas~~ **Respondido el 2026-11-28**: confirmadas todas como están (carrilero y full back = lateral, perfil ofensivo; doble pivote = mediocentro; mediapunta abierto = extremo; lateral de línea de 5 = lateral, central si es del eje; segundo delantero = delantero; Attacking Midfielder = 3 altura). **Dos con "depende"** del uso táctico: medio centro de un medio de dos (`LCMF`/`RCMF`) y volante por banda de SICS (`Left/Right Midfielder`), que el dato no distingue | `config/puestos.yaml` |
+| 6 | ~~Revisar cómo se mide cada criterio~~ **Cerrado el 2026-11-24: se queda como está** (incluidos `DM_002`, `CB_001` = `CB_004` en Wyscout, continuidad y `FB_016` / `WG_013` / `WG_014`) | — |
+| 7 | ~~Sentido de los indicadores de estilo~~ **Cerrado el 2026-11-24** (autor): fueras de juego (`ST_004`) pasa a "más es mejor", porque el club lo pone como KPI de atacar el espacio; los demás siguen descriptivos (se muestran, no puntúan), porque el Excel de mapeo del club dice que dependen del estilo (arquero corto/largo, ritmo) o no da dirección (faltas) | — |
+| 8 | ~~Revisiones con el cuerpo técnico~~ **En curso desde el 2026-11-24**: ya se está hablando con ellos; no es un pendiente | `Informe_plantel_Cato.xlsx` |
 
 **Nuestro, sin esperar a nadie**
 
 | # | Qué |
 |---|---|
-| 9 | ~~El modelo neuronal del TFM~~ **Hecho el 2026-11-15** (§7.2 punto 25). Queda: **redactar la parte de ML de la memoria** con `analysis/ML_resultados/resumen.md`, y decidir si se suma el módulo 6 (§6) |
+| 9 | ~~El modelo neuronal del TFM~~ **Hecho el 2026-11-15** (§7.2 punto 25). Queda: **revisar el borrador de la parte de ML de la memoria** (`analysis/Memoria_ML.md`, 2026-11-15), y el **módulo 6 (NLP)**, que se suma: falta decidir modelo e informes (§6) |
 
 **Cerrado, no volver a plantearlo** (§6, resueltas 2026-11-01): SkillCorner, jugadores de
 referencia, licencia, EA FC, preguntas a SICS, JSON de SICS (no se esperan), `WG_004` y
@@ -2619,7 +2632,7 @@ ofrece), juntar torneos de SICS (no).
 
 > **Para retomar (2026-11-15):** lo pendiente está en §7.1. El componente de ML está
 > hecho y medido (§5.20, §7.2 punto 25); lo siguiente sin esperar a nadie es
-> **redactarlo para la memoria** y decidir el módulo 6. El pipeline completo se corre
+> **redactarlo para la memoria** y concretar el módulo 6 (modelo e informes, §6). El pipeline completo se corre
 > con `uv run python -m uc_scout.pipeline` (~6 min), los experimentos de ML con
 > `uv run --group ml python -m uc_scout.ml.experimento` (~2 h) y los tests con
 > `uv run pytest` (137 en verde).

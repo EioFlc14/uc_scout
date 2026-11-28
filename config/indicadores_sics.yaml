@@ -434,7 +434,7 @@ criterios:
       - *recibidos_area
       - {id: toques_area_90, tipo: por90, num: Touches in opposite box}
       - *xt
-      - {id: fueras_de_juego_90, tipo: por90, num: Offsides, sentido: sin_definir}
+      - {id: fueras_de_juego_90, tipo: por90, num: Offsides, sentido: mas}  # atacar el espacio (club, KPI de ST_004; autor 2026-11-24)
 
   SH_006:
     indicadores:

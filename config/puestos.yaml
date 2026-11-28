@@ -32,26 +32,26 @@ wyscout:
     RCB3:  {puesto: Central,     visto: true, a_validar: false}
     LB:    {puesto: Lateral,     visto: true, a_validar: false}
     RB:    {puesto: Lateral,     visto: true, a_validar: false}
-    LB5:   {puesto: Lateral,     visto: true, a_validar: true, nota: "lateral de línea de 5"}
-    RB5:   {puesto: Lateral,     visto: true, a_validar: true, nota: "lateral de línea de 5"}
-    LWB:   {puesto: Lateral,     visto: true, a_validar: true, nota: "carrilero; ¿lateral o extremo?"}
-    RWB:   {puesto: Lateral,     visto: true, a_validar: true, nota: "carrilero; ¿lateral o extremo?"}
+    LB5:   {puesto: Lateral,     visto: true, a_validar: false, nota: "club 2026-11-28: lateral; si es uno de los 3 del eje, central (LCB3/CB/RCB3)"}
+    RB5:   {puesto: Lateral,     visto: true, a_validar: false, nota: "club 2026-11-28: lateral; si es uno de los 3 del eje, central (LCB3/CB/RCB3)"}
+    LWB:   {puesto: Lateral,     visto: true, a_validar: false, nota: "club 2026-11-28: lateral (perfil lateral ofensivo)"}
+    RWB:   {puesto: Lateral,     visto: true, a_validar: false, nota: "club 2026-11-28: lateral (perfil lateral ofensivo)"}
     DMF:   {puesto: Mediocentro, visto: true,  a_validar: false, nota: "pivote único"}
-    LDMF:  {puesto: Mediocentro, visto: true, a_validar: true, nota: "doble pivote; ¿mediocentro o 2 altura?"}
-    RDMF:  {puesto: Mediocentro, visto: true, a_validar: true, nota: "doble pivote; ¿mediocentro o 2 altura?"}
+    LDMF:  {puesto: Mediocentro, visto: true, a_validar: false, nota: "club 2026-11-28: doble pivote = mediocentro"}
+    RDMF:  {puesto: Mediocentro, visto: true, a_validar: false, nota: "club 2026-11-28: doble pivote = mediocentro"}
     LCMF3: {puesto: 2 altura,    visto: true,  a_validar: false, nota: "interior de un medio del 4-3-3 (§3.1)"}
     RCMF3: {puesto: 2 altura,    visto: true,  a_validar: false, nota: "interior de un medio del 4-3-3 (§3.1)"}
-    LCMF:  {puesto: 2 altura,    visto: true,  a_validar: true, nota: "medio centro de un medio de dos"}
-    RCMF:  {puesto: 2 altura,    visto: true,  a_validar: true, nota: "medio centro de un medio de dos"}
+    LCMF:  {puesto: 2 altura,    visto: true,  a_validar: false, nota: "autor 2026-11-28: el club dice que depende del uso (doble 5 o uno con libertad); el dato no lo distingue y se deja en 2 altura"}
+    RCMF:  {puesto: 2 altura,    visto: true,  a_validar: false, nota: "autor 2026-11-28: el club dice que depende del uso (doble 5 o uno con libertad); el dato no lo distingue y se deja en 2 altura"}
     AMF:   {puesto: 3 altura,    visto: true,  a_validar: false, nota: "entre líneas, cerca del área (§3.1)"}
-    LAMF:  {puesto: Extremo,     visto: true,  a_validar: true, nota: "mediapunta abierto; ¿extremo o 3 altura?"}
-    RAMF:  {puesto: Extremo,     visto: true,  a_validar: true, nota: "mediapunta abierto; ¿extremo o 3 altura?"}
+    LAMF:  {puesto: Extremo,     visto: true,  a_validar: false, nota: "club 2026-11-28: extremo"}
+    RAMF:  {puesto: Extremo,     visto: true,  a_validar: false, nota: "club 2026-11-28: extremo"}
     LW:    {puesto: Extremo,     visto: true,  a_validar: false}
     RW:    {puesto: Extremo,     visto: true,  a_validar: false}
     LWF:   {puesto: Extremo,     visto: true,  a_validar: false}
     RWF:   {puesto: Extremo,     visto: true,  a_validar: false}
     CF:    {puesto: Delantero,   visto: true,  a_validar: false}
-    SS:    {puesto: Delantero,   visto: false, a_validar: true, nota: "segundo delantero; ¿delantero o 3 altura?"}
+    SS:    {puesto: Delantero,   visto: false, a_validar: false, nota: "club 2026-11-28: delantero (perfil delantero de movilidad)"}
 
 sics_csv:
   # Columna "Position" del CSV por partido (que por el desalineado de §4.5 trae la
@@ -63,17 +63,17 @@ sics_csv:
     Centre-Back:          {puesto: Central,     visto: true, a_validar: false}
     Left-Back:            {puesto: Lateral,     visto: true, a_validar: false}
     Right-Back:           {puesto: Lateral,     visto: true, a_validar: false}
-    Defensive Midfielder: {puesto: Mediocentro, visto: true, a_validar: true, nota: "¿pivote único o doble pivote?"}
-    Attacking Midfielder: {puesto: 3 altura,    visto: true, a_validar: true, nota: "¿3 altura o 2 altura?"}
+    Defensive Midfielder: {puesto: Mediocentro, visto: true, a_validar: false, nota: "autor 2026-11-24: SICS no separa interior de pivote; todo a mediocentro, el 2 altura solo en Wyscout"}
+    Attacking Midfielder: {puesto: 3 altura,    visto: true, a_validar: false, nota: "club 2026-11-28: tercera altura"}
     Left Winger:          {puesto: Extremo,     visto: true, a_validar: false}
     Right Winger:         {puesto: Extremo,     visto: true, a_validar: false}
     Centre-Forward:       {puesto: Delantero,   visto: true, a_validar: false}
     # Vistos por primera vez en los CSV de temporada (2026-10-12), Ecuador y Argentina.
     Goalkeeper:           {puesto: Arquero,     visto: true, a_validar: false, nota: "casi siempre llega vacía; un arquero la trae"}
-    Left Full Back:       {puesto: Lateral,     visto: true, a_validar: true, nota: "¿carrilero de línea de 5, distinto de Left-Back?"}
-    Right Full Back:      {puesto: Lateral,     visto: true, a_validar: true, nota: "¿carrilero de línea de 5, distinto de Right-Back?"}
-    Left Midfielder:      {puesto: Extremo,     visto: true, a_validar: true, nota: "volante por banda (4-4-2); ¿extremo o 2 altura?"}
-    Right Midfielder:     {puesto: Extremo,     visto: true, a_validar: true, nota: "volante por banda (4-4-2); ¿extremo o 2 altura?"}
+    Left Full Back:       {puesto: Lateral,     visto: true, a_validar: false, nota: "club 2026-11-28: lateral (perfil lateral ofensivo)"}
+    Right Full Back:      {puesto: Lateral,     visto: true, a_validar: false, nota: "club 2026-11-28: lateral (perfil lateral ofensivo)"}
+    Left Midfielder:      {puesto: Extremo,     visto: true, a_validar: false, nota: "autor 2026-11-28: el club dice extremo si juega en banda, 2 altura si es rombo; el dato no lo distingue y se deja en extremo"}
+    Right Midfielder:     {puesto: Extremo,     visto: true, a_validar: false, nota: "autor 2026-11-28: el club dice extremo si juega en banda, 2 altura si es rombo; el dato no lo distingue y se deja en extremo"}
   # El arquero llega con "Position" vacía y "Goalkeeper" como macropuesto.
   # El centrodelantero también, en el export en español (2026-10-22): con
   # macropuesto `Centrodelantero` (= Forward) la posición detallada viene vacía en
