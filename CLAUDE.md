@@ -23,11 +23,13 @@ liga y equipo listo para los factores del club, **datos reales de liga entera
 (CSV de temporada de SICS de 14 países, 27 liga × temporada, 7.814 evaluables) y
 568 exports de Wyscout de los 16 planteles de Serie A y 3 de Argentina 2.ª,
 parser del export de liga entera de Wyscout e informe del plantel para el cuerpo
-técnico, y Wyscout de liga entera para las siete ligas del alcance**, 125 tests en verde** (§7.2, puntos 10 a 24). Falta: la
+técnico, y Wyscout de liga entera para las siete ligas del alcance, y componente de
+ML del TFM decidido y medido (autoencoder, métrica aprendida y red contrastiva)**,
+137 tests en verde** (§7.2, puntos 10 a 25). Falta: la
 re-exportación de Diego con menos de 400' (§2), las respuestas del club (factores de
-liga, posiciones), las sesiones con el cuerpo técnico (§7.3), decidir y entrenar el
-modelo neuronal del TFM. SICS se usa solo con el CSV: no se esperan los JSON (§6)
-**Última actualización:** 2026-11-01
+liga, posiciones), las sesiones con el cuerpo técnico (§7.3) y redactar la parte de
+ML de la memoria del TFM. SICS se usa solo con el CSV: no se esperan los JSON (§6)
+**Última actualización:** 2026-11-15
 
 ---
 
@@ -47,6 +49,10 @@ El sistema ordena y prioriza; la decisión final es del cuerpo técnico.
 **Ligas en alcance:** Ecuador Serie A y B, Uruguay 1.ª, Colombia 1.ª, Panamá LPF,
 Venezuela 1.ª y **Argentina 2.ª (Primera Nacional)**, que faltaba en esta lista
 aunque ya se trataba como mercado (§4.12; añadida el 2026-10-31).
+**Paraguay 1.ª y Perú Liga 1** se suman el 2026-11-28: las añadió el club al dar los
+factores de liga, porque está valorando jugadores de esas ligas. Tienen datos de
+los dos proveedores: SICS (CSV de Apertura y Clausura 2026) y Wyscout (export de
+liga de Diego, `TorneoXTorneo`, bajado ese día).
 
 **Contexto académico (2026-09-27):** el proyecto es el **Trabajo de Fin de Máster
 de una maestría en inteligencia artificial aplicada al deporte**. Por eso el
@@ -108,8 +114,8 @@ incluida, para tener un solo estándar.
 | Equipo | El club **actual** del jugador. Por eso aparecen descendidos y ascendidos de 2025 y jugadores que ya se fueron, con sus minutos en esa liga |
 | Mínimo de minutos | **400'**: por debajo, Wyscout deja vacías todas las métricas (en Panamá y Argentina 2.ª, 45') |
 
-Ligas descargadas del Drive: Ecuador A y B, Uruguay, Colombia, Panamá, Venezuela y
-Argentina 2.ª,
+Ligas descargadas del Drive: Ecuador A y B, Uruguay, Colombia, Panamá, Venezuela,
+Argentina 2.ª y, desde el 2026-11-28, Paraguay y Perú,
 en `data/raw/wyscout_liga/` como `wyscout_liga_<LIGA>_2026_2026-10-27_v<n>.xlsx`.
 El resto de países de la carpeta, fuera del alcance, no se bajó.
 
@@ -1704,11 +1710,16 @@ criterio del club menciona.
     dos resultados distintos, y el informe dice cuál es. Y los perfiles viven en
     `config/perfiles.yaml`: añadir uno, repesarlo o darlo de baja es editar ese
     archivo (§5.7), nunca tocar el pipeline.
-20. **Componente de IA del TFM: opciones documentadas, decisión abierta**
-    (2026-09-27). El proyecto es un TFM de IA aplicada al deporte (§1), así que
-    lleva un componente de machine learning o redes neuronales como núcleo. **Aún
-    no está decidido cuál.** Preferencia actual del autor: **la opción B**
-    (similaridad), sin cerrar.
+20. **Componente de IA del TFM: opción B, con los contenidos del máster**
+    (opciones documentadas el 2026-09-27; **decidido el 2026-11-15**). El proyecto es
+    un TFM de IA aplicada al deporte (§1), así que lleva un componente de machine
+    learning o redes neuronales como núcleo.
+
+    > **Decisión del autor (2026-11-15):** la parte de IA se hace con los
+    > contenidos de los módulos del máster —**4, machine learning con
+    > scikit-learn; 5, deep learning con TensorFlow/Keras**; y opcionalmente **6,
+    > NLP** para informes en texto—. Es la opción B (similaridad), medida en
+    > experimentos. Resultado y diseño al final de este punto y en §7.2 punto 25.
 
     **Restricción que ordena todo: un modelo supervisado necesita etiquetas que
     existan de verdad en los datos.** Verificado en el JSON de muestra, las que hay:
@@ -1749,6 +1760,34 @@ criterio del club menciona.
     **Línea base de la opción B, hecha el 2026-10-04** (`src/uc_scout/ml/`, §7.2
     punto 17). Es el punto de comparación del modelo neuronal: cualquier embedding
     (autoencoder) tiene que superar estas mismas métricas de validación.
+
+    **Resultado, 2026-11-15** (§7.2 punto 25). El framework es **Keras 3 sobre
+    TensorFlow** (el del módulo 5), en el grupo opcional `ml` de `pyproject.toml`;
+    el dashboard no lo necesita.
+
+    - **La señal autosupervisada**: SICS entrega un CSV por torneo, así que el mismo
+      jugador aparece en Apertura y Clausura de la misma liga. "Estas dos filas son
+      el mismo jugador" es una etiqueta real, sin pedírsela al club. Sirve para
+      **validar** la similaridad (¿la fila de un torneo encuentra la del otro?) y para
+      **entrenarla**.
+    - **Indicadores, no criterios**: 5-10 criterios por puesto son pocos números para
+      distinguir a un jugador; los 10-38 indicadores recuperan cerca del doble.
+    - **Autoencoder vs PCA**: empatan al reconstruir en SICS (en Wyscout el PCA reconstruye 0-5 puntos mejor); el autoencoder con máscara gana
+      al **deducir indicadores ocultos** en 13 de 15 puestos × proveedor, a veces por
+      mucho (Wyscout Extremo R² 0,16 contra −0,06). Es la ventaja real del deep
+      learning aquí (módulo 5, tema 4: datos dispersos y ruidosos). No se usa para
+      inventar scores (§5.18).
+    - **Similaridad**: la métrica **lineal** aprendida de los pares (blanqueo) mejora
+      1-5 puntos el top-1 sobre el coseno crudo; la **red contrastiva** (tres
+      versiones, la última residual sobre la lineal) **empata** con ella. Con ~3.100
+      pares la estructura que identifica a un jugador es esencialmente lineal. Es el
+      resultado del TFM para el módulo 5, tema 5 (ML vs DL), y es honesto.
+    - **Arquetipos**: no hay grupos claros (silueta 0,21-0,27, apenas sobre la nula):
+      los jugadores forman un continuo.
+    - **En el dashboard**: "Parecidos" compara por indicadores y usa la métrica
+      aprendida **solo si mejora en validación cruzada sobre ese puesto**, decidido
+      con los datos de cada corrida. Hoy: SICS sí (salvo 3 altura), Wyscout sí en
+      unos puestos y no en otros, por 1-2 puntos.
 21. **Del dato crudo al score del criterio** (2026-09-27). Orden de la cadena:
     **temporada → shrinkage → escala común → criterio → perfil.**
 
@@ -1820,13 +1859,13 @@ Del proveedor y sus límites:
       **Sí** (2026-10-25): la búsqueda avanzada exporta la liga entera, una fila por
       jugador (§2, §7.2 punto 23). Queda pedir que la plantilla traiga todas las
       columnas que usamos.
-- [ ] ¿Algún export o la API de Wyscout trae el **desglose de tiros por zona** y
+- [x] ~~¿Algún export o la API de Wyscout trae el **desglose de tiros por zona** y
       el **remate de cabeza**? Seis criterios dependen de eso (§4.8), y con pesos
       son 10 % del mediocentro, 20 % del 2 altura, 19 % del 3 altura y **12 % del
       `Delantero de posición`**, donde el club subió el remate de cabeza de 7 % a
-      12 %.
-- [ ] ¿**API** en SICS, Wyscout, SkillCorner u Opta? Cambia la ingesta, no el
-      resto del pipeline (§5.8).
+      12 %.~~ **No** (autor, 2026-11-24): esos seis criterios siguen sin dato en Wyscout.
+- [x] ~~¿**API** en SICS, Wyscout, SkillCorner u Opta?~~ **No hay** (autor,
+      2026-11-24): todo sigue por archivo (§5.8).
 - [x] ~~ Confirmar con SICS por qué el CSV de J24 trae 12 de 16 jugadores.~~ *(cerrada el 2026-11-01, ver tabla de resueltas)*
       **Descartado que sea un filtro por minutos** (2026-09-27): falta Martínez,
       titular con 75,4 min, y están Cacciabue (50,8) y Mina (75,7). **Y el CSV de
@@ -1836,10 +1875,11 @@ Del proveedor y sus límites:
       ella, `ST_008` queda sin dato para todos los delanteros de esas ligas.
       Relacionado: **Bolivia Clausura** llega con medio export vacío (§7.2 punto 22). Si no se arregla en origen, decidir con el gerente si sale del
       criterio (§5.17).
-- [ ] **El 2 altura no existe en SICS**: su posición detallada no distingue
-      interior de pivote (`Defensive Midfielder`). Hoy todos van a Mediocentro. ¿Se
-      acepta, o se intenta separar con el sistema + casilla del JSON cuando haya
-      JSON de la liga?
+- [x] **El 2 altura no existe en SICS**: su posición detallada no distingue
+      interior de pivote (`Defensive Midfielder`). **Se acepta** (decisión del autor,
+      2026-11-24): en SICS todos van a Mediocentro y el 2 altura se evalúa solo con
+      Wyscout. La vía del JSON quedó cerrada al no esperarse los JSON (§6, resueltas
+      2026-11-01); no se toma la posición de Wyscout ni se separa con un modelo.
 - [ ] **¿Se integran los exports de liga entera de Wyscout** (`Descargas_UC`, §2)?
       Son el grupo de comparación que a Wyscout le falta (Ecuador A 2026: 408
       jugadores, contra 16 planteles bajados uno a uno), pero son **otro formato**
@@ -1876,7 +1916,7 @@ Del catálogo:
       criterio que desaparece y era de los que sí tenían dato (§3.2).
 - [x] ~~ **Validar el reparto nuevo entre `GK_006` y `GK_007`**~~ *(cerrada el 2026-11-01, ver tabla de resueltas)*: "relación con la
       línea" cambió de criterio (§3.2) y hay que revisar las métricas de ambos.
-- [ ] **Validar el mapeo de los tres criterios añadidos desde el PDF**
+- [x] *(cerrada el 2026-11-24: el mapeo se queda como está)* ~~**Validar el mapeo de los tres criterios añadidos desde el PDF**~~
       (`FB_016`, `WG_013`, `WG_014`): la traducción a métricas la propusimos
       nosotros, no viene del club. Con perfiles pesan más y de forma desigual:
       `WG_013` **16 %** en `Extremo de juego` y 10 % en `Extremo profundo`,
@@ -1886,7 +1926,8 @@ Del catálogo:
       `a_validar`): ¿el doble pivote es Mediocentro o 2 altura? ¿Los carrileros son
       Lateral o Extremo? ¿El mediapunta abierto es Extremo o 3 altura? Decide el
       grupo de comparación de cada jugador, y en los rivales sale solo de aquí.
-- [ ] **Confirmar la errata `DELANTERO DE POISICIÓN`** en la hoja `1.Criterios`.
+- [x] **Errata `DELANTERO DE POISICIÓN`** en la hoja `1.Criterios`: **cerrada,
+      es errata** (autor, 2026-11-24).
       Se muestra como "Delantero de posición"; el rótulo literal del archivo queda
       guardado en `config/perfiles.yaml` (`rotulo_archivo`) para trazabilidad.
 - [x] ~~ **Confirmar que el archivo lo cerró quien correspondía.**~~ *(cerrada el 2026-11-01: la versión final es la de septiembre con perfiles)* El libro del
@@ -1894,9 +1935,20 @@ Del catálogo:
       cerraba Yerai Canales. No es un problema, pero la ponderación de cuatro
       puestos cambió y conviene que el club lo dé por bueno explícitamente.
 
-- [ ] **Qué componente de ML o redes neuronales lleva el TFM** (§1). Las cuatro
-      opciones y lo descartado están en **§5.20**. Preferencia actual: **B,
-      similaridad y arquetipos**, sin decidir.
+- [x] ~~**Qué componente de ML o redes neuronales lleva el TFM**~~ *(cerrada el
+      2026-11-15)*: opción B con los módulos 4 y 5 del máster (scikit-learn y
+      Keras), medida en §7.2 punto 25 → §5.20.
+- [x] ~~**¿Se suma el módulo 6 (NLP)?**~~ **Sí, se suma al sistema** (decisión del
+      autor, 2026-11-15): informes en texto generados desde los scores. Condiciones:
+      el LLM redacta pero **no pone números** (se le pasan y se verifica que no diga
+      ninguno que no exista), y ojo con mandar datos licenciados de SICS/Wyscout a
+      una API externa.
+- [ ] **Módulo 6: qué LLM y qué informes.** Sin decidir (el autor lo deja para
+      después). Opciones de modelo: API externa (mejor español; salen los scores
+      derivados, no los exports), local con Ollama (nada sale; sin GPU y 14 GB de
+      RAM, lento y peor redacción) o los dos tras una interfaz común. Informes
+      candidatos: ficha de un candidato, explicación de los parecidos, párrafo por
+      jugador del informe del plantel.
 
 ### Resueltas (2026-11-01)
 
@@ -1911,8 +1963,8 @@ Del catálogo:
 | Baja de `WG_004` y reparto `GK_006` / `GK_007` | **Manda el último archivo de criterios del club, tal como está** (decisión del autor): `WG_004` queda fuera y `GK_006` / `GK_007` con sus nombres finales. Las dos versiones del archivo (la del 2026-08-25, cerrada por Yerai Canales, y la de perfiles del 2026-09-20, cerrada por Stalin Santillán) traen exactamente los mismos 91 criterios, así que da igual cuál se tome para esto. Los pesos por perfil solo están en la segunda. **La versión final es la del 2026-09-20 con perfiles** (confirmado por el autor el 2026-11-01): es la que usa el sistema. |
 | JSON de partido de SICS | **No se esperan: SICS se usa solo con el CSV de temporada** (decisión del autor; no se ve factible conseguirlos). Los 13 criterios que dependen de las derivadas del JSON quedan sin dato en SICS y su peso se reparte (§5.18), como hoy. No se miden con los proxies del CSV que quedan (amarillas para `CB_005`, solo recuperaciones para `DM_002`, paredes y killer passes para `WG_003`): miden otra cosa (§5.16). Sin JSON tampoco hay 2 altura en SICS. |
 | ¿Se juntan los torneos de SICS de una temporada? | **No** (decisión del autor). SICS entrega un CSV por torneo (Uruguay: Apertura, Intermedio y Clausura; Colombia y Venezuela: Apertura y Clausura) y cada uno es su propio ranking. Wyscout, en cambio, es un bloque de 12 meses: al ponerlos lado a lado no miden el mismo período. |
-| SICS de Panamá y Argentina 2.ª | Hace falta su **CSV de temporada de liga entera**. SICS sí tiene ligas de Concacaf (Costa Rica, El Salvador, Guatemala, Honduras), así que Panamá probablemente existe y el archivo llegó incompleto (2 equipos); Argentina 2.ª, sin confirmar que SICS la cubra. Al llegar, solo hay que añadir su alias de SICS en `config/pesos_contexto.yaml`. |
-| Factores de liga | **Hay una propuesta nuestra, PROVISIONAL**, para las siete ligas del alcance (`config/pesos_contexto.yaml`): Ecuador A 1,00 · Colombia 1,00 · Uruguay 0,95 · Argentina 2.ª 0,85 · Venezuela 0,80 · Ecuador B 0,70 · Panamá 0,65. Sigue siendo pregunta para el club. |
+| SICS de Panamá y Argentina 2.ª | Hace falta su **CSV de temporada de liga entera**. SICS sí tiene ligas de Concacaf (Costa Rica, El Salvador, Guatemala, Honduras), así que Panamá probablemente existe y el archivo llegó incompleto (2 equipos); Argentina 2.ª, sin confirmar que SICS la cubra. **Revisado de nuevo el 2026-11-02: los dos siguen mal** (§7.1). Al llegar, solo hay que añadir su alias de SICS en `config/pesos_contexto.yaml`. |
+| Factores de liga | ~~Propuesta provisional nuestra (2026-11-01)~~. **Respondido por el club el 2026-11-28** (`config/pesos_contexto.yaml`): Ecuador A 1,00 · Colombia 1,00 · **Paraguay 0,95** · Uruguay 0,85 · Argentina 2.ª 0,80 · **Perú 0,75** · Venezuela 0,65 · Ecuador B 0,60 · Panamá 0,50. Criterio: nivel competitivo medio. El club **añade Paraguay y Perú** porque está valorando jugadores de esas ligas. |
 
 ### Resueltas (2026-10-02)
 
@@ -1980,16 +2032,36 @@ Del catálogo:
 proveedor. Eso desbloquea casi todo el trabajo técnico, que además nunca dependió
 de esa decisión.
 
-### 7.1 Pendiente del club, y tarda
+### 7.1 Pendiente hoy (al 2026-11-03) — para retomar
 
-| # | Acción | Por qué |
+**De terceros: datos**
+
+| # | Qué | Estado |
 |---|---|---|
-| 1 | ~~**Llevar §4.13 al club.**~~ **Resuelto el 2026-10-02: se renormaliza** (§5.18). Siguen abiertas las preguntas 2-4 de §4.13. | — |
-| 2 | **Preguntar qué se hace con `Extremo profundo`.** El 55 % de su peso no lo mide nadie, y quitando eso ordena casi igual que `Extremo de juego` (§4.10). | Es el caso donde ofrecer el selector de perfil sin decir nada sería engañar: el usuario cree estar ordenando por velocidad y está ordenando por otra cosa. |
-| 3 | **Decisión sobre SkillCorner.** Es lo único que convierte en medible el 55 % de `Extremo profundo` (§4.12). | Sin ella ese perfil se entrega con más de la mitad vacía, y el club acaba de señalarlo como una de sus dos formas de extremo. |
-| 4 | **Jugadores de referencia y anti-referencias**, ahora **por perfil**. Pedido el 2026-08-18, sin respuesta. | Sin ellos el ranking se valida contra el vacío. Y con perfiles tienen un segundo uso: comprobar que los dos vectores de un puesto ordenan de verdad distinto sobre jugadores reales. |
-| 5 | **Confirmar por escrito la licencia** de SICS y de Wyscout, y si hay API. La cobertura ya está contestada (§4.12); el alcance de la licencia no. | Cubrir y tener licenciado no es lo mismo, y de ahí depende qué se puede descargar de verdad. |
-| 6 | **Confirmar la baja de `WG_004`**, el reparto `GK_006`/`GK_007` (§3.2) y la errata `DELANTERO DE POISICIÓN`. | Detalles de armado del archivo que conviene dar por buenos explícitamente, no dejar supuestos. |
+| 1 | **Diego: re-exportar Wyscout de liga con el mínimo de minutos en 0 o 45** (hoy 400' en Ecuador A y B, Uruguay, Colombia y Venezuela; quedan fuera 967 jugadores, 8 de la Cato) | Preguntado por el autor, sin respuesta. Si de paso puede: temporada 2026 en vez de 12 meses, y las 16 columnas |
+| 2 | **SICS de Panamá y Argentina 2.ª** | **Revisado otra vez el 2026-11-02, siguen mal** (Diego decía que estaban bien; el Drive no cambió desde el 2026-10-22, mismo MD5): `Panama 1 Div Clausura 2026.csv` trae 31 jugadores de 2 equipos (Alianza, Plaza Amador) y nadie pasa de 134'; `Argentina 2 Div Clausura 2026.csv` trae los 30 equipos de **Primera** (0 en común con los 36 de la Primera Nacional de Wyscout). Mensaje enviado a Diego. Sin ellos esas dos ligas tienen solo Wyscout |
+| 3 | Actualizar los exports (SICS y Wyscout) cada cierto tiempo | Sin acordar. Los de hoy llegan a octubre |
+
+**Del club: la reunión** (material en `analysis/Agenda_reunion_club.xlsx`, §8)
+
+| # | Qué | Material |
+|---|---|---|
+| 4 | ~~Factores de liga~~ **Respondido el 2026-11-28** (§6, resueltas 2026-11-01) | `config/pesos_contexto.yaml` |
+| 5 | ~~Validar las 17 posiciones dudosas~~ **Respondido el 2026-11-28**: confirmadas todas como están (carrilero y full back = lateral, perfil ofensivo; doble pivote = mediocentro; mediapunta abierto = extremo; lateral de línea de 5 = lateral, central si es del eje; segundo delantero = delantero; Attacking Midfielder = 3 altura). **Dos con "depende"** del uso táctico: medio centro de un medio de dos (`LCMF`/`RCMF`) y volante por banda de SICS (`Left/Right Midfielder`), que el dato no distingue | `config/puestos.yaml` |
+| 6 | ~~Revisar cómo se mide cada criterio~~ **Cerrado el 2026-11-24: se queda como está** (incluidos `DM_002`, `CB_001` = `CB_004` en Wyscout, continuidad y `FB_016` / `WG_013` / `WG_014`) | — |
+| 7 | ~~Sentido de los indicadores de estilo~~ **Cerrado el 2026-11-24** (autor): fueras de juego (`ST_004`) pasa a "más es mejor", porque el club lo pone como KPI de atacar el espacio; los demás siguen descriptivos (se muestran, no puntúan), porque el Excel de mapeo del club dice que dependen del estilo (arquero corto/largo, ritmo) o no da dirección (faltas) | — |
+| 8 | ~~Revisiones con el cuerpo técnico~~ **En curso desde el 2026-11-24**: ya se está hablando con ellos; no es un pendiente | `Informe_plantel_Cato.xlsx` |
+
+**Nuestro, sin esperar a nadie**
+
+| # | Qué |
+|---|---|
+| 9 | ~~El modelo neuronal del TFM~~ **Hecho el 2026-11-15** (§7.2 punto 25). Queda: **revisar el borrador de la parte de ML de la memoria** (`analysis/Memoria_ML.md`, 2026-11-15), y el **módulo 6 (NLP)**, que se suma: falta decidir modelo e informes (§6) |
+
+**Cerrado, no volver a plantearlo** (§6, resueltas 2026-11-01): SkillCorner, jugadores de
+referencia, licencia, EA FC, preguntas a SICS, JSON de SICS (no se esperan), `WG_004` y
+`GK_006`/`GK_007` (manda el archivo de septiembre con perfiles), `Extremo profundo` (se
+ofrece), juntar torneos de SICS (no).
 
 ### 7.2 Empezar sin esperar respuesta
 
@@ -2509,6 +2581,41 @@ de esa decisión.
       por tener menos de 400'). **El mínimo de 400' es del export de Diego, no del
       sistema**: en Panamá y Argentina 2.ª el corte es 45'.
 
+25. ~~**Componente de ML del TFM: autoencoder, métrica aprendida y red
+    contrastiva.**~~ **Hecho el 2026-11-15.** Decisión y resultado en §5.20.
+
+    - **Experimentos reproducibles**: `uv run --group ml python -m
+      uc_scout.ml.experimento` (~2 h; `--rapido`, 1 semilla y solo Central, ~7 min)
+      → `analysis/ML_resultados/` (`reconstruccion.csv`, `recuperacion.csv`,
+      `resumen.md`). Protocolo: 5 pliegues **por jugador** (nunca el mismo jugador
+      en entrenamiento y prueba) × 3 semillas. Wyscout: solo el export de liga.
+    - **Módulos nuevos** en `src/uc_scout/ml/`: `indicadores.py` (matriz jugador ×
+      indicador, por puesto o la unión de todos), `metrica.py` (pares y blanqueo),
+      `recuperacion.py` (top-1, top-5, MRR), `redes.py` (autoencoder con máscara y
+      red contrastiva residual) y `experimento.py`.
+    - **Cifras medidas** (top-1, recuperar al mismo jugador en otro torneo, SICS, con
+      el grupo de candidatos de un pliegue): crudo 28-38 % según el puesto, PCA 16
+      y autoencoder 16 iguales o peores, métrica lineal **30-40 %**, red contrastiva
+      igual que la lineal (±1, salvo Arquero: 38 contra 40). 3 altura es la excepción: con 38 indicadores y 460
+      filas, nada le gana al crudo. Con la liga entera como candidatos, los
+      indicadores recuperan el doble que los criterios (Central 10 % contra 6 %,
+      Extremo 14 % contra 6 %). El top-1 depende del tamaño del grupo de
+      candidatos: solo se comparan cifras medidas igual.
+    - **Lo que se probó y no funcionó**, para la memoria: el autoencoder a 4 y a 16
+      dimensiones pierde identidad frente al crudo; la red contrastiva v1 (lotes de
+      ligas mezcladas, sin residual) quedaba por debajo del crudo; la v2 (lotes de
+      una liga, residual sobre una métrica conjunta) ganaba a su punto de partida
+      pero no a la métrica por puesto; la v3 (W por puesto y entrenable) empata.
+    - **Dashboard**: "Parecidos" compara por indicadores por defecto, con la métrica
+      aprendida si gana en validación cruzada (`similaridad.metrica_para`), y dice
+      con qué cifra. Los criterios quedan como línea base, con la opción de ponderar
+      por perfil.
+    - En **Wyscout también hay pares**: temporadas del export por jugador (16
+      planteles de Serie A y 3 de Argentina 2.ª). La métrica gana o pierde por 1-2
+      puntos según el puesto, y el dashboard decide.
+    - 12 tests nuevos (`tests/test_ml_metrica.py`); el de redes se salta si no está
+      TensorFlow. **137 tests en verde.**
+
 ### 7.3 La prueba que decide si el mapeo sirve
 
 15. **Calcular los criterios del plantel de la Cato y enseñárselos al cuerpo
@@ -2523,9 +2630,12 @@ de esa decisión.
     punto 23). Falta la sesión. Con los JSON se regenera con los 15 criterios de
     zona y secuencia que hoy no cuentan.
 
-> **Recomendación de arranque:** el **parser del JSON** (punto 10). No depende de
-> nada, opera sobre lo único que hay hoy, y sin él los puntos 13, 14 y 15 no
-> existen. El punto 1, el peso huérfano, quedó resuelto el 2026-10-02 (§5.18).
+> **Para retomar (2026-11-15):** lo pendiente está en §7.1. El componente de ML está
+> hecho y medido (§5.20, §7.2 punto 25); lo siguiente sin esperar a nadie es
+> **redactarlo para la memoria** y concretar el módulo 6 (modelo e informes, §6). El pipeline completo se corre
+> con `uv run python -m uc_scout.pipeline` (~6 min), los experimentos de ML con
+> `uv run --group ml python -m uc_scout.ml.experimento` (~2 h) y los tests con
+> `uv run pytest` (137 en verde).
 
 ---
 
@@ -2625,10 +2735,15 @@ uc_scout/
 │   │   ├── estadistica.py     shrinkage bayes empírico + percentil (hecho)
 │   │   ├── contexto.py        ajuste por liga y equipo (hecho; faltan los factores)
 │   │   └── motor.py           temporada → criterio → perfil (hecho)
-│   ├── ml/                    componente de ML del TFM, opción B (línea base)
+│   ├── ml/                    componente de ML del TFM, opción B (§5.20)
 │   │   ├── matriz.py          jugador × criterio, un proveedor y un puesto
-│   │   ├── similaridad.py     parecidos a un jugador de referencia
-│   │   └── arquetipos.py      clustering + validación (silueta, nula, ARI)
+│   │   ├── indicadores.py     jugador × indicador, por puesto o todos juntos
+│   │   ├── metrica.py         pares "mismo jugador, otro torneo" + métrica lineal
+│   │   ├── recuperacion.py    validación: ¿se encuentra a sí mismo?
+│   │   ├── similaridad.py     parecidos a un jugador (por indicadores o criterios)
+│   │   ├── arquetipos.py      clustering + validación (silueta, nula, ARI)
+│   │   ├── redes.py           autoencoder y red contrastiva (Keras, grupo `ml`)
+│   │   └── experimento.py     → analysis/ML_resultados/
 │   ├── pipeline.py            data/raw → data/processed, en lote (hecho)
 │   ├── mercado.py             enriquecimiento con Transfermarkt (hecho)
 │   ├── demo.py                liga sintética para el dashboard (hecho)
@@ -2676,6 +2791,8 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-11-15 | **Componente de ML del TFM decidido y medido** → §5.20, §7.2 punto 25. Con los contenidos de los módulos 4 (scikit-learn) y 5 (Keras) del máster, opción B. Señal autosupervisada: el mismo jugador en dos torneos de SICS. Resultados: el autoencoder empata con el PCA al reconstruir y le gana al deducir datos ocultos; para la similaridad, la métrica lineal aprendida de los pares gana al crudo y la red contrastiva empata con ella; no hay arquetipos claros. "Parecidos" pasa a comparar por indicadores (el doble de recuperación que por criterios), con la métrica si gana en validación. TensorFlow en el grupo opcional `ml`. 137 tests en verde. |
+| 2026-11-03 | **§7.1 reescrita como lista de pendientes para retomar.** Revisados otra vez los CSV de SICS de Panamá y Argentina 2.ª (2026-11-02): siguen siendo los mismos archivos y siguen mal (Panamá, 2 equipos y ≤ 134'; "Argentina 2", la Clausura de Primera). Nuevo `analysis/gen_agenda_club.py` → `Agenda_reunion_club.xlsx`. |
 | 2026-11-01 | **Factores de liga provisionales, archivo de medición actual y preguntas cerradas** → §6. Propuesta nuestra de factores para las siete ligas, marcada PROVISIONAL. Nuevo `analysis/gen_medicion_actual.py` → `Medicion_actual_por_proveedor.xlsx`: criterio → indicadores → columnas por proveedor y en cuántas ligas tiene dato hoy cada uno (SICS: 19 completos, 32 en parte de las ligas —casi todo por Bolivia Clausura—, 13 sin dato por falta de JSON, 9 del 2 altura sin puesto; Wyscout: 23 completos, 30 con menos indicadores, 2 sin dato). Cerradas: `Extremo profundo` se ofrece, no hay SkillCorner, ni jugadores de referencia, ni licencia, ni EA FC, ni preguntas a SICS; manda el archivo de criterios tal como está (`WG_004` fuera); **SICS solo con el CSV, sin esperar los JSON**. Nuevo `gen_validacion_posiciones.py` → `Validacion_posiciones.xlsx`. |
 | 2026-10-31 | **Wyscout de liga entera para las siete ligas** → §2, §3.1, §5.18, §7.2 punto 24. Los exports de Diego (`TorneoXTorneo`) pasan a ser la base de Wyscout en Ecuador A y B, Uruguay, Colombia, Panamá, Venezuela y Argentina 2.ª (que se suma al alcance de §1), aunque cubren 12 meses y no traen las 16 columnas (decisión del autor). En Wyscout, una columna que falta en toda la liga quita solo sus indicadores, no el criterio. Pertenencia de equipos por minutos: fuera los que se fueron a ligas no cubiertas, y ascendidos y descendidos con el factor de su liga actual. Hallados el mínimo de 400' del export y el sesgo de puesto hacia 2 altura; corregidos. Tabla de posiciones Wyscout → puesto del club en §3.1. 125 tests en verde. |
 | 2026-10-25 | **Documentos al día** → §7.2 punto 23. Regenerados `Calculo_del_score.md`, el documento del gerente (`Metricas_nuevas_y_decisiones.md`), `Flujo_del_sistema.md`, `Preguntas_club.txt` y los cinco Excel de `analysis/`. Alias de SICS para Uruguay, Colombia y Venezuela y las 12 ligas nuevas en `pesos_contexto.yaml`, sin factor. Corregidas cifras de §4.9 que venían desfasadas desde septiembre. |

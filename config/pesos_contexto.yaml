@@ -20,7 +20,12 @@
 # Equipo sin factor o no listado: factor de equipo 1 (sin ajuste por equipo), y
 # se muestra como "—". El ajuste por equipo es un refinamiento opcional.
 #
-# FACTORES PROVISIONALES (2026-11-01): para las siete ligas del alcance hay una
+# FACTORES DEL CLUB (2026-11-28): sustituyen a la propuesta provisional del
+# 2026-11-01 en todas las ligas del alcance; el club añadió Paraguay y Perú.
+# Criterio del club: nivel competitivo medio (intensidad física, calidad técnica,
+# nivel táctico, competitividad, rendimiento internacional).
+#
+# (Histórico) FACTORES PROVISIONALES (2026-11-01): para las siete ligas del alcance hay una
 # propuesta nuestra, marcada PROVISIONAL en su nota, para poder usar ya la
 # comparación entre ligas. No son del club: se apoyan en el nivel relativo que se
 # percibe de cada liga (resultados en torneos Conmebol/Concacaf, valor de las
@@ -37,7 +42,7 @@
 # añadir los que vayan apareciendo; una liga cuyo nombre no esté en ningún alias
 # no tiene factor.
 
-version: '2026-10-04'
+version: '2026-11-28'
 referencia: Ecuador Serie A
 
 ligas:
@@ -48,32 +53,32 @@ ligas:
       sics: [LIGAPRO SERIE A]
       wyscout: [Ecuador. Liga Pro, Ecuador. LigaPro Serie A]
   Ecuador Serie B:
-    factor: 0.7
-    nota: 'PROVISIONAL (propuesta nuestra, 2026-11-01): segunda división; el salto a la Serie A es grande. A confirmar con el club'
+    factor: 0.6
+    nota: 'CLUB (2026-11-28): diferencia importante en calidad técnica, ritmo e intensidad respecto a la primera'
     alias:
       sics: [LIGAPRO SERIE B]
       wyscout: [Ecuador. Liga Pro Serie B, Ecuador. LigaPro Serie B]
   Uruguay Primera:
-    factor: 0.95
-    nota: 'PROVISIONAL (propuesta nuestra, 2026-11-01): liga formadora y competitiva; resultados internacionales recientes algo por debajo de Ecuador. A confirmar con el club'
+    factor: 0.85
+    nota: 'CLUB (2026-11-28): competitivo, pero polarizado entre sus principales equipos y el resto'
     alias:
       sics: [URUGUAY PRIMERA]
       wyscout: [Uruguay. Primera División]
   Colombia Primera:
     factor: 1.0
-    nota: 'PROVISIONAL (propuesta nuestra, 2026-11-01): nivel parecido a la Serie A: rendimiento continental y valor de plantillas comparables. A confirmar con el club'
+    nota: 'CLUB (2026-11-28): nivel equivalente, con más profundidad de equipos competitivos, sin diferencia suficiente para cambiar la valoración'
     alias:
       sics: [COLOMBIA PRIMERA A]
       wyscout: [Colombia. Liga BetPlay, Colombia. Primera A]
   Panama LPF:
-    factor: 0.65
-    nota: 'PROVISIONAL (propuesta nuestra, 2026-11-01): la más baja del alcance; Concacaf, presupuestos y plantillas muy por debajo. A confirmar con el club'
+    factor: 0.5
+    nota: 'CLUB (2026-11-28): campeonato en desarrollo; buenas condiciones físicas individuales, diferencias importantes en ritmo y estructura táctica'
     alias:
       sics: []
       wyscout: [Panama. LPF]
   Venezuela Primera:
-    factor: 0.8
-    nota: 'PROVISIONAL (propuesta nuestra, 2026-11-01): en alza, pero aún por debajo del grupo Ecuador–Colombia–Uruguay en torneos Conmebol. A confirmar con el club'
+    factor: 0.65
+    nota: 'CLUB (2026-11-28): diferencias en ritmo de juego, intensidad y nivel competitivo'
     alias:
       sics: [VENEZUELA PRIMERA]
       wyscout: [Venezuela. Primera División]
@@ -88,14 +93,14 @@ ligas:
       sics: [LIGA PROFESIONAL ARGENTINA]
       wyscout: [Argentina. Liga Profesional de Fútbol]
   Argentina Primera Nacional:
-    factor: 0.85
-    nota: 'PROVISIONAL (propuesta nuestra, 2026-11-01): segunda de Argentina, larga y muy disputada; por encima de Venezuela y Ecuador B, por debajo de las primeras del grupo. A confirmar con el club'
+    factor: 0.8
+    nota: 'CLUB (2026-11-28): elevada intensidad física, exigencia táctica y competitividad, pero segunda división'
     alias:
       sics: []
       wyscout: [Argentina. Primera Nacional]
   Paraguay Primera:
-    factor: null
-    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    factor: 0.95
+    nota: 'CLUB (2026-11-28): nivel cercano al ecuatoriano y equipos de buen nivel internacional; añadida por el club'
     alias:
       sics: [PARAGUAY PRIMERA]
       wyscout: [Paraguay. Division Profesional]
@@ -106,11 +111,11 @@ ligas:
       sics: [CHILE PRIMERA]
       wyscout: [Chile. Primera División]
   Perú Liga 1:
-    factor: null
-    nota: fuera del alcance de §1; pendiente si el club la quiere comparar
+    factor: 0.75
+    nota: 'CLUB (2026-11-28): nivel técnico interesante, inferior en intensidad física y ritmo; añadida por el club'
     alias:
       sics: [PERU LIGA 1]
-      wyscout: []
+      wyscout: [Peru. Primera División, Peru. Liga 1]
   Bolivia Primera:
     factor: null
     nota: fuera del alcance de §1; pendiente si el club la quiere comparar

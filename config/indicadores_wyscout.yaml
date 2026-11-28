@@ -319,7 +319,7 @@ criterios:
     indicadores:
       - *carreras
       - *pases_prof
-      - {id: fueras_de_juego_90, tipo: por90, num: Fuera de juego, sentido: sin_definir}
+      - {id: fueras_de_juego_90, tipo: por90, num: Fuera de juego, sentido: mas}  # atacar el espacio (club, KPI de ST_004; autor 2026-11-24)
       - *toques_area_w
 
   SH_006:

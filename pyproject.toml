@@ -18,6 +18,9 @@ app = [
     "streamlit>=1.65.0",
 ]
 dev = ["pytest"]
+ml = [
+    "tensorflow>=2.21.0",
+]
 
 [build-system]
 requires = ["hatchling"]
