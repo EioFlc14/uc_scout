@@ -126,9 +126,18 @@ Argentina 2.ª y, desde el 2026-11-28, Paraguay y Perú,
 en `data/raw/wyscout_liga/` como `wyscout_liga_<LIGA>_2026_2026-10-27_v<n>.xlsx`.
 El resto de países de la carpeta, fuera del alcance, no se bajó.
 
+**Cuarta descarga, 2026-12-05: `CSV_Actualizado`** (subida por Diego el 2026-12-04,
+una carpeta en `Data_SICS` y otra en `Data_WyScout/Descargas_DJ`; copia íntegra en
+`data/raw/_drive/…/CSV_Actualizado/`).
+
+| Proveedor | Qué trae | Dónde queda |
+|---|---|---|
+| SICS (15 CSV) | Las mismas ligas, con más fechas jugadas (mismos equipos, más minutos), y **por fin la Argentina 2.ª de verdad**: Primera Nacional, 36 equipos, 1.084 filas → `sics_temporada_ARGENTINA-PRIMERA-NACIONAL_2026_completa.csv`, con alias de SICS en `pesos_contexto.yaml`. Ecuador A y B llegan ahora con la interfaz en español. **Panamá no tiene datos en SICS** (confirmado el 2026-12-05): solo Wyscout | sustituyen a los de `data/raw/sics/` |
+| Wyscout (10 xlsx) | Un archivo por liga, sin cortes por edad, `corte` 2026-12-04. Misma plantilla de 115 columnas (siguen faltando las 16). **Parece la temporada 2026, no 12 meses**: cada liga trae exactamente sus equipos (Ecuador B 12, no 16) y ya no los descendidos de 2025 — sin verificar contra el calendario. **El mínimo de 400' sigue**, y ahora también en Panamá (antes 45'): Panamá baja de 400 a 274 evaluables. **Es de Wyscout y se acepta** (2026-12-05): por debajo no calcula ni /90 ni %, y esos jugadores no se puntúan en Wyscout | sustituyen a los de octubre en `data/raw/wyscout_liga/` (los de octubre siguen en `_drive/…/TorneoXTorneo`) |
+| ↳ Argentina 2.ª | El primer archivo (2026-12-04) era un solo corte por edad (16-24, 438 filas). **Diego lo resubió completo el 2026-12-05** (1.138 filas, 16-44 años, 36 equipos), también con el mínimo de 400' (antes 45'): 1.042 → 801 evaluables | `wyscout_liga_ARGENTINA-SERIE-B_2026_2026-12-05_v1.xlsx`; el parcial queda en `_drive/` como `_solo16-24` |
+
 **Faltan respecto de lo anunciado:** SICS de **México** (ninguna división), **Brasil
-1.ª** y **Argentina 2.ª** — el archivo "Argentina 2 Div Clausura" sigue siendo la
-Clausura de Primera.
+1.ª**. Argentina 2.ª llegó el 2026-12-04; **Panamá no existe en SICS** (2026-12-05).
 
 Las tres muestras de datos (Wyscout, CSV de SICS y JSON de eventing)
 corresponden al **mismo partido**: LigaPro Serie A,
@@ -1779,22 +1788,28 @@ criterio del club menciona.
       **entrenarla**.
     - **Indicadores, no criterios**: 5-10 criterios por puesto son pocos números para
       distinguir a un jugador; los 10-38 indicadores recuperan cerca del doble.
-    - **Autoencoder vs PCA**: empatan al reconstruir en SICS (en Wyscout el PCA reconstruye 0-5 puntos mejor); el autoencoder con máscara gana
-      al **deducir indicadores ocultos** en 13 de 15 puestos × proveedor, a veces por
-      mucho (Wyscout Extremo R² 0,16 contra −0,06). Es la ventaja real del deep
+    - **Autoencoder vs PCA**: al reconstruir, el PCA va igual o por delante (SICS
+      < 1 punto en cinco de siete puestos; Wyscout 1-3); el autoencoder con máscara gana
+      al **deducir indicadores ocultos** en 11 de 15 puestos × proveedor (los 8 de
+      Wyscout), a veces por mucho (Wyscout Arquero R² 0,25 contra −0,16). Era 13 de 15
+      con los datos de noviembre. Es la ventaja real del deep
       learning aquí (módulo 5, tema 4: datos dispersos y ruidosos). No se usa para
       inventar scores (§5.18).
     - **Similaridad**: la métrica **lineal** aprendida de los pares (blanqueo) mejora
-      1-5 puntos el top-1 sobre el coseno crudo; la **red contrastiva** (tres
-      versiones, la última residual sobre la lineal) **empata** con ella. Con ~3.100
-      pares la estructura que identifica a un jugador es esencialmente lineal. Es el
-      resultado del TFM para el módulo 5, tema 5 (ML vs DL), y es honesto.
+      el top-1 sobre el coseno crudo en cuatro de siete puestos (Mediocentro +4,
+      Extremo +2) y pierde en Lateral y Arquero; la **red contrastiva** (tres
+      versiones, la última residual sobre la lineal) queda **igual o ≈ 1 punto por
+      encima** de la lineal en seis de siete, dentro del ruido entre semillas. La
+      estructura que identifica a un jugador es sobre todo lineal; con ~4.300 pares
+      (antes ~3.100) la red empieza a separarse un poco. Es el resultado del TFM para
+      el módulo 5, tema 5 (ML vs DL), y es honesto. Corrida del 2026-12-05.
     - **Arquetipos**: no hay grupos claros (silueta 0,21-0,27, apenas sobre la nula):
       los jugadores forman un continuo.
     - **En el dashboard**: "Parecidos" compara por indicadores y usa la métrica
       aprendida **solo si mejora en validación cruzada sobre ese puesto**, decidido
-      con los datos de cada corrida. Hoy: SICS sí (salvo 3 altura), Wyscout sí en
-      unos puestos y no en otros, por 1-2 puntos.
+      con los datos de cada corrida. Con los datos del 2026-12-04: SICS en 4 de 7
+      puestos (Central, Mediocentro, Extremo, Delantero), Wyscout en 3 de 8 (Arquero,
+      Lateral, Extremo), por 1-4 puntos.
 21. **Del dato crudo al score del criterio** (2026-09-27). Orden de la cadena:
     **temporada → shrinkage → escala común → criterio → perfil.**
 
@@ -1970,7 +1985,7 @@ Del catálogo:
 | Baja de `WG_004` y reparto `GK_006` / `GK_007` | **Manda el último archivo de criterios del club, tal como está** (decisión del autor): `WG_004` queda fuera y `GK_006` / `GK_007` con sus nombres finales. Las dos versiones del archivo (la del 2026-08-25, cerrada por Yerai Canales, y la de perfiles del 2026-09-20, cerrada por Stalin Santillán) traen exactamente los mismos 91 criterios, así que da igual cuál se tome para esto. Los pesos por perfil solo están en la segunda. **La versión final es la del 2026-09-20 con perfiles** (confirmado por el autor el 2026-11-01): es la que usa el sistema. |
 | JSON de partido de SICS | **No se esperan: SICS se usa solo con el CSV de temporada** (decisión del autor; no se ve factible conseguirlos). Los 13 criterios que dependen de las derivadas del JSON quedan sin dato en SICS y su peso se reparte (§5.18), como hoy. No se miden con los proxies del CSV que quedan (amarillas para `CB_005`, solo recuperaciones para `DM_002`, paredes y killer passes para `WG_003`): miden otra cosa (§5.16). Sin JSON tampoco hay 2 altura en SICS. |
 | ¿Se juntan los torneos de SICS de una temporada? | **Sí, desde el 2026-11-28** (decisión del autor; sustituye al "no" del 2026-11-01): un solo ranking por liga y año, sumando los torneos (suma de sumas, §5.21), con el interruptor `juntar_torneos` en `config/temporada_sics.yaml`. Los indicadores por torneo se guardan aparte (`processed/sics_indicadores_torneos.parquet`) solo para el ML, que necesita los pares "mismo jugador, otro torneo" (§5.20); el dashboard aprende ahí la métrica y la aplica a la matriz anual. ~~**No** (decisión del autor).~~ SICS entrega un CSV por torneo (Uruguay: Apertura, Intermedio y Clausura; Colombia y Venezuela: Apertura y Clausura) y cada uno es su propio ranking. Wyscout, en cambio, es un bloque de 12 meses: al ponerlos lado a lado no miden el mismo período. |
-| SICS de Panamá y Argentina 2.ª | Hace falta su **CSV de temporada de liga entera**. SICS sí tiene ligas de Concacaf (Costa Rica, El Salvador, Guatemala, Honduras), así que Panamá probablemente existe y el archivo llegó incompleto (2 equipos); Argentina 2.ª, sin confirmar que SICS la cubra. **Revisado de nuevo el 2026-11-02: los dos siguen mal** (§7.1). Al llegar, solo hay que añadir su alias de SICS en `config/pesos_contexto.yaml`. |
+| SICS de Panamá y Argentina 2.ª | Hace falta su **CSV de temporada de liga entera**. SICS sí tiene ligas de Concacaf (Costa Rica, El Salvador, Guatemala, Honduras), así que Panamá probablemente existe y el archivo llegó incompleto (2 equipos); Argentina 2.ª, sin confirmar que SICS la cubra. **Revisado de nuevo el 2026-11-02: los dos siguen mal** (§7.1). **Cerrado el 2026-12-05**: Argentina 2.ª llegó (alias añadido) y **Panamá no tiene datos en SICS**, se queda solo con Wyscout. |
 | Factores de liga | ~~Propuesta provisional nuestra (2026-11-01)~~. **Respondido por el club el 2026-11-28** (`config/pesos_contexto.yaml`): Ecuador A 1,00 · Colombia 1,00 · **Paraguay 0,95** · Uruguay 0,85 · Argentina 2.ª 0,80 · **Perú 0,75** · Venezuela 0,65 · Ecuador B 0,60 · Panamá 0,50. Criterio: nivel competitivo medio. El club **añade Paraguay y Perú** porque está valorando jugadores de esas ligas. |
 
 ### Resueltas (2026-10-02)
@@ -2045,8 +2060,8 @@ de esa decisión.
 
 | # | Qué | Estado |
 |---|---|---|
-| 1 | **Diego: re-exportar Wyscout de liga con el mínimo de minutos en 0 o 45** (hoy 400' en Ecuador A y B, Uruguay, Colombia y Venezuela; quedan fuera 967 jugadores, 8 de la Cato) | Preguntado por el autor, sin respuesta. Si de paso puede: temporada 2026 en vez de 12 meses, y las 16 columnas |
-| 2 | **SICS de Panamá y Argentina 2.ª** | **Revisado otra vez el 2026-11-02, siguen mal** (Diego decía que estaban bien; el Drive no cambió desde el 2026-10-22, mismo MD5): `Panama 1 Div Clausura 2026.csv` trae 31 jugadores de 2 equipos (Alianza, Plaza Amador) y nadie pasa de 134'; `Argentina 2 Div Clausura 2026.csv` trae los 30 equipos de **Primera** (0 en común con los 36 de la Primera Nacional de Wyscout). Mensaje enviado a Diego. Sin ellos esas dos ligas tienen solo Wyscout |
+| 1 | ~~Wyscout de liga sin el mínimo de 400'~~ **Cerrado el 2026-12-05 (decisión del autor): se trabaja con lo que hay.** Wyscout no calcula los valores /90 ni los % por debajo de 400' (verificado: corte exacto en las diez ligas, y vacíos, no 0); debajo solo trae 37 de 115 columnas, 11 de las 45 que usa el sistema. Esos jugadores no se puntúan en Wyscout; los de ligas con SICS siguen teniendo su score de SICS, que no tiene mínimo | — |
+| 2 | ~~SICS de Panamá y Argentina 2.ª~~ **Cerrado el 2026-12-05.** Argentina 2.ª llegó bien (Primera Nacional, 36 equipos). **Panamá no tiene datos en SICS**: se evalúa solo con Wyscout | — |
 | 3 | Actualizar los exports (SICS y Wyscout) cada cierto tiempo | Sin acordar. Los de hoy llegan a octubre |
 
 **Del club: la reunión** (material en `analysis/Agenda_reunion_club.xlsx`, §8)
@@ -2798,6 +2813,9 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-12-05 | **Experimentos de ML repetidos con los datos al 2026-12-04** → §5.20, `analysis/ML_resultados/`, `Memoria_ML.md`. 6.366 filas de SICS por torneo, 4.268 pares (antes ~3.100). El crudo mejora 2-5 puntos (más partidos por torneo); la métrica lineal gana en 4 de 7 puestos (antes 6); la red contrastiva queda ≈ 1 punto por encima de la lineal en 6 de 7 (antes empate); el autoencoder gana al imputar en 11 de 15 (antes 13). Conclusión ML frente a DL sin cambio de fondo. "Parecidos" usa la métrica en SICS en 4 de 7 puestos y en Wyscout en 3 de 8. |
+| 2026-12-05 | **Valor de mercado y fin de contrato como filtros del dashboard** (§5.9). Salen del export de liga de Wyscout, que ya los traía y el pipeline descartaba; se guardan en `wyscout_jugadores.parquet`, también para los de < 400' (que no se puntúan en Wyscout pero sí en SICS). En SICS llegan por la tabla maestra: es dato de mercado, no una métrica (§5.2). Valor 0 de Wyscout = desconocido. Cobertura en un ranking típico: valor 30-60 %, contrato 50-80 %. Filtros: valor máximo (M€) y "contrato vence en ≤ 6/12/18/24 meses". Fuera el interruptor `UC_SCOUT_MERCADO`: valor y contrato se ven siempre que haya dato. Quitado el filtro de pie dominante (decisión del autor; §5.9 lo daba como principal). Quitada la columna Cobertura del ranking (≈100 % en todas las filas) y PJ cuando viene vacía; barra lateral compactada para que quepa sin scroll; el dashboard abre en Ecuador Serie A. Scores sin cambios. 137 tests en verde. |
+| 2026-12-05 | **Datos actualizados (`CSV_Actualizado`)** → §2. SICS al día en las nueve ligas y con la Primera Nacional argentina de verdad (1.064 evaluables); Wyscout al 2026-12-04, un archivo por liga y aparentemente temporada 2026, pero aún con el mínimo de 400' (Panamá pasa de 45' a 400': 400 → 274 evaluables). El Wyscout de Argentina 2.ª llegó primero solo con 16-24 años y Diego lo resubió completo el mismo día (1.042 → 801 evaluables por el corte de 400'). Evaluables SICS en el alcance: 4.466; Wyscout 2026 en el alcance: 3.571. Cato en Wyscout: 21 (antes 19). 137 tests en verde. |
 | 2026-11-15 | **Componente de ML del TFM decidido y medido** → §5.20, §7.2 punto 25. Con los contenidos de los módulos 4 (scikit-learn) y 5 (Keras) del máster, opción B. Señal autosupervisada: el mismo jugador en dos torneos de SICS. Resultados: el autoencoder empata con el PCA al reconstruir y le gana al deducir datos ocultos; para la similaridad, la métrica lineal aprendida de los pares gana al crudo y la red contrastiva empata con ella; no hay arquetipos claros. "Parecidos" pasa a comparar por indicadores (el doble de recuperación que por criterios), con la métrica si gana en validación. TensorFlow en el grupo opcional `ml`. 137 tests en verde. |
 | 2026-11-03 | **§7.1 reescrita como lista de pendientes para retomar.** Revisados otra vez los CSV de SICS de Panamá y Argentina 2.ª (2026-11-02): siguen siendo los mismos archivos y siguen mal (Panamá, 2 equipos y ≤ 134'; "Argentina 2", la Clausura de Primera). Nuevo `analysis/gen_agenda_club.py` → `Agenda_reunion_club.xlsx`. |
 | 2026-11-01 | **Factores de liga provisionales, archivo de medición actual y preguntas cerradas** → §6. Propuesta nuestra de factores para las siete ligas, marcada PROVISIONAL. Nuevo `analysis/gen_medicion_actual.py` → `Medicion_actual_por_proveedor.xlsx`: criterio → indicadores → columnas por proveedor y en cuántas ligas tiene dato hoy cada uno (SICS: 19 completos, 32 en parte de las ligas —casi todo por Bolivia Clausura—, 13 sin dato por falta de JSON, 9 del 2 altura sin puesto; Wyscout: 23 completos, 30 con menos indicadores, 2 sin dato). Cerradas: `Extremo profundo` se ofrece, no hay SkillCorner, ni jugadores de referencia, ni licencia, ni EA FC, ni preguntas a SICS; manda el archivo de criterios tal como está (`WG_004` fuera); **SICS solo con el CSV, sin esperar los JSON**. Nuevo `gen_validacion_posiciones.py` → `Validacion_posiciones.xlsx`. |

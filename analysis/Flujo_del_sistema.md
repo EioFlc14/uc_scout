@@ -9,8 +9,8 @@ la decisión final sigue siendo del cuerpo técnico.
 Sirve para dos cosas:
 
 1. **Mirar hacia dentro:** cómo está el plantel actual frente al perfil de cada puesto.
-2. **Mirar hacia fuera:** buscar jugadores en Ecuador (Serie A y B), Uruguay,
-   Colombia, Panamá y Venezuela con el mismo criterio, y ver su valor de mercado
+2. **Mirar hacia fuera:** buscar jugadores en Ecuador (Serie A y B), Colombia,
+   Uruguay, Paraguay, Perú, Venezuela, Panamá y Argentina 2.ª con el mismo criterio, y ver su valor de mercado
    y su contrato.
 
 ## El punto de partida: el criterio del club
@@ -164,9 +164,9 @@ sistema lo dice y no se los inventa.**
 | Notas por criterio y ranking por perfil | ✅ Listo |
 | Pantallas (ranking, ficha, cobertura, parecidos) | ✅ Listo |
 | Datos de mercado de Transfermarkt | ✅ Listo, probado con jugadores de la Cato |
-| Comparación entre ligas | ⚙️ Listo, faltan los factores del club |
-| **Datos reales de temporada** | ✅ **SICS: 27 ligas y temporadas de 14 países**, con unos 7.800 jugadores puntuados. **Wyscout: las siete ligas del alcance entera** (Ecuador A y B, Uruguay, Colombia, Panamá, Venezuela y Argentina 2.ª), unos 3.300 jugadores puntuados, de los últimos 12 meses |
-| Partidos con coordenadas (JSON de SICS) | ⏳ Llegando. Sin ellos, 15 criterios de zona y secuencia todavía no cuentan |
+| Comparación entre ligas | ✅ Listo, con los factores del club (2026-11-28) |
+| **Datos reales de temporada** | ✅ **Las nueve ligas del club, al 2026-12-04.** SICS: ocho ligas (todas menos Panamá, que SICS no cubre), unos 4.500 jugadores puntuados. Wyscout: las nueve, unos 3.600 jugadores puntuados (Wyscout no da métricas a quien jugó menos de 400 minutos) |
+| Partidos con coordenadas (JSON de SICS) | ✖ No se esperan. Los criterios de zona y secuencia se quedan sin dato en SICS |
 | Informe del plantel de la Cato para el cuerpo técnico | ✅ Listo para la sesión (`Informe_plantel_Cato.xlsx`) |
 
 > **Los números ya son reales.** La liga simulada queda solo para pruebas y lleva su
@@ -174,18 +174,16 @@ sistema lo dice y no se los inventa.**
 
 ---
 
-## Lo que necesitamos del club
+## Lo que ya respondió el club
 
-1. **Los archivos de partido (JSON) de SICS**, empezando por todos los de la Cato.
-   El ranking real ya existe; los JSON añaden los 15 criterios que hoy faltan.
-2. **Jugadores de referencia por perfil:** "este es un central de área como el que
-   queremos" y "este no lo es". Son la prueba de que el ranking acierta.
-3. **Una decisión sobre el extremo profundo:** ¿se ofrece sabiendo que se mide al
-   45 %, o se espera a tener tracking?
-4. **¿SkillCorner?** Es lo único que haría medibles la velocidad, los retornos y el
-   juego sin balón.
-5. **Factores por liga y equipo**, para comparar un jugador de Panamá con uno de la
-   Serie A. Faltan los de las seis ligas que no son la Serie A.
+- **Factores de liga** (2026-11-28): las nueve ligas tienen su peso, y solo esas
+  nueve entran al sistema.
+- **Posiciones** (2026-11-28): confirmadas las traducciones dudosas.
+- **Extremo profundo**: se ofrece con los datos que hay, mostrando qué parte del
+  perfil se mide.
+- **No se contrata SkillCorner, no se esperan los JSON de SICS y no se piden
+  jugadores de referencia**: la validación es la revisión continua con el cuerpo
+  técnico.
 
 **La primera prueba de fuego:** mostrarle al cuerpo técnico las notas de sus
 propios jugadores (el informe ya está preparado). Si no coinciden con lo que ya

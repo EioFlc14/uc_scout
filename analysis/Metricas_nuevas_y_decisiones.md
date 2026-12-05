@@ -1,8 +1,8 @@
 # Cómo se miden los criterios con datos: métricas nuevas y decisiones
 
 **Para:** gerente deportivo, CD Universidad Católica
-**Proyecto:** UC Scout · **Generado:** 2026-11-24
-**Configuración de referencia:** `config/indicadores_sics.yaml`, `config/indicadores_wyscout.yaml` y `config/derivadas_sics.yaml` · huella de `config/`: `04c79473faaf`
+**Proyecto:** UC Scout · **Generado:** 2026-12-05
+**Configuración de referencia:** `config/indicadores_sics.yaml`, `config/indicadores_wyscout.yaml` y `config/derivadas_sics.yaml` · huella de `config/`: `02457cf21adb`
 
 ---
 
@@ -47,7 +47,7 @@ Reglas que se aplican siempre:
 
 ## 3. SICS · de dónde salen hoy los datos
 
-**Estado a 2026-11-24.** Ya hay datos reales de **liga entera**: el CSV de temporada de SICS de 27 ligas y temporadas de 14 países, con todos los jugadores de cada liga. Es la base del score. Los **JSON de partido** todavía no han llegado, y son los que alimentan las 28 métricas nuevas de la §4.
+**Estado a 2026-12-05.** Ya hay datos reales de **liga entera**: el CSV de temporada de SICS de 27 ligas y temporadas de 14 países, con todos los jugadores de cada liga. Es la base del score. Los **JSON de partido** todavía no han llegado, y son los que alimentan las 28 métricas nuevas de la §4.
 
 Mientras falten, **los 15 criterios de zona y secuencia salen sin dato para todos** y su peso se reparte entre los demás (§2). Algunos pesan mucho en los perfiles del club: *Duelo fuera de la posición* `CB_005` (27 %), *Ubicación entre líneas* `SH_004` (20 %) y `TH_001` (15 %), *Juego interior* `WG_003` (19 %), *Equilibrio defensa-ataque* `DM_002` (15 %). Hoy esos criterios no cuentan, y los perfiles que más los pesan se ordenan solo por el resto. Es la razón principal para pedir los JSON.
 

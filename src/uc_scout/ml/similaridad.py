@@ -72,9 +72,9 @@ def metrica_para(m: MatrizIndicadores, pliegues: int = 5, semilla: int = 0) -> t
 
     Con los pares "mismo jugador, otro torneo o temporada" se compara, en 5
     pliegues por jugador, el coseno crudo con el coseno en la métrica aprendida.
-    Si la métrica no gana, se devuelve None y se compara en crudo. Medido el
-    2026-11-15: gana en SICS (salvo 3 altura) y no en Wyscout, donde los pares son
-    temporadas del export por jugador (§7.2 punto 25). La decisión se repite con
+    Si la métrica no gana, se devuelve None y se compara en crudo. Con los datos del
+    2026-12-04 gana en 4 de 7 puestos de SICS y en 3 de 8 de Wyscout, donde los pares
+    son temporadas del export por jugador (§5.20). La decisión se repite con
     los datos de cada corrida, no se fija a mano.
 
     Devuelve (W o None, {'pares', 'top1_crudo', 'top1_metrica'}).

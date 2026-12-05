@@ -102,21 +102,23 @@ partido o ya sumadas por temporada, según lo que entregue el proveedor.
 
 | Proveedor | De dónde salen |
 |---|---|
-| **SICS** | Hoy, del **CSV de temporada de la liga entera**: una fila por jugador con sus totales. Hay 27 ligas y temporadas de 14 países; las de fuera de Ecuador y Argentina vienen con la interfaz en español y se traducen al leer. Cuando lleguen los **archivos de eventos (JSON)** de cada partido, aportan **28 métricas propias** calculadas con las coordenadas y la secuencia de las acciones (p. ej. *acciones defensivas dentro del área propia*, *recepciones entre líneas*); el JSON reproduce exactamente las planillas de SICS. |
-| **Wyscout** | Hoy, del **export de liga entera** de las siete ligas del alcance (Ecuador A y B, Uruguay, Colombia, Panamá, Venezuela y Argentina 2.ª): una fila por jugador con totales, valores por 90 y porcentajes, de los que se reconstruyen los totales. El **export por jugador** (una fila por partido) aporta el resto de la carrera de cada jugador: copas y otras ligas. Ninguno de los dos trae coordenadas: no se pueden calcular métricas por zona. |
+| **SICS** | Del **CSV de temporada de la liga entera**: una fila por jugador con sus totales, actualizado al 2026-12-04. Entran las ocho ligas del alcance que SICS cubre (Ecuador A y B, Colombia, Uruguay, Paraguay, Perú, Venezuela y Argentina 2.ª); **Panamá no existe en SICS**. Cuando una liga tiene varios torneos (Apertura, Clausura…), se suman en un solo ranking por año. Algunos archivos vienen con la interfaz en español y se traducen al leer. **No se esperan los archivos de eventos (JSON)**: las 28 métricas que se calcularían con ellos quedan sin uso. |
+| **Wyscout** | Del **export de liga entera** de las nueve ligas del alcance (las ocho de SICS más Panamá), actualizado al 2026-12-04: una fila por jugador con totales, valores por 90 y porcentajes, de los que se reconstruyen los totales. El **export por jugador** (una fila por partido) aporta el resto de la carrera de cada jugador: copas y otras ligas. Ninguno de los dos trae coordenadas: no se pueden calcular métricas por zona. |
 
-> **Hoy faltan los JSON de SICS.** Mientras no estén, los 15 criterios que se miden
-> con esas 28 métricas quedan sin dato para todos (ver paso 9, sección 10.2).
+> **Sin JSON de SICS**, los criterios que se miden con esas 28 métricas quedan sin
+> dato para todos y su peso se reparte (ver paso 9, sección 10.2).
 
 > **Tres rasgos del export de liga de Wyscout que conviene tener presentes:**
 >
-> - **Cubre los últimos 12 meses**, no la temporada: de finales de octubre de 2025 a
->   finales de octubre de 2026. Se rotula como temporada 2026.
+> - **Cubre la temporada 2026** hasta el 2026-12-04 (los exports de octubre eran
+>   de 12 meses; los de diciembre traen solo los equipos de cada liga).
 > - **Le faltan 16 columnas** que usan los indicadores (despejes, balones perdidos y
 >   recuperados, entradas logradas, acciones, asistencias a tiro, saques de meta…).
 >   Se quitan solo los indicadores que las usan (sección 9).
-> - **Por debajo de 400 minutos** (45 en Panamá y Argentina 2.ª), Wyscout no
->   entrega ninguna métrica: esos jugadores no se puntúan.
+> - **Por debajo de 400 minutos**, Wyscout no calcula los valores por 90 ni los
+>   porcentajes (vienen vacíos, no en 0): esos jugadores no se puntúan en Wyscout.
+>   Es una regla de Wyscout y se acepta. En las ligas con SICS, esos jugadores sí
+>   tienen su score de SICS, que no tiene mínimo.
 
 ---
 
@@ -137,8 +139,9 @@ aplican**.
 La tabla completa de qué posición de cada proveedor va a cada puesto del club está
 en `CLAUDE.md`, §3.1.
 
-> Pendiente de validar con el club: algunas traducciones no son obvias (¿el doble
-> pivote es Mediocentro o 2 altura? ¿Los carrileros son Lateral o Extremo?).
+> Validado por el club el 2026-11-28: carrileros y laterales de línea de 5 = Lateral,
+> doble pivote = Mediocentro, mediapunta abierto = Extremo, segundo delantero =
+> Delantero.
 
 ---
 
@@ -167,8 +170,8 @@ Se suman todos los partidos de la temporada **por jugador, liga y temporada**.
   del ranking por un buen partido suelto.
 - **Grupo de comparación = misma liga × misma temporada × mismo puesto**, dentro
   del mismo proveedor.
-- **En el export de liga de Wyscout, solo cuentan los equipos de la liga.** Como
-  cubre 12 meses, trae también a jugadores que ya se fueron, con su club actual. Un
+- **En el export de liga de Wyscout, solo cuentan los equipos de la liga.** El
+  export trae también a jugadores que ya se fueron, con su club actual. Un
   equipo es de una liga si suma ahí al menos el 40 % de los minutos de un equipo
   típico de esa liga. Si el club actual no es de ninguna liga cubierta (se fue al
   exterior, o descendió a una 2.ª que no tenemos), el jugador se excluye. Si se fue
@@ -540,7 +543,7 @@ cálculo cambiara, el test fallaría.*
 - El peso se aplica **al score final del perfil**, no a cada estadística ni a
   cada criterio.
 - **Ascendidos y descendidos llevan el peso de la liga en la que juegan ahora**
-  (decidido el 2026-10-31). Con el export de liga de Wyscout de 12 meses, un
+  (decidido el 2026-10-31). Con un export de liga de Wyscout de 12 meses, un
   jugador de un equipo que descendió de la Serie A tiene score en la Serie A (por
   sus partidos de 2025), pero se ajusta con el peso de la Serie B: pesa menos. Un
   ascendido, al revés. Un descendido puede salir dos veces en la comparación: con
@@ -575,13 +578,11 @@ el mejor de Uruguay puede haber más distancia que entre sus jugadores promedio.
 Para armar una primera lista de candidatos sirve, y el club puede afinar los pesos
 con el tiempo. La decisión final se toma con vídeo y ojeador.
 
-> **Estado: el mecanismo está listo y probado, pero los pesos no.** Solo la Serie
-> A tiene peso (1). Serie B, Uruguay, Colombia, Panamá y Venezuela están
-> pendientes de que el club los defina. Las ligas que ya tienen datos pero están
-> fuera del alcance (Argentina, Paraguay, Chile, Perú, Bolivia, Brasil B y C y
-> Centroamérica) también están en `config/pesos_contexto.yaml`, sin peso: si el
-> club quiere compararlas, solo tiene que ponérselo. De Panamá no hay todavía datos
-> de SICS de liga entera.
+> **Estado: listo, con los pesos del club (2026-11-28)**: Ecuador A 1,00 · Colombia
+> 1,00 · Paraguay 0,95 · Uruguay 0,85 · Argentina 2.ª 0,80 · Perú 0,75 · Venezuela
+> 0,65 · Ecuador B 0,60 · Panamá 0,50 (`config/pesos_contexto.yaml`). **Solo esas
+> nueve ligas entran al sistema**; lo demás descargado queda fuera. Panamá solo
+> tiene datos de Wyscout.
 
 ---
 
@@ -707,5 +708,5 @@ el ranking después de una revisión.
 |---|---|
 | **Corrección para métricas de modelo** (xG, xT…) | Hoy van sin corrección por poca muestra |
 | **Indicadores de estilo** | Hoy se muestran pero no puntúan |
-| **JSON de partidos de SICS** | Hasta que lleguen, los 15 criterios de zona y secuencia salen sin dato en todas las ligas, y su peso se reparte |
-| **Export de liga de Wyscout por temporada y completo** | El que hay cubre 12 meses, le faltan 16 columnas y no puntúa a quien tiene menos de 400 minutos. Si Diego lo re-exporta por temporada 2026, con las columnas y con un mínimo más bajo, se reemplazan los archivos y se vuelve a correr |
+| **JSON de partidos de SICS** | No se esperan: los criterios de zona y secuencia salen sin dato en SICS, y su peso se reparte |
+| **16 columnas del export de liga de Wyscout** | Siguen faltando (despejes, balones perdidos y recuperados…); se quitan solo los indicadores que las usan |

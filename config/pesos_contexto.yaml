@@ -103,7 +103,7 @@ ligas:
     factor: 0.8
     nota: 'CLUB (2026-11-28): elevada intensidad física, exigencia táctica y competitividad, pero segunda división'
     alias:
-      sics: []
+      sics: [ARGENTINA PRIMERA NACIONAL]
       wyscout: [Argentina. Primera Nacional]
   Paraguay Primera:
     factor: 0.95
