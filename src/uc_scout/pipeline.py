@@ -243,18 +243,36 @@ def tabla_wyscout(carpeta: Path) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     return wy, jug, {'jugadores': len(archivos) - len(fuera), 'descartados': fuera}
 
 
-def tabla_wyscout_liga(carpeta: Path) -> tuple[pd.DataFrame, dict]:
-    """Filas de los exports de liga entera (una por jugador × liga × temporada)."""
+def tabla_wyscout_liga(carpeta: Path) -> tuple[pd.DataFrame, dict, pd.DataFrame]:
+    """Filas de los exports de liga entera (una por jugador × liga × temporada), y
+    aparte las que Wyscout dejó sin métricas (< 400'), solo por sus datos de mercado."""
     f = fuente('wyscout_liga', carpeta=carpeta)
     archivos = f.listar()
     if not archivos:
-        return pd.DataFrame(), {}
+        return pd.DataFrame(), {}, pd.DataFrame()
     partes = [parsear_wy_liga(f.obtener(a)) for a in archivos]
-    wl, resumen = combinar_wy_liga(partes)
+    wl, resumen, sin_metricas = combinar_wy_liga(partes, con_sin_metricas=True)
     info = {a: {'liga': p.liga.iloc[0], 'temporada': p.temporada.iloc[0], 'corte': p.corte.iloc[0],
                 'filas': len(p)} for a, p in zip(archivos, partes)}
     info['_combinado'] = resumen
-    return wl, info
+    return wl, info, sin_metricas
+
+
+def mercado_wyscout(w: pd.DataFrame) -> pd.DataFrame:
+    """Jugadores del export de liga con sus datos de mercado (no puntúan; son filtros
+    del dashboard, §5.9). Wyscout pone 0 de valor cuando no lo conoce, y 'unknown'
+    de pie: los dos pasan a nulo."""
+    j = w.drop_duplicates('jugador_id').rename(columns={'jugador_wyscout': 'nombre'})
+    out = j[['jugador_id', 'nombre', 'equipo', 'liga_actual']].copy()
+    num = lambda c: pd.to_numeric(j[c], errors='coerce') if c in j else float('nan')   # noqa: E731
+    out['edad'] = num('edad')
+    out['valor_eur'] = num('valor_eur')
+    out.loc[out.valor_eur <= 0, 'valor_eur'] = float('nan')
+    out['contrato_hasta'] = pd.to_datetime(j['contrato_hasta'], errors='coerce') if 'contrato_hasta' in j else pd.NaT
+    pie = j['pie'].astype('string').str.strip().str.lower() if 'pie' in j else pd.NA
+    out['pie'] = pie.where(~pie.isin(['unknown', '', 'nan'])) if 'pie' in j else pd.NA
+    out['cedido'] = j['cedido'].astype('string').str.strip().str.lower().eq('si') if 'cedido' in j else pd.NA
+    return out
 
 
 def puntuar_wyscout(wy: pd.DataFrame, umbral: float | None,
@@ -357,7 +375,7 @@ def ejecutar(raw: Path = RAW, salida: Path = PROCESSED, umbral: float | None = N
             rt.indicadores.to_parquet(salida / 'sics_indicadores_torneos.parquet', index=False)
     man['proveedores']['sics'] = info
     wy, jug, info = tabla_wyscout(raw / 'wyscout')
-    wl, info_l = tabla_wyscout_liga(raw / 'wyscout_liga')
+    wl, info_l, wl_sin = tabla_wyscout_liga(raw / 'wyscout_liga')
     if info_l:
         info['export_liga'] = info_l
     if len(wy) or len(wl):
@@ -374,8 +392,9 @@ def ejecutar(raw: Path = RAW, salida: Path = PROCESSED, umbral: float | None = N
             traza.append(por_partido(w.assign(puesto=w.posicion), 'jugador_id', 'liga',
                                      'temporada completa (export de liga, corte ' + w.corte.astype(str) + ') · '
                                      + w.equipo, cols & set(w.columns)))
-            jugs.append(w[['jugador_id', 'jugador_wyscout', 'equipo', 'liga_actual']].drop_duplicates('jugador_id')
-                        .rename(columns={'jugador_wyscout': 'nombre'}))
+            # también los que no se puntúan (< 400'): sus datos de mercado sirven de filtro,
+            # y en SICS, donde sí tienen score, llegan por la tabla maestra
+            jugs.append(mercado_wyscout(pd.concat([w, wl_sin], ignore_index=True)))
         traza = [x[contexto.en_alcance(x.liga, 'wyscout')] for x in traza]   # solo ligas con peso
         escribir(salida, 'wyscout', r, pd.concat(jugs, ignore_index=True), t, pd.concat(traza, ignore_index=True))
         info['evaluables'] = int(r.criterios.jugador.nunique()) if len(r.criterios) else 0
@@ -383,7 +402,8 @@ def ejecutar(raw: Path = RAW, salida: Path = PROCESSED, umbral: float | None = N
     salida.mkdir(parents=True, exist_ok=True)
     if (len(wy) or len(wl)) and (len(tabla) or len(ts)):
         partes = []
-        extra = wl[wl.minutos > 0][['jugador_id', 'jugador_wyscout', 'temporada', 'equipo']] if len(wl) else None
+        extra = (pd.concat([wl[wl.minutos > 0], wl_sin], ignore_index=True)
+                 [['jugador_id', 'jugador_wyscout', 'temporada', 'equipo']] if len(wl) else None)
         if len(ts):        # primero: en las ligas con CSV de temporada, los scores van con esa clave
             partes.append(maestra.construir_por_temporada(ts, wy, extra=extra))
         if len(tabla) and len(wy):

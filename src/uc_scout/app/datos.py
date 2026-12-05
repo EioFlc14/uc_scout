@@ -74,6 +74,27 @@ def mercado(carpeta: Path = CARPETA) -> pd.DataFrame:
     return m.reindex(columns=['proveedor', 'jugador'] + MERCADO)
 
 
+@cache
+def mercado_wyscout_por_sics(carpeta: Path = CARPETA) -> pd.DataFrame:
+    """Valor, contrato y pie del export de liga de Wyscout, indexados por el id de
+    SICS del mismo jugador (enlaces resueltos de la tabla maestra)."""
+    p = carpeta / 'wyscout_jugadores.parquet'
+    cols = ['valor_eur', 'contrato_hasta', 'pie']
+    if not p.exists():
+        return pd.DataFrame(columns=cols)
+    j = pd.read_parquet(p)
+    if not set(cols) <= set(j.columns):
+        return pd.DataFrame(columns=cols)
+    m = maestra(carpeta)
+    m = m[m.sics_id.notna() & m.metodo.isin(['auto', 'manual'])]
+    # Un jugador de SICS puede enlazar con su fila del export por plantel (sin datos de
+    # mercado) y con la del export de liga: se queda la que más datos trae.
+    x = m.merge(j.drop_duplicates('jugador_id'), left_on='jugador_wyscout', right_on='jugador_id')
+    x = x.assign(_n=x[cols].notna().sum(axis=1)).sort_values('_n', ascending=False, kind='stable')
+    out = x.drop_duplicates('sics_id').set_index('sics_id')[cols]
+    return out
+
+
 def maestra(carpeta: Path = CARPETA) -> pd.DataFrame:
     p = carpeta / 'maestra.parquet'
     return pd.read_parquet(p) if p.exists() else pd.DataFrame(columns=['jugador_wyscout', 'sics_id', 'metodo'])
@@ -173,19 +194,29 @@ def ranking(d: Datos, liga: str, temporada: str, puesto: str, perfil: str,
     r = (p.merge(t, on=['jugador', 'liga', 'temporada'], how='left')
           .merge(d.jugadores, left_on='jugador', right_on='jugador_id', how='left'))
     r['nombre'] = r.nombre.fillna(r.jugador)
+    if d.proveedor == 'sics':
+        # Valor, contrato y pie del export de liga de Wyscout, por la tabla maestra.
+        # Es dato de mercado, no una métrica: no mezcla scores entre proveedores (§5.2).
+        r = r.merge(mercado_wyscout_por_sics(), left_on='jugador', right_index=True, how='left')
+    for c in ('valor_eur', 'contrato_hasta', 'pie', 'edad'):
+        if c not in r:
+            r[c] = pd.NaT if c == 'contrato_hasta' else pd.NA
     if mer is not None and len(mer):
         m = mer[mer.proveedor == d.proveedor].drop(columns='proveedor').add_prefix('tm_')
         r = r.merge(m, left_on='jugador', right_on='tm_jugador', how='left').drop(columns='tm_jugador')
-        r['valor_eur'] = r.tm_valor_eur
-        r['contrato_hasta'] = r.tm_contrato_hasta
+        # Transfermarkt, si lo hay, manda; si no, lo que trae el export de Wyscout.
+        r['valor_eur'] = r.tm_valor_eur.combine_first(r.valor_eur)
+        r['contrato_hasta'] = pd.to_datetime(r.tm_contrato_hasta, errors='coerce').combine_first(
+            pd.to_datetime(r.contrato_hasta, errors='coerce'))
         r['cedido_por'] = r.tm_cedido_por
-        if 'pie' not in r:
-            r['pie'] = pd.NA
         r['pie'] = r.pie.fillna(r.tm_pie)
         nac = pd.to_datetime(r.tm_fecha_nacimiento, errors='coerce').dt.year
         r['anio_nacimiento'] = (r.anio_nacimiento if 'anio_nacimiento' in r else nac).fillna(nac)
-    if 'anio_nacimiento' in r:
-        r['edad'] = pd.to_numeric(temporada, errors='coerce') - r.anio_nacimiento
+    r['valor_eur'] = pd.to_numeric(r.valor_eur, errors='coerce')
+    r['contrato_hasta'] = pd.to_datetime(r.contrato_hasta, errors='coerce')
+    if 'anio_nacimiento' in r:   # SICS: año de nacimiento; Wyscout: la edad del export
+        r['edad'] = pd.to_numeric(r.edad, errors='coerce').fillna(
+            pd.to_numeric(temporada, errors='coerce') - r.anio_nacimiento)
     r = r.sort_values('puntos', ascending=False).reset_index(drop=True)
     r.insert(0, 'posicion', r.index + 1)
     return r

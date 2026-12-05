@@ -108,15 +108,15 @@ def test_dashboard_solo_ranking_por_defecto(liga_demo, monkeypatch):
     salida, _ = liga_demo
     monkeypatch.setenv('UC_SCOUT_PROCESSED', str(salida))
     monkeypatch.delenv('UC_SCOUT_PESTANAS', raising=False)
-    monkeypatch.delenv('UC_SCOUT_MERCADO', raising=False)
     from uc_scout.app import datos
     importlib.reload(datos)
     at = st.AppTest.from_file('../src/uc_scout/app/app.py', default_timeout=60).run()
     assert not at.exception
     assert len(at.tabs) == 0                       # sin barra de pestañas
     assert not any('parecidos' in h.value.lower() for h in at.header)
-    assert not any('Valor' in x.label for x in at.sidebar.slider)   # mercado oculto
-    assert not any(c in df.value for df in at.dataframe for c in ('valor_eur', 'contrato_hasta'))
+    # valor y contrato: visibles y filtrables cuando hay datos (2026-12-05)
+    assert 'Valor de mercado máximo (€)' in [x.label for x in at.sidebar.select_slider]
+    assert 'Contrato vence' in [x.label for x in at.sidebar.selectbox]
     assert any('puntos' in df.value for df in at.dataframe)          # el ranking sí está
 
 
@@ -125,13 +125,12 @@ def test_dashboard_recorre_todo(liga_demo, monkeypatch):
     salida, _ = liga_demo
     monkeypatch.setenv('UC_SCOUT_PROCESSED', str(salida))
     monkeypatch.setenv('UC_SCOUT_PESTANAS', 'todas')
-    monkeypatch.setenv('UC_SCOUT_MERCADO', '1')
     from uc_scout.app import datos
     importlib.reload(datos)
     at = st.AppTest.from_file('../src/uc_scout/app/app.py', default_timeout=60).run()
     assert not at.exception
     assert 'sintética' in at.error[0].value
-    assert 'Valor de mercado máximo (M€)' in [x.label for x in at.sidebar.slider]   # filtro de costo (§5.9)
+    assert 'Valor de mercado máximo (€)' in [x.label for x in at.sidebar.select_slider]   # filtro de costo (§5.9)
     for prov in ('sics', 'wyscout'):
         at.sidebar.radio[0].set_value(prov).run()
         for puesto in demo.PLANTILLA:

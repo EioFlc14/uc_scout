@@ -121,10 +121,13 @@ def pertenencia(wl: pd.DataFrame, cfg: dict | None = None) -> pd.Series:
     return pd.Series([actual(*k) for k in zip(wl.temporada, wl.liga, club)], index=wl.index)
 
 
-def combinar(partes: list[pd.DataFrame]) -> tuple[pd.DataFrame, dict]:
+def combinar(partes: list[pd.DataFrame], con_sin_metricas: bool = False):
     """Junta los archivos de liga (una liga puede venir en trozos por edad, que se
     pisan en la edad del corte), quita las filas repetidas, rehace los ids y deja
-    solo los jugadores cuyo equipo es de una liga cubierta (`pertenencia`)."""
+    solo los jugadores cuyo equipo es de una liga cubierta (`pertenencia`).
+
+    Con `con_sin_metricas`, devuelve además las filas de la liga que Wyscout dejó
+    sin métricas (menos de 400'): no se puntúan, pero traen edad, valor y contrato."""
     wl = pd.concat(partes, ignore_index=True)
     datos = [c for c in wl.columns if c not in ('jugador_id', 'archivo')]
     wl = wl.drop_duplicates(subset=datos).reset_index(drop=True)
@@ -141,4 +144,7 @@ def combinar(partes: list[pd.DataFrame]) -> tuple[pd.DataFrame, dict]:
             'de_otra_liga_actual': wl[~fuera & (wl.liga_actual != wl.liga)].groupby('liga').size().to_dict(),
             'sin_metricas': {l: {'jugadores': int(len(g)), 'minutos_max': int(g.minutos.max())}
                              for l, g in wl[vacio].groupby('liga')}}
-    return wl[~fuera & ~vacio].reset_index(drop=True), info
+    out = wl[~fuera & ~vacio].reset_index(drop=True)
+    if con_sin_metricas:
+        return out, info, wl[vacio].reset_index(drop=True)
+    return out, info
