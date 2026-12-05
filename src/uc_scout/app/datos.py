@@ -100,15 +100,22 @@ def maestra(carpeta: Path = CARPETA) -> pd.DataFrame:
     return pd.read_parquet(p) if p.exists() else pd.DataFrame(columns=['jugador_wyscout', 'sics_id', 'metodo'])
 
 
-def en_el_otro(proveedor: str, jugador: str, m: pd.DataFrame) -> str | None:
-    """Id del mismo jugador en el otro proveedor, por la tabla maestra (§4.6).
-    Solo enlaces resueltos: un `conflicto` no se enlaza."""
+def en_los_otros(proveedor: str, jugador: str, m: pd.DataFrame) -> list[str]:
+    """Ids del mismo jugador en el otro proveedor, por la tabla maestra (§4.6).
+    Solo enlaces resueltos: un `conflicto` no se enlaza. Un jugador de SICS puede
+    tener dos ids de Wyscout (export por plantel y export de liga): van primero los
+    del export de liga, que son los que tienen la temporada en curso."""
     ok = m[m.sics_id.notna()]
     if proveedor == 'sics':
-        r = ok[ok.sics_id == jugador].jugador_wyscout
+        r = ok[ok.sics_id == jugador].jugador_wyscout.astype(str)
+        return sorted(r, key=lambda x: not x.startswith('liga:'))
     else:
-        r = ok[ok.jugador_wyscout == jugador].sics_id
-    return str(r.iloc[0]) if len(r) else None
+        return list(ok[ok.jugador_wyscout == jugador].sics_id.astype(str))
+
+
+def en_el_otro(proveedor: str, jugador: str, m: pd.DataFrame) -> str | None:
+    r = en_los_otros(proveedor, jugador, m)
+    return r[0] if r else None
 
 
 def lado_a_lado(a: Datos, ja: str, b: Datos, jb: str, temporada: str) -> pd.DataFrame:

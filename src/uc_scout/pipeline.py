@@ -403,7 +403,7 @@ def ejecutar(raw: Path = RAW, salida: Path = PROCESSED, umbral: float | None = N
     if (len(wy) or len(wl)) and (len(tabla) or len(ts)):
         partes = []
         extra = (pd.concat([wl[wl.minutos > 0], wl_sin], ignore_index=True)
-                 [['jugador_id', 'jugador_wyscout', 'temporada', 'equipo']] if len(wl) else None)
+                 [['jugador_id', 'jugador_wyscout', 'temporada', 'equipo', 'edad']] if len(wl) else None)
         if len(ts):        # primero: en las ligas con CSV de temporada, los scores van con esa clave
             partes.append(maestra.construir_por_temporada(ts, wy, extra=extra))
         if len(tabla) and len(wy):
