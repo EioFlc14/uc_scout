@@ -1805,7 +1805,16 @@ criterio del club menciona.
       el módulo 5, tema 5 (ML vs DL), y es honesto. Corrida del 2026-12-05.
     - **Arquetipos**: no hay grupos claros (silueta 0,21-0,27, apenas sobre la nula):
       los jugadores forman un continuo.
-    - **En el dashboard**: "Parecidos" compara por indicadores y usa la métrica
+    - **En el dashboard (desde el 2026-12-05): parecidos según el club.** "Parecidos"
+      compara por indicadores **ponderados por el perfil elegido**: cada estadística pesa
+      lo que pesa su criterio en ese perfil, repartido entre los indicadores del criterio
+      (como el score). Pensado para "se va un jugador: dame 10 parecidos en lo que el
+      club valora". Sin selector indicadores / criterios. La métrica aprendida con pesos
+      es **diagonal** (1 / variación de cada estadística entre torneos del mismo
+      jugador): la completa (blanqueo) es invariante a reescalar columnas y **borraba los
+      pesos del club** (mismo top-1 con y sin pesos, verificado). La diagonal mejora al
+      ponderado sin métrica en 10 de 12 puestos × proveedor (1-5 puntos).
+      Texto anterior: "Parecidos" compara por indicadores y usa la métrica
       aprendida **solo si mejora en validación cruzada sobre ese puesto**, decidido
       con los datos de cada corrida. Con los datos del 2026-12-04: SICS en 4 de 7
       puestos (Central, Mediocentro, Extremo, Delantero), Wyscout en 3 de 8 (Arquero,
@@ -2813,6 +2822,9 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-12-05 | **Clic en el ranking elige al jugador** en «Ficha del jugador» y «Parecidos» (selección de fila de `st.dataframe`; solo cuando cambia la fila, para no pisar la elección a mano). |
+| 2026-12-05 | **"Parecidos" según lo que importa al club** → §5.20. Una sola búsqueda: estadísticas ponderadas por el perfil del menú (peso del criterio repartido entre sus indicadores), con métrica aprendida diagonal, que conserva esos pesos (la completa los borraba). Sin selector indicadores/criterios; "Más coinciden en" dice estadística y criterio. 140 tests en verde. |
+| 2026-12-05 | **Tabla maestra SICS ↔ Wyscout más fiable** (§4.6, `maestra.construir_por_temporada`). (1) **Edad**: si un candidato no cuadra con la edad del export de liga (> 1 año), se descarta; antes, 45 de 3.976 enlaces (1,1 %) tenían edad incompatible y casi todos eran errores (nombre y apellido cruzados, homónimos); ahora 0, y los conflictos bajan de 114 a 29. (2) **Apellido + edad con otra inicial** ("BOLANOS DENILSON" ↔ "J. Bolaños"): se enlaza solo si es el único candidato del equipo y ese jugador de SICS no tiene otro enlace; 41 enlaces, que cuadran en minutos igual que los de nombre (mediana 0,99). Enlazados: 83,5 % de los jugadores de SICS 2026 (88,8 % de los de 900'+; Serie A 92,6 %). Corregida la ficha "El mismo jugador en el otro proveedor": tomaba el enlace al export por plantel (sin datos de 2026) en vez del de liga, y decía que G. Valle no estaba. 139 tests en verde. |
 | 2026-12-05 | **Experimentos de ML repetidos con los datos al 2026-12-04** → §5.20, `analysis/ML_resultados/`, `Memoria_ML.md`. 6.366 filas de SICS por torneo, 4.268 pares (antes ~3.100). El crudo mejora 2-5 puntos (más partidos por torneo); la métrica lineal gana en 4 de 7 puestos (antes 6); la red contrastiva queda ≈ 1 punto por encima de la lineal en 6 de 7 (antes empate); el autoencoder gana al imputar en 11 de 15 (antes 13). Conclusión ML frente a DL sin cambio de fondo. "Parecidos" usa la métrica en SICS en 4 de 7 puestos y en Wyscout en 3 de 8. |
 | 2026-12-05 | **Valor de mercado y fin de contrato como filtros del dashboard** (§5.9). Salen del export de liga de Wyscout, que ya los traía y el pipeline descartaba; se guardan en `wyscout_jugadores.parquet`, también para los de < 400' (que no se puntúan en Wyscout pero sí en SICS). En SICS llegan por la tabla maestra: es dato de mercado, no una métrica (§5.2). Valor 0 de Wyscout = desconocido. Cobertura en un ranking típico: valor 30-60 %, contrato 50-80 %. Filtros: valor máximo (M€) y "contrato vence en ≤ 6/12/18/24 meses". Fuera el interruptor `UC_SCOUT_MERCADO`: valor y contrato se ven siempre que haya dato. Quitado el filtro de pie dominante (decisión del autor; §5.9 lo daba como principal). Quitada la columna Cobertura del ranking (≈100 % en todas las filas) y PJ cuando viene vacía; barra lateral compactada para que quepa sin scroll; el dashboard abre en Ecuador Serie A. Scores sin cambios. 137 tests en verde. |
 | 2026-12-05 | **Datos actualizados (`CSV_Actualizado`)** → §2. SICS al día en las nueve ligas y con la Primera Nacional argentina de verdad (1.064 evaluables); Wyscout al 2026-12-04, un archivo por liga y aparentemente temporada 2026, pero aún con el mínimo de 400' (Panamá pasa de 45' a 400': 400 → 274 evaluables). El Wyscout de Argentina 2.ª llegó primero solo con 16-24 años y Diego lo resubió completo el mismo día (1.042 → 801 evaluables por el corte de 400'). Evaluables SICS en el alcance: 4.466; Wyscout 2026 en el alcance: 3.571. Cato en Wyscout: 21 (antes 19). 137 tests en verde. |

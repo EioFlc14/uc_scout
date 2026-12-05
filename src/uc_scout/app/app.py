@@ -64,22 +64,26 @@ def _arquetipos(proveedor: str, puesto: str, version: str):
 
 
 @st.cache_data
-def _indicadores_ml(proveedor: str, puesto: str, version: str):
-    """Matriz jugador × indicador del puesto, su métrica aprendida (None si no mejora)
-    y la validación que la decidió."""
-    m = MIND.construir(_cargar(proveedor, version).indicadores, puesto)
+def _indicadores_ml(proveedor: str, puesto: str, version: str, perfil: str):
+    """Matriz jugador × indicador del puesto, los pesos del perfil del club por
+    indicador, su métrica aprendida (None si no mejora) y la validación que la decidió."""
+    ind = _cargar(proveedor, version).indicadores
+    m = MIND.construir(ind, puesto)
+    w_crit, _ = D.vector(proveedor, puesto, perfil)
+    pesos = SIM.pesos_indicadores(ind, puesto, w_crit, m.X.columns)
     # SICS con los torneos juntados en un año (config/temporada_sics.yaml): los pares
     # "mismo jugador, otro torneo" salen de los indicadores por torneo que guarda el
     # pipeline, y la métrica aprendida ahí se aplica a la matriz anual.
     torneos = D.CARPETA / f'{proveedor}_indicadores_torneos.parquet'
     if not torneos.exists():
-        W, info = SIM.metrica_para(m)
-        return m, W, info
+        W, info = SIM.metrica_para(m, pesos=pesos)
+        return m, pesos, W, info
     mt = MIND.construir(pd.read_parquet(torneos), puesto)
-    W, info = SIM.metrica_para(mt)
+    W, info = SIM.metrica_para(mt, pesos=pesos.reindex(mt.X.columns).fillna(0.0))
     if W is not None:
         m = MIND.MatrizIndicadores(m.proveedor, m.puesto, m.X.reindex(columns=mt.X.columns), m.descartados)
-    return m, W, info
+        pesos = pesos.reindex(mt.X.columns).fillna(0.0)
+    return m, pesos, W, info
 
 
 def etiqueta(fila) -> str:
@@ -170,8 +174,8 @@ with st.sidebar:
             vence = pd.Timestamp.today().normalize() + pd.DateOffset(months=opciones[elegido])
             sin_contrato = st.checkbox('Incluir jugadores sin fecha de contrato', value=False)
 
-    st.divider()
-    st.caption(f"Configuración `{man.get('version_config', '?')}` · generado {man.get('generado', '?')}")
+    # Sin pie de versión de config en el menú (decisión del autor, 2026-12-05); sigue en
+    # data/processed/manifiesto.json.
 
 if man.get('sintetico'):
     st.error('**Liga sintética de demostración.** Ningún número describe a un jugador real: '
@@ -247,8 +251,11 @@ with tabs['ranking']:
     # daban 100 %. Sigue en la ficha del jugador y en la pestaña Cobertura.
     # Valor y contrato se muestran si el grupo trae alguno (Wyscout, o Transfermarkt).
     cols = [c for c in cols if c not in ('valor_eur', 'contrato_hasta', 'partidos') or (c in r and r[c].notna().any())]
-    st.dataframe(   # 'score' es el número y 'puntos' la barra: el mismo valor, dos lecturas
+    st.caption('Haz clic en la casilla de la izquierda de una fila para elegir a ese jugador en '
+               '«Ficha del jugador» y «Parecidos».')
+    evento = st.dataframe(   # 'score' es el número y 'puntos' la barra: el mismo valor, dos lecturas
         r.assign(score=r.puntos)[[c for c in cols if c in r or c == 'score']], hide_index=True, width='stretch',
+        on_select='rerun', selection_mode='single-row', key='tabla_ranking',
         column_config={
             'posicion': st.column_config.NumberColumn('#', width='small'),
             'nombre': 'Jugador', 'equipo': 'Equipo', 'edad': st.column_config.NumberColumn('Edad'),
@@ -272,6 +279,15 @@ with tabs['ranking']:
                 help=f'{CTX.lectura_ajustado()}. Score en su liga × peso de liga × peso de equipo. '
                      'Puede pasar de 100.'),
         })
+    # Clic en una fila → ese jugador queda elegido en la ficha y en parecidos. Solo
+    # cuando cambia la fila elegida: si no, pisaría lo que se elija a mano allí.
+    filas = evento.selection.rows if evento is not None else []
+    elegido = r.index[filas[0]] if filas and filas[0] < len(r) else None
+    if elegido is not None and st.session_state.get('_ultimo_clic') != elegido:
+        st.session_state['_ultimo_clic'] = elegido
+        st.session_state['ficha'] = elegido
+        st.session_state['ref'] = elegido
+        st.toast(f'{etiqueta(r.loc[elegido])}: elegido en «Ficha del jugador» y «Parecidos».')
 
 # ---------------------------------------------------------------- ficha
 if 'ficha' in tabs:
@@ -279,7 +295,9 @@ if 'ficha' in tabs:
         if r.empty:
             st.info('No hay jugadores con estos filtros.')
         else:
-            sel = st.selectbox('Jugador', r.index, format_func=lambda i: etiqueta(r.loc[i]))
+            if st.session_state.get('ficha') not in r.index:     # cambió la lista (liga, puesto, filtros)
+                st.session_state.pop('ficha', None)
+            sel = st.selectbox('Jugador', r.index, format_func=lambda i: etiqueta(r.loc[i]), key='ficha')
             fila = r.loc[sel]
             jug, liga_j = fila.jugador, fila.get('liga', liga)
             st.header(fila.nombre)
@@ -356,13 +374,18 @@ if 'ficha' in tabs:
 
             st.subheader('El mismo jugador en el otro proveedor')
             otro = next((x for x in provs if x != prov), None)
-            jo = D.en_el_otro(prov, jug, D.maestra()) if otro else None
+            cands = D.en_los_otros(prov, jug, D.maestra()) if otro else []
             if otro is None:
                 st.caption('Solo hay datos de un proveedor.')
-            elif jo is None:
+            elif not cands:
                 st.caption(f'No está enlazado con {D.PROVEEDORES[otro]} en la tabla maestra (§4.6).')
             else:
-                lado = D.lado_a_lado(d, jug, _cargar(otro, man.get('version_config', '')), jo, temp)
+                do = _cargar(otro, man.get('version_config', ''))
+                lado = pd.DataFrame()
+                for jo in cands:          # el primer enlace con datos en esta temporada
+                    lado = D.lado_a_lado(d, jug, do, jo, temp)
+                    if not lado.empty:
+                        break
                 if lado.empty:
                     st.caption(f'{D.PROVEEDORES[otro]} no tiene a este jugador en {temp}.')
                 else:
@@ -378,69 +401,49 @@ if 'ficha' in tabs:
 if 'parecidos' in tabs:
     with tabs['parecidos']:
         st.header('Jugadores parecidos')
-        st.caption(f'Mismo proveedor ({D.PROVEEDORES[prov]}) y mismo puesto. Se parecen si destacan y '
-                   'flaquean en lo mismo, no por tener el mismo nivel. Componente de ML del TFM (§5.20).')
+        st.caption(f'Parecidos en lo que el club premia para **{nombre_perfil}**: cada estadística pesa lo que '
+                   f'pesa su criterio en ese perfil (cámbialo en «Ordenar por perfil»). Mismo proveedor '
+                   f'({D.PROVEEDORES[prov]}) y mismo puesto. Se parecen si destacan y flaquean en lo mismo, no '
+                   f'por tener el mismo nivel: para el nivel está el ranking. Componente de ML del TFM (§5.20).')
         if r.empty:
             st.info('No hay jugadores con estos filtros.')
         else:
             m, a, val = _arquetipos(prov, puesto, man.get('version_config', ''))
-            mi, W, info = _indicadores_ml(prov, puesto, man.get('version_config', ''))
-            nombres = d.jugadores.set_index('jugador_id').nombre
-            ref_i = st.selectbox('Jugador de referencia', r.index, format_func=lambda i: etiqueta(r.loc[i]), key='ref')
-            metodo = st.radio('Comparar por', ['Indicadores', 'Criterios (línea base)'], horizontal=True,
-                              help='Indicadores: recupera cerca del doble que los criterios al buscar al mismo '
-                                   'jugador en otro torneo (§7.2 punto 25). Criterios: la línea base, que '
-                                   'permite ponderar por el perfil.')
-            cA, cB, cC = st.columns(3)
-            ponderar = cA.toggle(f'Ponderar por «{nombre_perfil}»', value=False,
-                                 disabled=metodo == 'Indicadores',
-                                 help='Parecidos en lo que este perfil premia (solo por criterios).')
+            mi, pw, W, info = _indicadores_ml(prov, puesto, man.get('version_config', ''), perfil)
+            nombres = d.jugadores.drop_duplicates('jugador_id').set_index('jugador_id').nombre
+            cA, cB, cC = st.columns([3, 1, 1])
+            if st.session_state.get('ref') not in r.index:
+                st.session_state.pop('ref', None)
+            ref_i = cA.selectbox('Jugador de referencia', r.index, format_func=lambda i: etiqueta(r.loc[i]), key='ref')
             misma = cB.toggle('Solo su liga', value=False)
             n = cC.number_input('Cuántos', 5, 30, 10)
             ref = (r.loc[ref_i].jugador, r.loc[ref_i].get('liga', liga), temp)
-            if metodo == 'Indicadores':
-                if ref not in mi.X.index:
-                    st.warning('Este jugador tiene demasiados indicadores sin dato para compararlo.')
-                else:
-                    par = SIM.parecidos_indicadores(mi, ref, n=int(n), W=W, misma_liga=misma)
-                    par['nombre'] = par.jugador.map(nombres).fillna(par.jugador)
-                    st.dataframe(par[['nombre', 'liga', 'temporada', 'similaridad', 'coinciden_en', 'sin_dato']],
-                                 hide_index=True, width='stretch',
-                                 column_config={'nombre': 'Jugador', 'liga': 'Liga', 'temporada': 'Temporada',
-                                                'similaridad': st.column_config.ProgressColumn(
-                                                    'Similaridad', min_value=-1, max_value=1, format='%.2f'),
-                                                'coinciden_en': 'Más coinciden en (indicadores)',
-                                                'sin_dato': st.column_config.NumberColumn(
-                                                    'Indicadores sin dato', help='Cuentan como la mediana del grupo.')})
-                    val_txt = ('' if np.isnan(info['top1_crudo']) else
-                               f" Validación: se encuentra a sí mismo en otro torneo el {info['top1_metrica']:.0%} "
-                               f"de las veces con la métrica y el {info['top1_crudo']:.0%} sin ella "
-                               f"({info['pares']} jugadores con dos torneos o temporadas).")
-                    st.caption(f'{mi.X.shape[1]} indicadores. ' + (
-                        'Con métrica aprendida: lo que cambia de un torneo a otro del mismo jugador pesa menos.'
-                        if W is not None else 'Sin métrica aprendida: no mejora en este puesto, o no hay '
-                        'jugadores en dos torneos o temporadas para aprenderla.') + val_txt)
-            elif ref not in m.X.index:
-                st.warning('Este jugador tiene demasiados criterios sin dato para compararlo.')
+            if ref not in mi.X.index:
+                st.warning('Este jugador tiene demasiadas estadísticas sin dato para compararlo.')
             else:
-                par = SIM.parecidos(m, ref, n=int(n), pesos=w if ponderar else None, misma_liga=misma)
+                par = SIM.parecidos_indicadores(mi, ref, n=int(n), W=W, misma_liga=misma, pesos=pw)
                 par['nombre'] = par.jugador.map(nombres).fillna(par.jugador)
+                # criterio del club de cada estadística, para leer "en qué se parecen"
+                crit = (d.indicadores[d.indicadores.puesto == puesto].drop_duplicates('indicador')
+                        .set_index('indicador').criterio_id.map(lambda c: cat.get(c, {'nombre': c})['nombre']))
                 par['coinciden_en'] = par.coinciden_en.map(
-                    lambda t: ', '.join(cat.get(c, {'nombre': c})['nombre'] for c in t.split(', ')))
-                st.dataframe(par[['nombre', 'liga', 'temporada', 'similaridad', 'coinciden_en', 'imputados']],
+                    lambda t: ' · '.join(f'{x} ({crit.get(x, "")})' for x in t.split(', ')))
+                st.dataframe(par[['nombre', 'liga', 'similaridad', 'coinciden_en', 'sin_dato']],
                              hide_index=True, width='stretch',
-                             column_config={'nombre': 'Jugador', 'liga': 'Liga', 'temporada': 'Temporada',
+                             column_config={'nombre': 'Jugador', 'liga': 'Liga',
                                             'similaridad': st.column_config.ProgressColumn(
                                                 'Similaridad', min_value=-1, max_value=1, format='%.2f'),
-                                            'coinciden_en': 'Más coinciden en',
-                                            'imputados': st.column_config.NumberColumn(
-                                                'Criterios imputados', help='Sin dato, completados con 50.')})
-            if m.duplicados:
-                st.caption('Criterios con scores idénticos, contados una vez: ' + ', '.join(
-                    f'{k} = {v}' for k, v in m.duplicados.items()))
-            if m.sin_dato:
-                st.caption('Sin dato en todo el puesto, fuera de la comparación: ' + ', '.join(
-                    cat.get(c, {'nombre': c})['nombre'] for c in m.sin_dato))
+                                            'coinciden_en': 'Más coinciden en (estadística y su criterio)',
+                                            'sin_dato': st.column_config.NumberColumn(
+                                                'Estadísticas sin dato', help='Cuentan como la mediana del grupo.')})
+                val_txt = ('' if np.isnan(info['top1_crudo']) else
+                           f" Validación: se encuentra a sí mismo en otro torneo el {info['top1_metrica']:.0%} "
+                           f"de las veces con la métrica y el {info['top1_crudo']:.0%} sin ella "
+                           f"({info['pares']} jugadores con dos torneos o temporadas).")
+                st.caption(f'{mi.X.shape[1]} estadísticas, ponderadas por el perfil. ' + (
+                    'Con métrica aprendida: lo que en un mismo jugador cambia de un torneo a otro pesa menos.'
+                    if W is not None else 'Sin métrica aprendida: no mejora en este puesto, o no hay '
+                    'jugadores en dos torneos o temporadas para aprenderla.') + val_txt)
 
             st.subheader(f'Arquetipos de {puesto}')
             if val is None:

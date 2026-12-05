@@ -146,3 +146,33 @@ def test_redes_entrenan_y_dan_la_forma_correcta():
     E = embeber(np.arange(len(u.X)))
     assert E.shape == (len(u.X), u.X.shape[1]) and np.allclose(np.linalg.norm(E, axis=1), 1, atol=1e-4)
     assert W0.shape == (2, u.X.shape[1], u.X.shape[1])
+
+
+def test_pesos_del_club_no_los_borra_la_metrica():
+    """Con pesos del club la métrica es diagonal: cambiar los pesos cambia los
+    parecidos. Con el blanqueo completo no cambiaría nada (2026-12-05)."""
+    import numpy as np
+    import pandas as pd
+    from uc_scout.ml import similaridad as SIM
+    from uc_scout.ml.indicadores import MatrizIndicadores
+    rng = np.random.default_rng(0)
+    n = 120
+    idx = pd.MultiIndex.from_tuples([(f'j{i // 2}', 'L', f'2026-{"AC"[i % 2]}') for i in range(n)],
+                                    names=['jugador', 'liga', 'temporada'])
+    base = rng.uniform(0, 100, size=(n // 2, 4)).repeat(2, axis=0)
+    X = pd.DataFrame(np.clip(base + rng.normal(0, 8, size=(n, 4)), 0, 100), index=idx, columns=list('abcd'))
+    m = MatrizIndicadores('sics', 'Central', X, 0)
+    pa = pd.Series([1, 0, 0, 0], index=list('abcd'), dtype=float)
+    pb = pd.Series([0, 0, 0, 1], index=list('abcd'), dtype=float)
+    Wa, _ = SIM.metrica_para(m, pesos=pa)
+    Wb, _ = SIM.metrica_para(m, pesos=pb)
+    ref = idx[0]
+    ra = SIM.parecidos_indicadores(m, ref, n=5, W=Wa, pesos=pa).jugador.tolist()
+    rb = SIM.parecidos_indicadores(m, ref, n=5, W=Wb, pesos=pb).jugador.tolist()
+    assert ra != rb
+    if Wa is not None:
+        assert np.allclose(Wa, np.diag(np.diag(Wa)))      # diagonal
+    # pesos de indicador: el del criterio repartido entre sus indicadores
+    ind = pd.DataFrame({'puesto': 'Central', 'criterio_id': ['C1', 'C1', 'C2'], 'indicador': ['a', 'b', 'c']})
+    w = SIM.pesos_indicadores(ind, 'Central', pd.Series({'C1': 0.6, 'C2': 0.4}), ['a', 'b', 'c', 'd'])
+    assert w.round(2).tolist() == [0.3, 0.3, 0.4, 0.0]

@@ -138,13 +138,11 @@ def test_dashboard_recorre_todo(liga_demo, monkeypatch):
             for perfil in datos.perfiles_de(puesto):
                 at.sidebar.selectbox[2].set_value(perfil).run()
                 assert not at.exception, (prov, puesto, perfil, at.exception)
-            # parecidos: por indicadores (defecto, ya corrió) y por criterios ponderados por perfil
+            # parecidos según el perfil del club (ya corrió con cada perfil), y solo su liga
             assert not at.exception, (prov, puesto, 'parecidos', at.exception)
-            at.main.radio[0].set_value('Criterios (línea base)').run()
             at.main.toggle[0].set_value(True).run()
-            assert not at.exception, (prov, puesto, 'parecidos criterios', at.exception)
+            assert not at.exception, (prov, puesto, 'parecidos solo su liga', at.exception)
             at.main.toggle[0].set_value(False).run()
-            at.main.radio[0].set_value('Indicadores').run()
         # comparar entre ligas: la demo no tiene factor → todo fuera, con aviso y sin error
         at.sidebar.toggle[0].set_value(True).run()
         assert not at.exception and any('sin alias' in w.value for w in at.warning)

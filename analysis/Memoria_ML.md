@@ -263,8 +263,21 @@ arquetipo.
 
 ## 6. Integración en el sistema
 
-La pestaña **Parecidos** del dashboard:
+La pestaña **Parecidos** del dashboard responde a la pregunta del club: "se va
+un jugador, ¿quién se le parece en lo que valoramos?". Desde el 2026-12-05:
 
+- compara por indicadores **ponderados por el perfil del club** elegido: cada
+  estadística pesa lo que pesa su criterio en el perfil, repartido entre los
+  indicadores del criterio, igual que en el score;
+- con pesos, la métrica aprendida es **diagonal**: una escala por indicador,
+  1 / desviación de su diferencia entre dos torneos del mismo jugador. La
+  completa (§4.2) no sirve aquí, y es un hallazgo en sí: el blanqueo es
+  invariante a reescalar columnas, así que **borra cualquier ponderación** (con y
+  sin pesos daba el mismo top-1). La diagonal conserva los pesos y mejora al
+  coseno ponderado en 10 de 12 combinaciones de puesto y proveedor, por 1-5
+  puntos (SICS Extremo 31 → 36 %, Delantero 35 → 39 %);
+- la descripción que sigue es la de la versión sin pesos (2026-11-15), que queda
+  en los experimentos:
 - compara por indicadores por defecto, dentro de un proveedor y un puesto;
 - para cada puesto, una validación cruzada de 5 pliegues con los datos de esa
   corrida decide si usar la métrica aprendida: **solo se usa si mejora el top-1**
