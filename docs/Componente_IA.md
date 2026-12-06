@@ -46,8 +46,8 @@ huella de la configuración con que se calculó.
 
 | Fuente | Qué se usa | Cobertura |
 |---|---|---|
-| **SICS** | CSV de temporada de liga entera, al 2026-12-04 (un archivo por torneo; los torneos de un año se suman) | 8 ligas, **sin Panamá** (SICS no la tiene). 4.466 jugadores puntuados en 2026 |
-| **Wyscout** | Export de liga entera (totales, /90 y %), temporada 2026 al 2026-12-04 | Las 9 ligas. 3.571 jugadores puntuados en 2026. **Sin métricas por debajo de 400'** |
+| **SICS** | CSV de temporada de liga entera, al 2026-12-04 (un archivo por torneo; los torneos de un año se suman) | 8 ligas, **sin Panamá** (SICS no la tiene). 4.358 jugadores puntuados en 2026 |
+| **Wyscout** | Export de liga entera (totales, /90 y %), temporada 2026 al 2026-12-04 | Las 9 ligas. 3.506 jugadores puntuados en 2026. **Sin métricas por debajo de 400'** |
 
 **Valor de mercado y fin de contrato** salen del mismo export de Wyscout (a un
 jugador de SICS le llegan por la tabla maestra). Hay dato de valor para el 30-60 %
@@ -59,8 +59,8 @@ mismo partido, tiene 4 regates en Wyscout y 0 en SICS, 11 duelos contra 4: cada
 uno cuenta a su manera. Por eso hay **un modelo completo por proveedor**, con su
 propio mapeo y sus propios rankings, que se muestran **en paralelo, nunca
 promediados**. Una tabla maestra enlaza al mismo jugador en los dos (por equipo,
-temporada, nombre y edad) para verlo lado a lado en la ficha: hoy enlaza 4.517
-jugadores; 40 quedan en conflicto (homónimos) y no se enlazan.
+temporada, nombre y edad) para verlo lado a lado en la ficha: hoy enlaza 3.691
+jugadores; 28 quedan en conflicto (homónimos) y no se enlazan.
 
 ## 4. Cómo se calcula el score
 
@@ -334,7 +334,7 @@ métodos multiplican el azar por cinco o seis. Las cifras solo se comparan entre
 
 ## 14. Cómo llega al usuario
 
-Pestaña **Parecidos** (se activa al arrancar, ver sección 7): clic en el jugador del ranking → los 10 más parecidos, de
+Pestaña **Parecidos**: clic en el jugador del ranking → los 10 más parecidos, de
 todas las ligas o solo de la suya, con el motivo (*"Duelos aéreos ganados/90 —
 Juego aéreo"*).
 

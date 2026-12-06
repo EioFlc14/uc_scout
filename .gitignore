@@ -23,3 +23,6 @@ data/processed/
 # Cachés
 .pytest_cache/
 .ruff_cache/
+
+# Presentaciones: solo locales, no se suben
+*.pptx
