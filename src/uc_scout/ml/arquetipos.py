@@ -10,7 +10,7 @@ PCA (varianza explicada ≥ `var_pca`) → k-means con k elegido por silueta en
 [k_min, k_max].
 
 Por qué se quita el nivel: sin hacerlo, el clustering separa "buenos" de
-"flojos" —en la demo, los mejores de los tres perfiles de central caían todos en
+"flojos" —en una liga sintética de prueba, los mejores de los tres perfiles de central caían todos en
 el mismo grupo—. Eso ya lo dice el ranking. Un arquetipo es una FORMA: en qué
 destaca un jugador respecto de sí mismo. El nivel medio de cada arquetipo se
 informa aparte (`describir`).
@@ -21,7 +21,7 @@ si cumplen las tres:
   · separan MÁS que una referencia nula: nubes gaussianas con la misma
     covarianza, que tienen los mismos ejes dominantes pero ningún grupo. Sin
     esto, k-means corta un eje continuo en dos —"despeja mucho / despeja poco"—
-    con buena silueta y estable, y eso no es un arquetipo (visto en la demo,
+    con buena silueta y estable, y eso no es un arquetipo (visto en una liga sintética,
     2026-10-04: Despejes está en cuatro criterios del central de Wyscout);
   · son estables al remuestrear (ARI ≥ ARI_MINIMO).
 

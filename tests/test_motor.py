@@ -1,17 +1,15 @@
-"""Motor de scoring. Con un solo partido real no se puede VALIDAR un ranking: se
-prueba la mecánica con un caso sintético de resultado conocido, y la tubería de
-punta a punta con las muestras reales (§5.18, §5.19, §5.21)."""
+"""Motor de scoring: la mecánica con un caso sintético de resultado conocido, y la
+tubería de punta a punta con muestras reales (§5.18, §5.19, §5.21)."""
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
 
 from uc_scout import puestos
 from uc_scout.ingest import obtener
-from uc_scout.ingest.sics_csv import parsear as p_csv
-from uc_scout.ingest.sics_json import parsear as p_json
-from uc_scout.ingest.wyscout_xlsx import parsear as p_wy
-from uc_scout.metrics.tabla_sics import tabla_partido
-from uc_scout.rutas import DATA
+from uc_scout.ingest.sics_csv import parsear_temporada
+from uc_scout.ingest.wyscout_liga import parsear as p_wy_liga
 from uc_scout.scoring.motor import (_yaml, columnas_usadas, perfil_defecto, puntuar, repartir,
                                     temporada, vectores_puesto)
 
@@ -56,7 +54,7 @@ def test_el_mejor_queda_primero(res):
 def test_estados_y_cobertura(res):
     c = res.criterios[res.criterios.jugador == 'J0'].set_index('criterio_id')
     assert c.loc['CB_003', 'estado'] == 'no_mide'           # coordinación de línea (§5.16)
-    assert c.loc['CB_001', 'estado'] == 'medido'              # derivada del JSON (tanda 2)
+    assert c.loc['CB_001', 'estado'] == 'medido'              # con sus columnas del JSON, se mide
     assert not (res.criterios.estado == 'sin_indicadores_aun').any()   # SICS completo
     assert c.loc['CB_004', 'estado'] == 'medido'
     p = res.perfiles[res.perfiles.jugador == 'J0'].set_index('perfil')
@@ -169,28 +167,35 @@ def test_trazabilidad(res):
 
 
 def test_muestra_real_sics_de_punta_a_punta():
-    p = p_json(obtener('sics', str(DATA / 'LIBERTAD FC - UNIVERSIDAD CATOLICA.json')))
-    c = p_csv(obtener('sics_csv', str(DATA / 'SICS.tv-players J24.csv')))
-    t = temporada(tabla_partido(p, c, COLS), 'jugador_id', 'competicion', 'temporada', COLS)
+    """CSV de temporada (muestra de la Serie A): sin las métricas del JSON, sus 15
+    criterios quedan sin dato en todo el grupo y el resto se puntúa."""
+    f = Path(__file__).parent / 'fixtures' / 'sics_temporada' / 'sics_temporada_LIGAPRO-SERIE-A_2026_muestra.csv'
+    d = parsear_temporada(obtener('sics_csv', str(f)))
+    d = d[~d.sin_minutos].assign(puesto=lambda x: puestos.puesto_sics_csv(x))
+    solo_json = set(CFG['solo_json'])
+    t = temporada(d.drop(columns='jugador').rename(columns={'jugador_id': 'jugador'}),
+                  'jugador', 'liga', 'temporada', COLS - solo_json)
+    t[sorted(solo_json)] = float('nan')
     r = puntuar(t, 'sics', umbral_minutos=0)
-    # evaluables = los que tienen puesto: del CSV (12 de la UC) y, para el resto,
-    # del sistema + casilla del JSON (config/formaciones_sics.yaml): los 31
     assert set(r.criterios.jugador) == set(t[t.puesto.notna()].jugador)
-    assert len(set(r.criterios.jugador)) == 31
     assert r.perfiles.cobertura.between(0, 1).all()
+    cb = r.criterios[r.criterios.criterio_id == 'CB_001']
+    assert len(cb) and (cb.estado == 'sin_dato').all()          # defensa de área: necesita el JSON
+    assert (r.criterios[r.criterios.criterio_id == 'CB_004'].estado == 'medido').any()
 
 
 def test_muestra_real_wyscout_de_punta_a_punta():
-    cfg = _yaml('indicadores_wyscout.yaml')
-    cols = columnas_usadas(cfg)
-    wy = p_wy(obtener('wyscout', str(DATA / 'Player stats A. Londoño - Wyscout.xlsx')))
-    wy['temporada'] = wy.fecha.dt.year.astype(str)
-    mp = puestos.minutos_por_puesto_wyscout(wy, ['jugador_wyscout', 'competicion', 'temporada'])
-    t = temporada(wy, 'jugador_wyscout', 'competicion', 'temporada', cols, minutos_puesto=mp)
-    r = puntuar(t, 'wyscout', umbral_minutos=600)
+    """Export de liga (muestra de 9 jugadores de la Serie A)."""
+    cols = columnas_usadas(_yaml('indicadores_wyscout.yaml'))
+    f = Path(__file__).parent / 'fixtures' / 'wyscout_liga' / 'wyscout_liga_ECUADOR-SERIE-A_2026_2026-05-23.xlsx'
+    w = p_wy_liga(obtener('wyscout_liga', str(f)))
+    w = w[w.minutos > 0].rename(columns={'liga': 'competicion'})
+    claves = ['jugador_id', 'competicion', 'temporada']
+    mp = puestos.minutos_por_puesto_wyscout(w, claves)
+    t = temporada(w.assign(**{c: w.get(c, float('nan')) for c in cols - set(w)}), *claves, cols, minutos_puesto=mp)
+    r = puntuar(t, 'wyscout', umbral_minutos=0)
     assert len(r.perfiles) and r.perfiles.cobertura.between(0, 1).all()
-    # un jugador solo en su grupo: percentil 50 en todo lo puntuable
-    assert r.indicadores.percentil.dropna().eq(50).all()
+    assert set(r.criterios.jugador) == set(t[t.puesto.notna()].jugador)
 
 
 def test_nombre_del_perfil_por_defecto():

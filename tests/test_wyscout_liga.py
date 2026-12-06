@@ -12,11 +12,10 @@ import pytest
 from uc_scout import pipeline
 from uc_scout.ingest import obtener
 from uc_scout.ingest.wyscout_liga import config, meta, parsear
-from uc_scout.rutas import DATA
+from uc_scout.rutas import RAIZ
 from uc_scout.scoring.motor import _yaml, columnas_usadas
 
-FIX = DATA.parent / 'tests' / 'fixtures' / 'wyscout_liga' / 'wyscout_liga_ECUADOR-SERIE-A_2026_2026-05-23.xlsx'
-LONDONO = DATA / 'Player stats A. Londoño - Wyscout.xlsx'
+FIX = RAIZ / 'tests' / 'fixtures' / 'wyscout_liga' / 'wyscout_liga_ECUADOR-SERIE-A_2026_2026-05-23.xlsx'
 
 
 @pytest.fixture(scope='module')
@@ -56,21 +55,15 @@ def test_reconstruye_totales(wl):
     assert mina == ['liga:Emelec/A. Mina', 'liga:Emelec/A. Mina (2)']
 
 
-def test_en_el_pipeline_la_liga_entera_manda_en_su_temporada(tmp_path):
+def test_en_el_pipeline(tmp_path):
     raw = tmp_path / 'raw'
     (raw / 'wyscout_liga').mkdir(parents=True)
-    (raw / 'wyscout' / 'UniversidadCatolica').mkdir(parents=True)
     shutil.copy(FIX, raw / 'wyscout_liga' / FIX.name)
-    shutil.copy(LONDONO, raw / 'wyscout' / 'UniversidadCatolica' / 'Player stats A. Londoño.xlsx')
     man = pipeline.ejecutar(raw, tmp_path / 'out', umbral=0)
     assert man['proveedores']['wyscout']['export_liga'][FIX.name]['liga'] == 'Ecuador. Liga Pro'
     t = pd.read_parquet(tmp_path / 'out' / 'wyscout_temporada.parquet')
     lp = t[(t.liga == 'Ecuador. Liga Pro') & (t.temporada == '2026')]
-    # en Liga Pro 2026 solo están las filas del export de liga…
-    assert lp.jugador.str.startswith('liga:').all() and len(lp) == 9
-    # …y el resto de la carrera de Londoño sigue saliendo de su export por jugador
-    otras = t[t.jugador == 'UniversidadCatolica/A. Londoño']
-    assert len(otras) and not ((otras.liga == 'Ecuador. Liga Pro') & (otras.temporada == '2026')).any()
+    assert lp.jugador.str.startswith('liga:').all() and len(lp) == 9 == len(t)
     p = pd.read_parquet(tmp_path / 'out' / 'wyscout_perfiles.parquet')
     assert p[p.jugador.str.startswith('liga:')].puntos.notna().all()
     # los criterios que solo usan columnas ausentes salen sin dato para todo el grupo,

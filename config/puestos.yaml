@@ -1,5 +1,5 @@
 # CÓDIGO DE POSICIÓN DEL PROVEEDOR → PUESTO DEL CLUB
-# Archivo editado a mano (no lo genera gen_config.py). Lo valida el club (§5.21).
+# Archivo editado a mano. Lo valida el club (§5.21).
 #
 # Regla: el puesto de un jugador en un partido sale del código de posición que da
 # el proveedor; su puesto de temporada es aquel donde sumó más minutos.
@@ -54,11 +54,8 @@ wyscout:
     SS:    {puesto: Delantero,   visto: false, a_validar: false, nota: "club 2026-11-28: delantero (perfil delantero de movilidad)"}
 
 sics_csv:
-  # Columna "Position" del CSV por partido (que por el desalineado de §4.5 trae la
-  # posición detallada). Solo los valores vistos en la muestra: el vocabulario
-  # completo de SICS no lo conocemos todavía.
-  # El JSON de SICS no trae posición detallada (solo 4 macropuestos y el hueco en
-  # la formación), así que el puesto de SICS sale del CSV (§5.21: se descargan ambos).
+  # Posición detallada del CSV de temporada de SICS (`Detailed position`). `visto`:
+  # apareció en alguna descarga; hay vistos de ligas que ya no se guardan.
   codigos:
     Centre-Back:          {puesto: Central,     visto: true, a_validar: false}
     Left-Back:            {puesto: Lateral,     visto: true, a_validar: false}

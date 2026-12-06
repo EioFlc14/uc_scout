@@ -2672,116 +2672,53 @@ ofrece), juntar torneos de SICS (no).
 
 ## 8. Estructura del repositorio
 
-**Estado real hoy (2026-10-25):** todo lo del árbol de abajo existe salvo
-`ingest/api.py` y `notebooks/`. `data/raw/` tiene `sics/` (27 CSV de temporada),
-`wyscout/` (19 planteles) y `_drive/`, la copia del Drive compartido, fuera de
-git; `wyscout_liga/` se crea cuando llegue la re-exportación. Las descargas crudas
-no se versionan. Las muestras se quedan en `data/` porque los
-generadores de `analysis/` leen de ahí. `data/interim/` y `data/processed/` son
-derivados y no se versionan. El
-repositorio está bajo git desde el 2026-08-30, con copia privada en
-`github.com/EioFlc14/uc_scout`.
+**Estado real hoy (2026-12-06, tras la limpieza del código):** el árbol de abajo es
+lo que existe. Lo programado y no usado (JSON de SICS y sus 28 métricas derivadas,
+CSV de SICS por partido, puesto por sistema táctico, Transfermarkt, generadores de
+`analysis/` y sus Excel de trabajo) se retiró el 2026-12-06 y queda en el historial
+de git. También se borraron los datos fuera de alcance (CSV de SICS de Bolivia,
+Brasil, Chile, Argentina 1.ª y Centroamérica, la copia del Drive en
+`data/raw/_drive/` y `data/interim/`) y el export de Wyscout por jugador (19
+planteles, `data/raw/wyscout/`); esos solo se recuperan del Drive. Se queda el
+export de liga de Wyscout de Brasil B: la regla de pertenencia de equipos lo usa.
+Tampoco están ya `analysis/` (Informe del plantel, entregable de criterios ×
+métricas) ni el Excel de criterios y perfiles del club: siguen en git. Las
+secciones anteriores de este documento describen la historia, incluidas piezas que
+ya no están en el código.
 
 ```
 uc_scout/
-├── CLAUDE.md
-├── data/                      insumos actuales (ver §2)
-│   ├── raw/<proveedor>/       exports crudos, una carpeta por proveedor
-│   ├── interim/               parseado y normalizado
-│   └── processed/             jugador × criterio × score × proveedor × perfil
-├── analysis/
-│   ├── catalogo.py                      los 91 criterios, los 12 perfiles y sus
-│   │                                    pesos (§3.2, §3.4)
-│   ├── metricas_por_criterio.py         definición criterio → métricas (§4.8)
-│   ├── gen_cobertura.py                 → Cobertura_Wyscout_vs_SICS.xlsx
-│   ├── gen_metricas.py                  → Metricas_por_criterio.xlsx; valida
-│   │                                      que toda métrica exista de verdad
-│   ├── gen_comparacion.py               → Comparacion_mapeos.xlsx (§4.9)
-│   ├── gen_config.py                    → config/*.yaml; verifica lo que emite
-│   ├── gen_criterios_metricas.py        → UC_Criterios_y_Metricas_por_proveedor.xlsx
-│   ├── gen_recetas.py                   → config/recetas_sics_json.yaml; calcula
-│   │                                      el estado de cada receta contra el CSV
-│   ├── gen_doc_metricas.py              → Metricas_nuevas_y_decisiones.md, desde
-│   │                                      doc_metricas_cuerpo.md + config/
-│   ├── gen_perfiles.py                  → Perfiles_y_cobertura.xlsx; verifica que
-│   │                                      los 12 perfiles sumen 1.00
-│   ├── gen_medicion_actual.py           → Medicion_actual_por_proveedor.xlsx: cómo se
-│   │                                      mide HOY cada criterio (indicadores, columnas,
-│   │                                      ligas con dato), para revisar con el club
-│   ├── gen_agenda_club.py               → Agenda_reunion_club.xlsx: temas, decisiones y
-│   │                                      material para la reunión con el club
-│   ├── gen_validacion_posiciones.py     → Validacion_posiciones.xlsx: las posiciones
-│   │                                      a validar, con ejemplos, para el club
-│   ├── gen_informe_cato.py              → Informe_plantel_Cato.xlsx: el plantel
-│   │                                      contra la Serie A, para el cuerpo técnico (§7.3)
-│   ├── Cobertura_Wyscout_vs_SICS.xlsx   qué cubre cada fuente (§4.7)
-│   ├── Metricas_por_criterio.xlsx       qué métricas miden cada criterio (§4.8)
-│   ├── Comparacion_mapeos.xlsx          las dos opciones de mapeo, comparadas
-│   ├── Perfiles_y_cobertura.xlsx        los 12 vectores de peso y qué parte de
-│   │                                      cada perfil se puede medir (§4.10)
-│   ├── Metricas_nuevas_y_decisiones.md  para el gerente deportivo: cómo se mide
-│   │                                     cada criterio y las decisiones a revisar
-│   │                                     (2026-10-04; el anexo es foto de config/)
-│   └── UC_Criterios_y_Metricas_por_proveedor.xlsx
-│                                         ENTREGABLE: criterio → métricas por
-│                                         proveedor, sin pesos y sin relleno (§4.14)
-├── config/
-│   ├── criterios.yaml              91 criterios por puesto + peso por defecto
-│   ├── perfiles.yaml               los 12 perfiles y su vector de pesos (§5.19)
-│   ├── mapeo_<proveedor>.yaml      criterio → métricas, UNO POR PROVEEDOR (§5.1)
-│   ├── diccionario_<proveedor>.yaml  nombre citado → columna real
-│   ├── export_wyscout.yaml     pares de encabezado del export de Wyscout
-│   ├── export_wyscout_liga.yaml  export de liga entera → columnas del export por jugador
-│   ├── sics_csv_es.yaml        CSV de SICS en español → nombres en inglés
-│   ├── puestos.yaml            código de posición → puesto del club (a validar)
-│   ├── formaciones_sics.yaml   sistema + casilla del JSON → puesto (a validar)
-│   ├── maestra_manual.yaml     correcciones manuales de la tabla maestra (y de Transfermarkt)
-│   ├── transfermarkt.yaml      pausa, caché y reglas de enlace
-│   ├── recetas_sics_json.yaml  JSON → columna del CSV, con estado verificado
-│   ├── indicadores_<proveedor>.yaml  criterio → indicadores (SICS 73, Wyscout 55)
-│   ├── derivadas_sics.yaml     métricas de zona, secuencia y ventana del JSON
-│   ├── pesos_contexto.yaml         factores por liga y equipo
-│   └── filtros.yaml                filtros a demanda (§5.9)
-├── pyproject.toml             dependencias; entorno con `uv sync`
-├── tests/                     aceptación contra las cifras verificadas
+├── CLAUDE.md                  este documento: seguimiento y decisiones
+├── docs/                      LA EXPLICACIÓN DEL PROYECTO (para presentar)
+│   ├── Componente_IA.md       resumen del proyecto y de su IA, para gestión
+│   ├── Flujo_del_sistema.md   de un partido a un ranking, para gerencia
+│   ├── Calculo_del_score.md   el cálculo de punta a punta
+│   ├── Metricas_nuevas_y_decisiones.md  para el gerente deportivo
+│   ├── Memoria_ML.md          la parte de ML de la memoria del TFM
+│   └── ML_resultados/         tablas de los experimentos (las escribe ml/experimento.py)
+├── data/
+│   ├── raw/sics/              CSV de temporada de las 8 ligas con SICS (no en git)
+│   ├── raw/wyscout_liga/      exports de liga entera de Wyscout (no en git)
+│   └── processed/             lo que lee el dashboard (no en git), y
+│                              pesos_liga_dashboard.json: pesos de liga del dashboard
+├── config/                    todo editable a mano (§5.7)
+│   ├── criterios.yaml · perfiles.yaml        catálogo y perfiles del club
+│   ├── mapeo_<proveedor>.yaml                criterio → métricas, uno por proveedor
+│   ├── indicadores_<proveedor>.yaml          criterio → indicadores (SICS: `solo_json`)
+│   ├── export_wyscout_liga.yaml · sics_csv_es.yaml   lectura de exports
+│   ├── puestos.yaml · temporada_sics.yaml · filtros.yaml · maestra_manual.yaml
+│   └── pesos_contexto.yaml                   factores de liga del club
 ├── src/uc_scout/
-│   ├── rutas.py               rutas del repo, en un solo sitio
-│   ├── puestos.py             código de posición → puesto (hecho)
-│   ├── maestra.py             tabla maestra SICS ↔ Wyscout (hecho)
-│   ├── ingest/                interfaz única: (proveedor × medio)
-│   │   ├── base.py            obtener(proveedor, partido/jugador) → crudo
-│   │   ├── archivos.py        carpeta de descargas manuales — hoy, todo
-│   │   ├── sics_json.py       JSON de eventing → Parquet (hecho)
-│   │   ├── wyscout_xlsx.py    export "Player stats" → Parquet (hecho)
-│   │   ├── wyscout_liga.py    export de liga entera de Wyscout (hecho)
-│   │   ├── sics_csv.py        CSV por partido, desalineado corregido (hecho)
-│   │   ├── transfermarkt.py   búsqueda y perfil, con pausa y caché (hecho)
-│   │   └── api.py             cliente de API — cuando exista
-│   ├── metrics/               métricas derivadas del eventing
-│   │   ├── minutos.py         minutos jugados desde el JSON (hecho)
-│   │   ├── recetas.py         aplica recetas JSON → columnas (hecho)
-│   │   ├── derivadas.py       zona, secuencia y ventana desde el JSON (hecho)
-│   │   └── tabla_sics.py      jugador × partido, JSON o CSV por columna (hecho)
-│   ├── scoring/               criterio → score → ranking, por proveedor y perfil
-│   │   ├── estadistica.py     shrinkage bayes empírico + percentil (hecho)
-│   │   ├── contexto.py        ajuste por liga y equipo (hecho; faltan los factores)
-│   │   └── motor.py           temporada → criterio → perfil (hecho)
-│   ├── ml/                    componente de ML del TFM, opción B (§5.20)
-│   │   ├── matriz.py          jugador × criterio, un proveedor y un puesto
-│   │   ├── indicadores.py     jugador × indicador, por puesto o todos juntos
-│   │   ├── metrica.py         pares "mismo jugador, otro torneo" + métrica lineal
-│   │   ├── recuperacion.py    validación: ¿se encuentra a sí mismo?
-│   │   ├── similaridad.py     parecidos a un jugador (por indicadores o criterios)
-│   │   ├── arquetipos.py      clustering + validación (silueta, nula, ARI)
-│   │   ├── redes.py           autoencoder y red contrastiva (Keras, grupo `ml`)
-│   │   └── experimento.py     → analysis/ML_resultados/
-│   ├── pipeline.py            data/raw → data/processed, en lote (hecho)
-│   ├── mercado.py             enriquecimiento con Transfermarkt (hecho)
-│   ├── demo.py                liga sintética para el dashboard (hecho)
-│   └── app/                   dashboard Streamlit local (§5.13) (hecho)
-│       ├── datos.py           lectura de processed/ y del catálogo
-│       └── app.py             la interfaz
-└── notebooks/
+│   ├── rutas.py · puestos.py · maestra.py    rutas, puesto, tabla maestra SICS ↔ Wyscout
+│   ├── pipeline.py            data/raw → data/processed
+│   ├── ingest/                base.py, archivos.py, sics_csv.py, wyscout_liga.py
+│   ├── scoring/               estadistica.py, motor.py, contexto.py
+│   ├── ml/                    matriz, indicadores, metrica, recuperacion, similaridad,
+│   │                          arquetipos, redes (Keras, grupo `ml`), experimento
+│   └── app/                   dashboard Streamlit: datos.py, app.py
+├── tests/                     86 tests; fixtures con muestras reales recortadas; los del
+│                              dashboard corren el pipeline sobre la Serie A de data/raw
+└── pyproject.toml             dependencias; entorno con `uv sync`
 ```
 
 Stack: Python, pandas, Parquet + DuckDB. Streamlit local como entregable (§5.13).
@@ -2822,6 +2759,12 @@ PostgreSQL solo si aparece aplicación multiusuario.
 
 | Fecha | Nota |
 |---|---|
+| 2026-12-06 | **El dashboard muestra siempre las cinco pestañas** (Ranking, Ficha, Parecidos, Cobertura, Configuración). Fuera `UC_SCOUT_PESTANAS`, que las ocultaba desde la demo a gerencia del 2026-10-08. README nuevo para instalar desde cero con uv; `.python-version` fija Python 3.12. |
+| 2026-12-06 | **Fuera la liga sintética (`demo.py`)** y su aviso en el dashboard: los tests del dashboard corren ahora el pipeline sobre la Serie A real de `data/raw` (se saltan si no está). `config/filtros.yaml` se queda solo con el umbral de minutos del motor: los filtros a demanda viven en el dashboard. 86 tests en verde. |
+| 2026-12-06 | **Segunda limpieza** (decisión del autor: «borra todo lo que no se necesite»). Fuera el export de Wyscout por jugador (`data/raw/wyscout/`, 568 archivos), su lector `wyscout_xlsx.py` y `config/export_wyscout.yaml`: Wyscout sale solo del export de liga. Con él se van las temporadas 2015-2025 de Wyscout (no se mostraban), los pares que daban métrica aprendida a «Parecidos» de Wyscout en 3 puestos (ahora compara sin ella) y 462 enlaces de la tabla maestra (5 jugadores de SICS solo enlazaban por ahí). Fuera también `analysis/` entero (Informe del plantel y su generador, entregable de criterios × métricas), el Excel de criterios y perfiles del club, la muestra de Londoño, la línea base de parecidos por criterios, `en_el_otro`, `INTERIM` y constantes sin uso (revisado con ruff y vulture). Verificado: SICS idéntico y Wyscout 2026 idéntico, tabla por tabla. `data/` pasa de 43 a 18 MB. 87 tests en verde. |
+| 2026-12-06 | **Limpieza del código al cerrar la parte de programación** (decisión del autor: borrar lo que no se usa; sin commit previo). Fuera: lectura del JSON de SICS y sus 28 derivadas (quedan nombradas en `indicadores_sics.yaml` → `solo_json`, sin dato), CSV por partido, puesto por sistema táctico, enlace de la tabla maestra por partido, Transfermarkt, generadores de `analysis/` (incluido `gen_config.py`: `config/` pasa a editarse a mano) con sus Excel de trabajo, muestras JSON y J24, PDF y Excel del club superados, `data/interim/`, la copia del Drive y los CSV de SICS fuera de alcance. Los `.md` de explicación pasan a `docs/` (y los resultados del ML a `docs/ML_resultados/`). Verificado: el pipeline da **los mismos scores** (indicadores, criterios, perfiles, temporada; SICS y Wyscout); la tabla maestra pierde 364 enlaces, 357 de jugadores de las ligas borradas y 7 de jugadores en alcance que Wyscout tiene en Brasil B u Olimpia y enlazaban por esas filas (pierden valor y contrato en SICS). Tests: 94 en verde. |
+| 2026-12-06 | **Un solo jugador elegido en todo el dashboard y buscador por nombre.** El clic en el ranking, la ficha y parecidos comparten el jugador (id «jugador|liga»): elegir en uno lo cambia en los demás, y la fila marcada del ranking se limpia si se elige en otra pestaña. Buscador en el ranking (sin tildes ni mayúsculas, filtra mientras se escribe, sin Enter) que filtra solo la tabla; con un único resultado, lo elige. `Componente_IA.md`: Wyscout con las 16 columnas que le faltan solo gana 2 puntos (centrales y laterales); el JSON es solo de SICS. 142 tests en verde. |
+| 2026-12-06 | **Dashboard: pestaña «Configuración» con los pesos de liga editables** (Ecuador A fija en 1; se guardan en `data/processed/pesos_liga_dashboard.json`, con `pesos_club` (copia de config, nunca se borra) y `pesos_actualizados` (los que cambian; «Restaurar» los iguala a los del club), y sobreviven a recargar o reiniciar; los oficiales siguen en `config/pesos_contexto.yaml`; reordenan el ranking entre ligas y el ajustado, no el score dentro de la liga). **Vuelve el filtro de pie dominante** (§5.9; revierte la decisión del 2026-12-05) y la columna Pie. En el ranking, «Cómo se reparten los pesos del perfil» (peso del club → aplicado, con el motivo de lo que no cuenta); ayuda en «Tamaño del grupo»; fuera la columna Peso equipo (el club no dio factores por equipo). `Componente_IA.md`: reparto de pesos con ejemplo y cobertura SICS hoy frente a con JSON (los 15 criterios del JSON valen 22-35 puntos en centrales, laterales y mediocentro). 141 tests en verde. |
 | 2026-12-05 | **Clic en el ranking elige al jugador** en «Ficha del jugador» y «Parecidos» (selección de fila de `st.dataframe`; solo cuando cambia la fila, para no pisar la elección a mano). |
 | 2026-12-05 | **"Parecidos" según lo que importa al club** → §5.20. Una sola búsqueda: estadísticas ponderadas por el perfil del menú (peso del criterio repartido entre sus indicadores), con métrica aprendida diagonal, que conserva esos pesos (la completa los borraba). Sin selector indicadores/criterios; "Más coinciden en" dice estadística y criterio. 140 tests en verde. |
 | 2026-12-05 | **Tabla maestra SICS ↔ Wyscout más fiable** (§4.6, `maestra.construir_por_temporada`). (1) **Edad**: si un candidato no cuadra con la edad del export de liga (> 1 año), se descarta; antes, 45 de 3.976 enlaces (1,1 %) tenían edad incompatible y casi todos eran errores (nombre y apellido cruzados, homónimos); ahora 0, y los conflictos bajan de 114 a 29. (2) **Apellido + edad con otra inicial** ("BOLANOS DENILSON" ↔ "J. Bolaños"): se enlaza solo si es el único candidato del equipo y ese jugador de SICS no tiene otro enlace; 41 enlaces, que cuadran en minutos igual que los de nombre (mediana 0,99). Enlazados: 83,5 % de los jugadores de SICS 2026 (88,8 % de los de 900'+; Serie A 92,6 %). Corregida la ficha "El mismo jugador en el otro proveedor": tomaba el enlace al export por plantel (sin datos de 2026) en vez del de liga, y decía que G. Valle no estaba. 139 tests en verde. |

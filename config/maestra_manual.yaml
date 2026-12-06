@@ -3,28 +3,18 @@
 #
 #   forzar:  enlaza un nombre de Wyscout con un id de SICS aunque la regla no lo
 #            encuentre o encuentre varios candidatos. `wyscout` puede ser el nombre
-#            o el id con carpeta ("UniversidadCatolica/D. Clavijo"). `sics_id` es el
-#            id numérico del JSON o, en ligas con CSV de temporada, la clave
-#            nombre + año ("CLAVIJO EMILIANO ('99)").
+#            o el id con carpeta ("UniversidadCatolica/D. Clavijo"). `sics_id` es la
+#            clave del CSV de temporada, nombre + año ("CLAVIJO EMILIANO ('99)").
 #   impedir: evita un enlace que la regla haría y es falso (homónimos).
 #
 # Formato:
 #   forzar:
-#     - {wyscout: "A. Londoño", sics_id: 12345, nota: "por qué"}
+#     - {wyscout: "A. Londoño", sics_id: "LONDONO AZARIAS ('01)", nota: "por qué"}
 #   impedir:
-#     - {wyscout: "J. Pérez", sics_id: 67890, nota: "por qué"}
+#     - {wyscout: "J. Pérez", sics_id: "PEREZ JUAN ('98)", nota: "por qué"}
 
 version: '2026-09-27'
 forzar:
   - {wyscout: "UniversidadCatolica/D. Clavijo", sics_id: "CLAVIJO EMILIANO ('00)",
      nota: "2026-10-12: mismo equipo, 1459 min en Wyscout y 1455 en SICS; la inicial no coincide (D. / EMILIANO)"}
 impedir: []
-
-# Transfermarkt (uc_scout.mercado). `jugador` es el id del proveedor (SICS) o el
-# nombre de Wyscout; `tm_id`, el número de la URL del perfil.
-#   transfermarkt:
-#     forzar:  [{proveedor: sics, jugador: "67586", tm_id: 860998, nota: "por qué"}]
-#     impedir: [{proveedor: sics, jugador: "67586", tm_id: 123, nota: "homónimo"}]
-transfermarkt:
-  forzar: []
-  impedir: []

@@ -1,7 +1,7 @@
 # Componente de aprendizaje automático: similaridad entre jugadores
 
 *Borrador del capítulo de ML de la memoria del TFM. Cifras de
-`analysis/ML_resultados/` (corrida completa del 2026-12-05, con los datos al
+`docs/ML_resultados/` (corrida completa del 2026-12-05, con los datos al
 2026-12-04; la primera fue el 2026-11-15), reproducibles con
 `uv run --group ml python -m uc_scout.ml.experimento`.*
 
@@ -283,13 +283,15 @@ un jugador, ¿quién se le parece en lo que valoramos?". Desde el 2026-12-05:
   corrida decide si usar la métrica aprendida: **solo se usa si mejora el top-1**
   (`similaridad.metrica_para`). Con los datos del 2026-12-04 se usa en 4 de 7
   puestos de SICS (Central, Mediocentro, Extremo, Delantero; no en Arquero,
-  Lateral ni 3 altura) y en 3 de 8 de Wyscout (Arquero, Lateral, Extremo), cuyos
-  pares salen de las temporadas del export por jugador;
+  Lateral ni 3 altura). En Wyscout se usaba en 3 de 8 (Arquero, Lateral, Extremo)
+  con pares de las temporadas del export por jugador; ese export se retiró el
+  2026-12-06 y, sin pares, Wyscout compara sin métrica aprendida;
 - muestra con qué cifra se tomó la decisión;
 - explica cada parecido con los tres indicadores en que los dos jugadores se
   apartan de la mediana en la misma dirección;
-- mantiene la comparación por criterios como línea base, con la opción de
-  ponderar por un perfil del club.
+- pondera cada estadística por el peso de su criterio en el perfil elegido (la
+  comparación por criterios, línea base de los experimentos, ya no está en el
+  dashboard).
 
 TensorFlow queda en un grupo de dependencias opcional (`ml`): el dashboard solo
 usa la métrica lineal, que es NumPy. La red le saca un punto de media, que no
@@ -315,5 +317,5 @@ compensa cargar TensorFlow en la app.
 |---|---|
 | Código | `src/uc_scout/ml/`: `indicadores.py`, `metrica.py`, `recuperacion.py`, `redes.py`, `similaridad.py`, `experimento.py` |
 | Experimentos | `uv run --group ml python -m uc_scout.ml.experimento` (unas 2 h); `--rapido`: una semilla y solo Central, unos 7 min |
-| Resultados | `analysis/ML_resultados/` (`reconstruccion.csv`, `recuperacion.csv`, `resumen.md`) |
+| Resultados | `docs/ML_resultados/` (`reconstruccion.csv`, `recuperacion.csv`, `resumen.md`) |
 | Tests | `tests/test_ml_metrica.py`: con datos sintéticos de verdad conocida, la métrica aprendida mejora la recuperación, la recuperación perfecta da 1,0 y la aleatoria queda cerca del azar |

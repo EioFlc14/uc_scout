@@ -167,7 +167,7 @@ sistema lo dice y no se los inventa.**
 | Comparación entre ligas | ✅ Listo, con los factores del club (2026-11-28) |
 | **Datos reales de temporada** | ✅ **Las nueve ligas del club, al 2026-12-04.** SICS: ocho ligas (todas menos Panamá, que SICS no cubre), unos 4.500 jugadores puntuados. Wyscout: las nueve, unos 3.600 jugadores puntuados (Wyscout no da métricas a quien jugó menos de 400 minutos) |
 | Partidos con coordenadas (JSON de SICS) | ✖ No se esperan. Los criterios de zona y secuencia se quedan sin dato en SICS |
-| Informe del plantel de la Cato para el cuerpo técnico | ✅ Listo para la sesión (`Informe_plantel_Cato.xlsx`) |
+| Informe del plantel de la Cato para el cuerpo técnico | ✅ Usado en las sesiones (el Excel ya no está en el repositorio; queda en git) |
 
 > **Los números ya son reales.** La liga simulada queda solo para pruebas y lleva su
 > aviso en pantalla.

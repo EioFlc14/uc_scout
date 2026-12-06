@@ -16,14 +16,48 @@
 # de una métrica de modelo (lista `metricas_modelo`) → ninguno: no son conteos,
 # algunas son negativas, y §5.21 no fija método para ellas (pendiente, §6).
 #
-# Columnas con nombre del CSV. De dónde sale cada una lo decide
-# config/recetas_sics_json.yaml: del JSON si la receta está verificada, si no del CSV.
+# Columnas con nombre del CSV. Hoy todas salen del CSV de temporada de SICS.
 #
-# Estado: bloque 1 (21 criterios, §4.7) y tanda 1 de los restantes (2026-10-04).
-# y tanda 2 con métricas derivadas del JSON (config/derivadas_sics.yaml).
+# Estado: bloque 1 (21 criterios, §4.7), tanda 1 de los restantes (2026-10-04) y
+# tanda 2 con métricas derivadas del JSON de partido. Los JSON no llegaron y su
+# lectura se retiró el 2026-12-06: esas métricas (`solo_json`, abajo) no existen en
+# el CSV, quedan vacías, y sus 15 criterios salen sin dato en todo grupo (§5.18).
+# Se conservan para documentar cómo se medirían si llegaran los JSON.
 
 version: '2026-10-04'
 proveedor: sics
+
+solo_json:
+  # Las 28 métricas de zona, secuencia y ventana de tiempo que se calculaban desde el
+  # JSON de partido (§7.2 punto 14). Sin JSON, vacías.
+  - Accurate Passes from Inside Lane
+  - Accurate Passes under Pressure
+  - Actions in Opposite Box
+  - Box Receptions from Far Side
+  - Defensive Actions after Opponent Cross
+  - Defensive Actions after Opponent One-Two
+  - Defensive Actions in Own Box
+  - Defensive Duels Out of Position
+  - Defensive Duels Won Out of Position
+  - Defensive Duels Won after Opponent Cross
+  - Defensive Duels Won in Own Box
+  - Defensive Duels after Opponent Cross
+  - Defensive Duels in Own Box
+  - Duels after Team Loss
+  - Interceptions Out of Position
+  - Losses in Opposite Box
+  - Passes from Inside Lane
+  - Passes under Pressure
+  - Productive Actions in Opposite Box
+  - Progressive Passes
+  - Receptions between Lines
+  - Receptions between Lines then Forward
+  - Receptions followed by Pass
+  - Receptions in Inside Lane
+  - Recoveries after Team Loss
+  - Retention Seconds
+  - Same Lane Connections
+  - Second Ball Recoveries
 
 metricas_modelo:
   # Aditivas por partido: se suman en la temporada. `Shot Quality` = xGOT − xG
@@ -500,8 +534,8 @@ criterios:
 
   # ---------------------------------------------------------------------------
   # Tanda 2 (2026-10-04): criterios cuya esencia es una zona, una secuencia o una
-  # ventana de tiempo. Usan métricas DERIVADAS del JSON (config/derivadas_sics.yaml),
-  # que son propuesta sin validar. Las columnas agregadas del mapeo que la derivada
+  # ventana de tiempo. Usan métricas DERIVADAS del JSON (lista `solo_json`, arriba),
+  # que eran propuesta sin validar; sin JSON quedan sin dato. Las columnas agregadas del mapeo que la derivada
   # sustituye quedan en `no_usadas` con el motivo.
   # ---------------------------------------------------------------------------
 

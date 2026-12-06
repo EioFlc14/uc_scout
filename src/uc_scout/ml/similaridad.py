@@ -1,15 +1,14 @@
 """Jugadores parecidos a uno de referencia (§5.10, §5.20 opción B).
 
-Dos métodos: `parecidos_indicadores` (por defecto, más abajo) y `parecidos`,
-la línea base por criterios.
+`parecidos_indicadores`: similaridad coseno entre jugadores por sus indicadores,
+centrados en la mediana del grupo: dos jugadores se parecen si destacan y flaquean
+en lo mismo, no por tener el mismo nivel general. Ponderada por el perfil del club,
+para buscar parecidos "en lo que ese perfil premia", y con la métrica aprendida si
+mejora en validación cruzada. Cada resultado explica por qué: las estadísticas
+donde los dos coinciden más lejos de la mediana.
 
-Similaridad coseno entre perfiles de criterios centrados en 50 (el jugador
-medio del grupo): dos jugadores se parecen si destacan y flaquean en lo mismo,
-no por tener el mismo nivel general. Opcionalmente ponderada por el vector de
-un perfil del club, para buscar parecidos "en lo que ese perfil premia".
-
-Cada resultado explica por qué: los criterios donde los dos coinciden más lejos
-de la media.
+(La línea base por criterios, `parecidos`, se retiró el 2026-12-06: el dashboard ya
+no la usaba.)
 
 La comparación es siempre dentro de un proveedor y un puesto (§5.2). Entre
 ligas distintas se compara el PERFIL relativo de cada uno a su liga, no su
@@ -20,41 +19,8 @@ import pandas as pd
 from sklearn.model_selection import GroupKFold
 
 from uc_scout.ml.indicadores import MatrizIndicadores
-from uc_scout.ml.matriz import Matriz
 from uc_scout.ml.metrica import blanqueo, pares
 from uc_scout.ml.recuperacion import coseno, evaluar
-
-
-def _centrar(X: pd.DataFrame, pesos: pd.Series | None) -> pd.DataFrame:
-    Z = (X - 50.0) / 50.0
-    if pesos is not None:
-        w = pesos.reindex(X.columns).fillna(0.0)
-        Z = Z * np.sqrt(w / w.sum() * len(w))
-    return Z
-
-
-def parecidos(m: Matriz, referencia: tuple, n: int = 10, pesos: pd.Series | None = None,
-              misma_liga: bool = False) -> pd.DataFrame:
-    """`referencia` = (jugador, liga, temporada). Devuelve los n más parecidos."""
-    Z = _centrar(m.X, pesos)
-    if referencia not in Z.index:
-        raise KeyError(f'{referencia} no está en la matriz de {m.puesto} ({m.proveedor})')
-    ref = Z.loc[referencia]
-    otros = Z.drop(index=referencia)
-    if misma_liga:
-        otros = otros[otros.index.get_level_values('liga') == referencia[1]]
-    norma = np.linalg.norm(otros.values, axis=1) * np.linalg.norm(ref.values)
-    sim = pd.Series(otros.values @ ref.values / np.where(norma > 0, norma, np.nan), index=otros.index)
-    top = sim.sort_values(ascending=False).head(n)
-
-    def porque(idx):
-        contrib = otros.loc[idx] * ref            # mismo signo y lejos de 50 → contribuye
-        return ', '.join(contrib.sort_values(ascending=False).head(3).index)
-
-    out = top.rename('similaridad').reset_index()
-    out['coinciden_en'] = [porque(i) for i in top.index]
-    out['imputados'] = [int(m.imputados.loc[i].sum()) for i in top.index]
-    return out
 
 
 # ------------------------------------------------------------ por indicadores

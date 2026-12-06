@@ -1,7 +1,7 @@
 """CSV de temporada de SICS (descargas de 2026-10-11) y su paso por el pipeline.
 
-Fixture: 12 filas reales del CSV de Serie A 2026, con jugadores de la Cato que
-también están en el JSON de muestra y dos traspasos (fila con minutos + fila vacía).
+Fixture: 12 filas reales del CSV de Serie A 2026, con jugadores de la Cato y dos
+traspasos (fila con minutos + fila vacía).
 """
 import shutil
 
@@ -15,7 +15,6 @@ from uc_scout.ingest.sics_csv import es_de_temporada, meta_temporada, parsear_te
 from uc_scout.rutas import DATA
 
 FIX = DATA.parent / 'tests' / 'fixtures' / 'sics_temporada' / 'sics_temporada_LIGAPRO-SERIE-A_2026_muestra.csv'
-JSON = DATA / 'LIBERTAD FC - UNIVERSIDAD CATOLICA.json'
 
 
 @pytest.fixture(scope='module')
@@ -31,11 +30,13 @@ def test_meta_desde_el_nombre():
 
 
 def test_distingue_temporada_de_partido():
-    crudo = obtener('sics_csv', str(DATA / 'SICS.tv-players J24.csv'))
+    # el CSV por partido trae el macropuesto en `Team`, no el equipo
+    c = obtener('sics_csv', str(FIX))
+    i = c['filas'][0].index('Team')
+    crudo = {**c, 'filas': [c['filas'][0]] + [f[:i] + ['Forward'] + f[i + 1:] for f in c['filas'][1:]]}
     assert not es_de_temporada(crudo['filas'][0], crudo['filas'][1:])
     with pytest.raises(ValueError, match='por partido'):
         parsear_temporada(crudo)
-    c = obtener('sics_csv', str(FIX))
     assert es_de_temporada(c['filas'][0], c['filas'][1:])
 
 
@@ -53,45 +54,27 @@ def test_columnas_alineadas_y_traspasos(ts):
     assert ts.attrs['columnas_sin_dato'] == [] and ts['Goals Provoked'].notna().all()
 
 
-def _raw(tmp_path, minutos_como_json=False):
+def _raw(tmp_path):
     raw = tmp_path / 'raw'
     (raw / 'sics').mkdir(parents=True)
     (raw / 'wyscout').mkdir()
-    destino = raw / 'sics' / FIX.name
-    shutil.copy(FIX, destino)
-    shutil.copy(JSON, raw / 'sics' / 'sics_json_LIGAPRO-SERIE-A_2026_5797668.json')
-    if minutos_como_json:
-        # la temporada de Londoño = su único partido con JSON: los JSON cubren su temporada
-        d = pd.read_csv(destino, dtype=str, keep_default_na=False)
-        d.loc[d.Players == 'LONDONO AZARIAS', 'Play Time'] = '55'
-        d.to_csv(destino, index=False)
+    shutil.copy(FIX, raw / 'sics' / FIX.name)
     return raw
 
 
-def test_la_temporada_manda_y_las_derivadas_esperan_cobertura(tmp_path):
+def test_pipeline_con_csv_de_temporada(tmp_path):
     man = pipeline.ejecutar(_raw(tmp_path), tmp_path / 'proc', umbral=0)
     s = man['proveedores']['sics']
     assert s['evaluables'] == 10                        # las 10 filas con minutos
     t = pd.read_parquet(tmp_path / 'proc' / 'sics_temporada.parquet')
-    # el JSON de la misma liga y temporada no se suma encima: solo claves del CSV
-    assert t.jugador.str.contains(r"\('\d\d\)$").all()
-    assert s['derivadas_desde_json'] == {'LIGAPRO SERIE A 2026': 0}
+    assert t.jugador.str.contains(r"\('\d\d\)$").all()  # clave nombre + año
     c = pd.read_parquet(tmp_path / 'proc' / 'sics_criterios.parquet')
     lo = c[c.jugador == "LONDONO AZARIAS ('01)"].set_index('criterio_id')
-    assert lo.estado['WG_003'] == 'sin_dato'            # solo derivadas: el CSV no las tiene
+    assert lo.estado['WG_003'] == 'sin_dato'            # juego interior: necesitaba el JSON
     assert lo.estado['WG_006'] == 'medido'
-
-
-def test_derivadas_del_json_si_cubre_la_temporada(tmp_path):
-    man = pipeline.ejecutar(_raw(tmp_path, minutos_como_json=True), tmp_path / 'proc', umbral=0)
-    assert man['proveedores']['sics']['derivadas_desde_json'] == {'LIGAPRO SERIE A 2026': 1}
-    c = pd.read_parquet(tmp_path / 'proc' / 'sics_criterios.parquet')
-    assert c.set_index(['jugador', 'criterio_id']).estado[("LONDONO AZARIAS ('01)", 'WG_003')] == 'medido'
-    # trazabilidad: fila de temporada + el partido del JSON, que solo aporta derivadas y sin minutos
+    # trazabilidad: una fila por jugador × equipo, la del CSV de temporada
     pp = pd.read_parquet(tmp_path / 'proc' / 'sics_partidos.parquet')
-    lo = pp[pp.jugador == "LONDONO AZARIAS ('01)"]
-    assert len(lo) == 2 and lo.minutos.sum() == 55
-    assert lo.partido.str.contains('solo derivadas').sum() == 1
+    assert pp[pp.jugador == "LONDONO AZARIAS ('01)"].minutos.sum() == 1730
 
 
 def test_nombre_completo_de_sics():
@@ -109,32 +92,17 @@ def test_nombre_completo_de_sics():
     assert not f('A. Chére Ayoví', 'CHERE MORA ANTONY')
 
 
-def test_maestra_por_temporada_con_traspaso_y_carpeta(ts):
-    # Wyscout: Luna juega en Delfín (carpeta) y antes en Aucas; Londoño en la Cato
-    def partidos(jid, nombre, carpeta, equipo, n):
-        return pd.DataFrame({'jugador_id': jid, 'jugador_wyscout': nombre, 'carpeta': carpeta,
-                             'fecha': pd.date_range('2026-03-01', periods=n, freq='7D'),
-                             'local': equipo, 'visitante': [f'Rival {i}' for i in range(n)]})
-    wy = pd.concat([partidos('Delfin/D. Luna', 'D. Luna', 'Delfin', 'Delfín', 6),
-                    partidos('UniversidadCatolica/A. Londoño', 'A. Londoño', 'UniversidadCatolica',
-                             'Universidad Católica', 5),
-                    partidos('Barcelona/X. Nadie', 'X. Nadie', 'Barcelona', 'Barcelona', 4)])
-    wy['temporada'] = '2026'
+def test_maestra_por_temporada_con_traspaso(ts):
+    # export de liga de Wyscout: Luna juega hoy en Delfín (en SICS, sus minutos están
+    # en Aucas y la fila de Delfín va vacía); Londoño en la Cato
+    wy = pd.DataFrame({'jugador_id': ['liga:Delfín/D. Luna', 'liga:Universidad Católica/A. Londoño',
+                                      'liga:Barcelona/X. Nadie'],
+                       'jugador_wyscout': ['D. Luna', 'A. Londoño', 'X. Nadie'],
+                       'equipo': ['Delfín', 'Universidad Católica', 'Barcelona'], 'temporada': '2026'})
     m = maestra.construir_por_temporada(ts, wy, manual={}).set_index('jugador_wyscout')
-    assert m.loc['Delfin/D. Luna', 'sics_id'] == "LUNA DANNY ('91)"    # enlaza por la fila vacía de Delfín
-    assert m.loc['UniversidadCatolica/A. Londoño', 'sics_id'] == "LONDONO AZARIAS ('01)"
-    assert m.loc['Barcelona/X. Nadie', 'metodo'] == 'sin_enlace'
-
-
-def test_wyscout_mismo_nombre_en_dos_carpetas(tmp_path):
-    src = DATA / 'Player stats A. Londoño - Wyscout.xlsx'
-    for eq in ('EquipoA', 'EquipoB'):
-        (tmp_path / eq).mkdir()
-        shutil.copy(src, tmp_path / eq / 'Player stats A. Londoño.xlsx')
-    wy, jug, info = pipeline.tabla_wyscout(tmp_path)
-    assert info['jugadores'] == 2
-    assert sorted(wy.jugador_id.unique()) == ['EquipoA/A. Londoño', 'EquipoB/A. Londoño']
-    assert (wy.jugador_wyscout == 'A. Londoño').all()
+    assert m.loc['liga:Delfín/D. Luna', 'sics_id'] == "LUNA DANNY ('91)"    # por la fila vacía de Delfín
+    assert m.loc['liga:Universidad Católica/A. Londoño', 'sics_id'] == "LONDONO AZARIAS ('01)"
+    assert m.loc['liga:Barcelona/X. Nadie', 'metodo'] == 'sin_enlace'
 
 
 # --- Export en español (descargas de 2026-10-22) -----------------------------

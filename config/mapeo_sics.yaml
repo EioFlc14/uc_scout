@@ -1,7 +1,6 @@
 # MAPEO CRITERIO → MÉTRICAS · SICS
-# Generado por analysis/gen_config.py el 2026-09-27. No editar a mano
-# salvo que se sepa lo que se hace: hay un generador que lo sobrescribe.
-# Fuente: analysis/metricas_por_criterio.py
+# Generado por analysis/gen_config.py el 2026-09-27; desde el 2026-12-06 se edita a mano (el generador se retiró al cerrar el código).
+# Fuente original: analysis/metricas_por_criterio.py (retirado el 2026-12-06).
 #
 # Revisable con el gerente deportivo (§5.17): una métrica puede cambiar de criterio o salir de todos. Editar aquí, no en el código. fidelidad: mide | aproxima | no mide. 'no mide' = el dato de eventos no puede medirlo por construcción (§5.16), no es un hueco por llenar.
 

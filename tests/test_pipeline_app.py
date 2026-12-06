@@ -1,139 +1,176 @@
-"""Pipeline en lote, liga de demostración y dashboard (§5.13).
+"""Pipeline en lote y dashboard (§5.13).
 
-  · el pipeline empareja JSON y CSV por id de partido y escribe lo que el
-    dashboard lee;
-  · la demo pasa por el mismo motor y queda marcada como sintética;
+  · el pipeline lee el CSV de temporada de SICS y los exports de Wyscout y escribe
+    lo que el dashboard lee;
+  · el dashboard se prueba sobre la Serie A real (data/raw), pasada por el pipeline;
   · el dashboard recorre todos los puestos, perfiles y proveedores sin error.
 """
 import importlib
 import json
 import shutil
+from pathlib import Path
 
 import pandas as pd
 import pytest
 
-from uc_scout import demo, pipeline
-from uc_scout.rutas import DATA
+from uc_scout import pipeline
+from uc_scout.rutas import RAW
 
 
-def test_id_partido_y_emparejado():
-    assert pipeline.id_partido('sics_json_ligapro-a_2026_5797668.json') == '5797668'
-    assert pipeline.id_partido('sics_csv_ligapro-a_2026_5797668_uc.csv') == '5797668'
-    assert pipeline.id_partido('suelto.json') == 'suelto'
-    pares = pipeline.emparejar(['sics_json_l_2026_1.json', 'sics_json_l_2026_2.json'],
-                               ['sics_csv_l_2026_1_a.csv', 'sics_csv_l_2026_1_b.csv'])
-    assert pares == {'sics_json_l_2026_1.json': ['sics_csv_l_2026_1_a.csv', 'sics_csv_l_2026_1_b.csv'],
-                     'sics_json_l_2026_2.json': []}
+FIX_SICS = Path(__file__).parent / 'fixtures' / 'sics_temporada' / 'sics_temporada_LIGAPRO-SERIE-A_2026_muestra.csv'
+FIX_WY = Path(__file__).parent / 'fixtures' / 'wyscout_liga' / 'wyscout_liga_ECUADOR-SERIE-A_2026_2026-05-23.xlsx'
 
 
 def test_pipeline_sobre_la_muestra(tmp_path):
     raw = tmp_path / 'raw'
     (raw / 'sics').mkdir(parents=True)
-    (raw / 'wyscout').mkdir()
-    shutil.copy(DATA / 'LIBERTAD FC - UNIVERSIDAD CATOLICA.json', raw / 'sics' / 'sics_json_ligapro-a_2026_5797668.json')
-    shutil.copy(DATA / 'SICS.tv-players J24.csv', raw / 'sics' / 'sics_csv_ligapro-a_2026_5797668_uc.csv')
-    shutil.copy(DATA / 'Player stats A. Londoño - Wyscout.xlsx', raw / 'wyscout')
+    (raw / 'wyscout_liga').mkdir()
+    shutil.copy(FIX_SICS, raw / 'sics')
+    shutil.copy(FIX_WY, raw / 'wyscout_liga')
     man = pipeline.ejecutar(raw, tmp_path / 'proc', umbral=0)
-    assert man['sintetico'] is False
-    sics = man['proveedores']['sics']
-    assert {k: sics[k] for k in ('partidos', 'con_csv', 'sin_csv', 'evaluables')} == \
-        {'partidos': 1, 'con_csv': 1, 'sin_csv': [], 'evaluables': 31}
-    # 12 puestos del CSV y 19 del sistema + casilla del JSON (4 marcados dudosos)
-    assert sics['origen_puesto'] == {'csv': 12, 'casilla': 10, 'heredado': 5,
-                                     'casilla_dudoso': 2, 'heredado_dudoso': 2}
-    assert man['proveedores']['wyscout']['evaluables'] == 1
+    assert man['proveedores']['sics']['evaluables'] == 10
+    assert man['proveedores']['wyscout']['evaluables'] == 9
     for prov in ('sics', 'wyscout'):
         for nivel in ('indicadores', 'criterios', 'perfiles', 'jugadores', 'temporada', 'partidos'):
             assert (tmp_path / 'proc' / f'{prov}_{nivel}.parquet').exists()
     assert json.loads((tmp_path / 'proc' / 'manifiesto.json').read_text())['version_config'] == man['version_config']
-    # tabla maestra: Londoño enlazado entre los dos proveedores (§4.6)
-    m = pd.read_parquet(tmp_path / 'proc' / 'maestra.parquet')
-    assert m.set_index('jugador_wyscout').metodo['A. Londoño'] == 'auto'
-    # trazabilidad: la suma por partido reproduce la temporada (§5.15)
-    pp = pd.read_parquet(tmp_path / 'proc' / 'sics_partidos.parquet')
-    assert len(pp) == 31 and pp.partido.str.contains('5797668').all()
+    # tabla maestra: Londoño enlazado entre los dos proveedores por equipo y temporada (§4.6)
+    m = pd.read_parquet(tmp_path / 'proc' / 'maestra.parquet').set_index('jugador_wyscout')
+    fila = m.loc['liga:Universidad Católica/A. Londoño']
+    assert (fila.sics_id, fila.metodo) == ("LONDONO AZARIAS ('01)", 'auto')
 
 
-def test_lado_a_lado_y_traza(liga_demo):
+def test_lado_a_lado_y_traza(liga_real):
     from uc_scout.app import datos
-    salida, _ = liga_demo
+    salida = liga_real
     a, b = datos.cargar('sics', salida), datos.cargar('wyscout', salida)
-    j = a.perfiles[a.perfiles.puesto == 'Central'].jugador.iloc[0]
-    jo = datos.en_el_otro('sics', j, datos.maestra(salida))
+    m = datos.maestra(salida)
+    centrales = a.perfiles[a.perfiles.puesto == 'Central'].jugador.unique()
+    j = next(x for x in centrales if datos.en_los_otros('sics', x, m))
+    jo = datos.en_los_otros('sics', j, m)[0]
     lado = datos.lado_a_lado(a, j, b, jo, '2026')
     assert {'SICS', 'Wyscout'} <= set(lado.columns)
-    # CB_006 solo Wyscout, CB_010 solo SICS: nada se rellena con el otro (§5.2)
+    # CB_010 (ABP ofensivo) solo lo mide SICS: no se rellena con el otro (§5.2)
     x = lado.set_index('criterio_id')
-    assert pd.isna(x.SICS['CB_006']) and pd.notna(x.Wyscout['CB_006'])
     assert pd.notna(x.SICS['CB_010']) and pd.isna(x.Wyscout['CB_010'])
-    tz = datos.traza(a, j, 'DEMO · sintético', '2026', 'CB_004')
+    tz = datos.traza(a, j, 'LIGAPRO SERIE A', '2026', 'CB_004')
     total = tz.iloc[-1]
     assert total.partido == 'TOTAL TEMPORADA'
     t = a.temporada.set_index('jugador').loc[j]
     assert total.minutos == t.minutos
 
 
-def test_json_sin_csv_toma_el_puesto_del_sistema(tmp_path):
-    (tmp_path / 'sics').mkdir()
-    shutil.copy(DATA / 'LIBERTAD FC - UNIVERSIDAD CATOLICA.json', tmp_path / 'sics' / 'sics_json_l_2026_9.json')
-    tabla, _, info, _ = pipeline.tabla_sics(tmp_path / 'sics')
-    assert info['sin_csv'] == ['sics_json_l_2026_9.json']
-    assert tabla.puesto.notna().all()
-    assert not (tabla.origen_puesto == 'csv').any()
+SERIE_A = [RAW / 'sics' / 'sics_temporada_LIGAPRO-SERIE-A_2026_completa.csv',
+           RAW / 'wyscout_liga' / 'wyscout_liga_ECUADOR-SERIE-A_2026_2026-12-04_v1.xlsx']
 
 
 @pytest.fixture(scope='module')
-def liga_demo(tmp_path_factory):
-    salida = tmp_path_factory.mktemp('demo')
-    man = demo.ejecutar(salida)
-    return salida, man
+def liga_real(tmp_path_factory):
+    """La Serie A de Ecuador real (SICS y Wyscout) pasada por el pipeline. Los datos
+    de data/raw no están en git: sin ellos, estos tests se saltan."""
+    if not all(f.exists() for f in SERIE_A):
+        pytest.skip('faltan los datos de la Serie A en data/raw')
+    raw = tmp_path_factory.mktemp('raw')
+    for f in SERIE_A:
+        (raw / f.parent.name).mkdir(exist_ok=True)
+        shutil.copy(f, raw / f.parent.name)
+    salida = tmp_path_factory.mktemp('processed')
+    pipeline.ejecutar(raw, salida)
+    return salida
 
 
-def test_demo_marcada_y_coherente(liga_demo):
-    salida, man = liga_demo
-    assert man['sintetico'] is True
-    for prov in ('sics', 'wyscout'):
-        per = pd.read_parquet(salida / f'{prov}_perfiles.parquet')
-        cri = pd.read_parquet(salida / f'{prov}_criterios.parquet')
-        assert per.liga.unique().tolist() == [demo.LIGA]
-        assert per.puntos.between(0, 100).all()
-        assert set(per.puesto) == set(demo.PLANTILLA)
-        # todo lo medible tiene dato en una liga completa
-        assert not cri.estado.isin(['sin_indicadores_aun']).any()
-        assert (cri[cri.estado != 'no_mide'].estado == 'medido').mean() > 0.95
-
-
-def test_dashboard_solo_ranking_por_defecto(liga_demo, monkeypatch):
+def test_dashboard_todas_las_pestanas(liga_real, monkeypatch):
     st = pytest.importorskip('streamlit.testing.v1')
-    salida, _ = liga_demo
+    salida = liga_real
     monkeypatch.setenv('UC_SCOUT_PROCESSED', str(salida))
-    monkeypatch.delenv('UC_SCOUT_PESTANAS', raising=False)
     from uc_scout.app import datos
     importlib.reload(datos)
     at = st.AppTest.from_file('../src/uc_scout/app/app.py', default_timeout=60).run()
     assert not at.exception
-    assert len(at.tabs) == 0                       # sin barra de pestañas
-    assert not any('parecidos' in h.value.lower() for h in at.header)
+    assert [x.label for x in at.tabs] == ['Ranking', 'Ficha del jugador', 'Parecidos', 'Cobertura',
+                                          'Configuración']           # todas, siempre (2026-12-06)
     # valor y contrato: visibles y filtrables cuando hay datos (2026-12-05)
     assert 'Valor de mercado máximo (€)' in [x.label for x in at.sidebar.select_slider]
     assert 'Contrato vence' in [x.label for x in at.sidebar.selectbox]
     assert any('puntos' in df.value for df in at.dataframe)          # el ranking sí está
 
 
-def test_dashboard_recorre_todo(liga_demo, monkeypatch):
+def test_dashboard_pesos_de_liga_editables(liga_real, monkeypatch):
+    """Pestaña Configuración (2026-12-06): un peso cambiado se usa en el ajuste, la
+    referencia queda en 1 y «Restaurar» vuelve a los del club."""
     st = pytest.importorskip('streamlit.testing.v1')
-    salida, _ = liga_demo
+    salida = liga_real
     monkeypatch.setenv('UC_SCOUT_PROCESSED', str(salida))
-    monkeypatch.setenv('UC_SCOUT_PESTANAS', 'todas')
+    from uc_scout.app import datos
+    from uc_scout.scoring import contexto
+    importlib.reload(datos)
+    cfg = contexto.config()
+    otra = next(l for l, v in cfg['ligas'].items() if v.get('factor') and l != cfg['referencia'])
+    at = st.AppTest.from_file('../src/uc_scout/app/app.py', default_timeout=60).run()
+    entrada = next(x for x in at.number_input if x.label == otra)
+    entrada.set_value(0.3).run()
+    assert not at.exception
+    tabla = next(df.value for df in at.dataframe if 'Peso en uso' in df.value)
+    assert tabla.set_index('Liga').loc[otra, 'Peso en uso'] == pytest.approx(0.3)
+    assert tabla.set_index('Liga').loc[cfg['referencia'], 'Peso en uso'] == 1
+    # se guarda: una sesión nueva (recargar la página) lo sigue viendo
+    assert (salida / 'pesos_liga_dashboard.json').exists()
+    at = st.AppTest.from_file('../src/uc_scout/app/app.py', default_timeout=60).run()
+    assert next(x for x in at.number_input if x.label == otra).value == pytest.approx(0.3)
+    guardado = json.loads((salida / 'pesos_liga_dashboard.json').read_text(encoding='utf-8'))
+    assert guardado['pesos_club'][otra] == pytest.approx(cfg['ligas'][otra]['factor'])   # los dos juegos
+    assert guardado['pesos_actualizados'][otra] == pytest.approx(0.3)
+    assert guardado['pesos_actualizados'][cfg['referencia']] == 1
+    assert set(guardado['pesos_club']) == set(guardado['pesos_actualizados'])
+    next(b for b in at.button if b.label.startswith('Restaurar')).click().run()
+    guardado = json.loads((salida / 'pesos_liga_dashboard.json').read_text(encoding='utf-8'))
+    assert guardado['pesos_actualizados'] == guardado['pesos_club']
+    tabla = next(df.value for df in at.dataframe if 'Peso en uso' in df.value)
+    assert tabla.set_index('Liga').loc[otra, 'Peso en uso'] == pytest.approx(cfg['ligas'][otra]['factor'])
+
+
+def test_dashboard_jugador_elegido_compartido(liga_real, monkeypatch):
+    """Un solo jugador elegido (2026-12-06): el buscador del ranking lo elige si hay un
+    solo resultado, y la ficha y parecidos se siguen entre sí."""
+    st = pytest.importorskip('streamlit.testing.v1')
+    salida = liga_real
+    monkeypatch.setenv('UC_SCOUT_PROCESSED', str(salida))
     from uc_scout.app import datos
     importlib.reload(datos)
     at = st.AppTest.from_file('../src/uc_scout/app/app.py', default_timeout=60).run()
     assert not at.exception
-    assert 'sintética' in at.error[0].value
+    ficha = lambda: next(s for s in at.selectbox if s.key == 'ficha')
+    ref = lambda: next(s for s in at.selectbox if s.key == 'ref')
+    otro = ficha().options[3]
+    nombre = otro                                  # la opción ya es la etiqueta (nombre)
+    at.text_input(key='busca_jugador').set_value(nombre.lower()).run()
+    assert not at.exception
+    tabla = next(df.value for df in at.dataframe if 'puntos' in df.value and 'nombre' in df.value)
+    assert set(tabla.nombre) == {nombre}           # filtra la tabla, sin mayúsculas
+    assert ficha().value == ref().value and ficha().format_func(ficha().value) == nombre
+    id_a = ficha().value
+    at.text_input(key='busca_jugador').set_value(ficha().options[7]).run()
+    id_b = ficha().value
+    assert id_b != id_a
+    at.text_input(key='busca_jugador').set_value('').run()
+    ficha().set_value(id_a).run()                  # elegir en la ficha → parecidos lo sigue
+    assert not at.exception and ref().value == id_a
+    ref().set_value(id_b).run()                    # y al revés
+    assert not at.exception and ficha().value == id_b
+
+
+def test_dashboard_recorre_todo(liga_real, monkeypatch):
+    st = pytest.importorskip('streamlit.testing.v1')
+    salida = liga_real
+    monkeypatch.setenv('UC_SCOUT_PROCESSED', str(salida))
+    from uc_scout.app import datos
+    importlib.reload(datos)
+    at = st.AppTest.from_file('../src/uc_scout/app/app.py', default_timeout=60).run()
+    assert not at.exception
     assert 'Valor de mercado máximo (€)' in [x.label for x in at.sidebar.select_slider]   # filtro de costo (§5.9)
     for prov in ('sics', 'wyscout'):
         at.sidebar.radio[0].set_value(prov).run()
-        for puesto in demo.PLANTILLA:
+        for puesto in [p for p in datos.catalogo()['orden'] if p in at.sidebar.selectbox[1].options]:
             at.sidebar.selectbox[1].set_value(puesto).run()
             for perfil in datos.perfiles_de(puesto):
                 at.sidebar.selectbox[2].set_value(perfil).run()
@@ -143,8 +180,8 @@ def test_dashboard_recorre_todo(liga_demo, monkeypatch):
             at.main.toggle[0].set_value(True).run()
             assert not at.exception, (prov, puesto, 'parecidos solo su liga', at.exception)
             at.main.toggle[0].set_value(False).run()
-        # comparar entre ligas: la demo no tiene factor → todo fuera, con aviso y sin error
+        # comparar entre ligas
         at.sidebar.toggle[0].set_value(True).run()
-        assert not at.exception and any('sin alias' in w.value for w in at.warning)
+        assert not at.exception and any('puntos_ajustados' in df.value for df in at.dataframe)
         at.sidebar.toggle[0].set_value(False).run()
     importlib.reload(datos)

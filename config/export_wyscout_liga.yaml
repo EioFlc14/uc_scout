@@ -1,5 +1,5 @@
 # EXPORT DE LIGA ENTERA DE WYSCOUT → COLUMNAS DEL EXPORT POR JUGADOR
-# Archivo editado a mano (no lo genera gen_config.py).
+# Archivo editado a mano.
 #
 # El export de liga (búsqueda avanzada; los "Descargas_UC" de Stalin, §2) trae una
 # fila por jugador con la temporada agregada: totales, valores por 90 y porcentajes.

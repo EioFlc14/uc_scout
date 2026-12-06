@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 from sklearn.metrics import adjusted_rand_score
 
-from uc_scout.ml import arquetipos, matriz, similaridad
+from uc_scout.ml import arquetipos, matriz
 
 CRIT = [f'CB_{i:03d}' for i in range(1, 11)]
 
@@ -98,32 +98,6 @@ def test_un_eje_continuo_no_es_un_arquetipo():
     m = matriz.construir(criterios_largos(X), 'Central')
     v = arquetipos.validar(m, arquetipos.ajustar(m))
     assert not v['fiable'] and v['silueta'] <= v['silueta_nula_p95']
-
-
-def test_el_mas_parecido_es_su_gemelo():
-    X, _ = sembrado()
-    rng = np.random.default_rng(2)
-    gemelo = np.clip(X[5] + rng.normal(0, 2, 10), 0, 100)
-    m = matriz.construir(criterios_largos(np.vstack([X, gemelo])), 'Central')
-    p = similaridad.parecidos(m, ('J005', 'L', '2026'), n=5)
-    assert p.jugador.iloc[0] == f'J{len(X):03d}'
-    assert p.similaridad.is_monotonic_decreasing
-    assert p.similaridad.iloc[0] > 0.95
-
-
-def test_parecidos_ponderados_por_perfil():
-    """Con todo el peso en CB_001-CB_005, dos jugadores que solo coinciden ahí
-    son muy parecidos aunque difieran en el resto."""
-    base = np.full((3, 10), 50.0)
-    base[0, :5], base[0, 5:] = 90, 90
-    base[1, :5], base[1, 5:] = 90, 10                     # igual en 1-5, opuesto en 6-10
-    base[2, :5], base[2, 5:] = 10, 90                     # opuesto en 1-5, igual en 6-10
-    m = matriz.construir(criterios_largos(base), 'Central')
-    w = pd.Series([1.0] * 5 + [0.0] * 5, index=CRIT)
-    p = similaridad.parecidos(m, ('J000', 'L', '2026'), n=2, pesos=w)
-    assert p.jugador.iloc[0] == 'J001'
-    sin = similaridad.parecidos(m, ('J000', 'L', '2026'), n=2)
-    assert sin.similaridad.abs().max() < 0.01             # sin pesos, ninguno se parece
 
 
 def test_criterio_sin_dato_en_todo_el_puesto_sale_de_la_matriz():

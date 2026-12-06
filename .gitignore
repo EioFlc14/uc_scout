@@ -12,10 +12,14 @@ venv/
 # Sistema
 .DS_Store
 
-# Datos derivados: se regeneran desde data/raw y data/ con el pipeline
-data/interim/
+# Datos: NUNCA en git. Los exports de SICS y Wyscout son licenciados y se bajan
+# del Drive (README, paso 2); processed/ lo regenera el pipeline. Solo se suben los
+# .gitkeep, para que las carpetas existan al descargar el proyecto.
+data/raw/**
+!data/raw/*/
+!data/raw/*/.gitkeep
 data/processed/
 
-# Copia íntegra del Drive compartido (§2): se vuelve a bajar del Drive. EA FC
-# pesa 113 MB y un archivo roza el límite de 100 MB de GitHub.
-data/raw/_drive/
+# Cachés
+.pytest_cache/
+.ruff_cache/

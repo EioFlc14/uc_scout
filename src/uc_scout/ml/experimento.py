@@ -4,7 +4,7 @@
     uv run --group ml python -m uc_scout.ml.experimento --rapido   # 1 semilla, Central
 
 Lee `data/processed/<proveedor>_indicadores.parquet` y escribe en
-`analysis/ML_resultados/`:
+`docs/ML_resultados/`:
 
   · `reconstruccion.csv`: autoencoder vs PCA (d = 4), los dos proveedores y
     todos los puestos. R² de reconstruir al jugador y de deducir un 20 % de
@@ -36,7 +36,7 @@ from uc_scout.ml import indicadores as IND  # noqa: E402
 from uc_scout.ml import recuperacion as REC  # noqa: E402
 from uc_scout.ml.metrica import blanqueo, pares  # noqa: E402
 
-SALIDA = rutas.RAIZ / 'analysis' / 'ML_resultados'
+SALIDA = rutas.RAIZ / 'docs' / 'ML_resultados'
 
 
 def _leer(proveedor: str) -> pd.DataFrame:

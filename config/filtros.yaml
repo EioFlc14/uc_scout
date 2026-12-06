@@ -1,32 +1,11 @@
-# FILTROS A DEMANDA
-# Generado por analysis/gen_config.py el 2026-09-27. No editar a mano
-# salvo que se sepa lo que se hace: hay un generador que lo sobrescribe.
+# UMBRAL DE MINUTOS PARA ENTRAR AL ANÁLISIS
+# Generado por analysis/gen_config.py el 2026-09-27; desde el 2026-12-06 se edita a mano (el generador se retiró al cerrar el código).
 # Fuente: CLAUDE.md §5.9
 #
-# Ningún filtro es parte del modelo: se aplican sobre el ranking ya calculado.
+# Los filtros a demanda (minutos, edad, pie, valor, contrato) viven en el dashboard
+# y se aplican sobre el ranking ya calculado (§5.9). Aquí solo el umbral del motor.
 
 version: '2026-09-27'
-principales:
-  edad:
-    activo: false
-    min: null
-    max: null
-  costo:
-    activo: false
-    max_eur: null
-  pie_dominante:
-    activo: false
-    valor: null
-disponibles_apagados:
-  altura:
-    activo: false
-    min_cm: null
-  cupo_extranjeros:
-    activo: false
-  altitud:
-    activo: false
-  lateralidad:
-    activo: false
 umbral_minutos:
   activo: false
   minimo: 0

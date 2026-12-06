@@ -2,8 +2,8 @@
 entre jugadores, arquetipos y embeddings, con los contenidos de los módulos 4
 (scikit-learn) y 5 (deep learning con Keras) del máster.
 
-  · matriz.py, similaridad.parecidos, arquetipos.py — línea base por criterios
-    (PCA + k-means + coseno), con validación de arquetipos (silueta, nula, ARI).
+  · matriz.py, arquetipos.py — matriz jugador × criterio y arquetipos
+    (PCA + k-means), con validación (silueta, nula, ARI).
   · indicadores.py — matriz jugador × indicador (10-38 columnas por puesto).
   · metrica.py — métrica lineal aprendida de los pares "mismo jugador, otro
     torneo": la señal autosupervisada, sin etiquetas del club.

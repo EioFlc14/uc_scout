@@ -103,7 +103,7 @@ partido o ya sumadas por temporada, según lo que entregue el proveedor.
 | Proveedor | De dónde salen |
 |---|---|
 | **SICS** | Del **CSV de temporada de la liga entera**: una fila por jugador con sus totales, actualizado al 2026-12-04. Entran las ocho ligas del alcance que SICS cubre (Ecuador A y B, Colombia, Uruguay, Paraguay, Perú, Venezuela y Argentina 2.ª); **Panamá no existe en SICS**. Cuando una liga tiene varios torneos (Apertura, Clausura…), se suman en un solo ranking por año. Algunos archivos vienen con la interfaz en español y se traducen al leer. **No se esperan los archivos de eventos (JSON)**: las 28 métricas que se calcularían con ellos quedan sin uso. |
-| **Wyscout** | Del **export de liga entera** de las nueve ligas del alcance (las ocho de SICS más Panamá), actualizado al 2026-12-04: una fila por jugador con totales, valores por 90 y porcentajes, de los que se reconstruyen los totales. El **export por jugador** (una fila por partido) aporta el resto de la carrera de cada jugador: copas y otras ligas. Ninguno de los dos trae coordenadas: no se pueden calcular métricas por zona. |
+| **Wyscout** | Del **export de liga entera** de las nueve ligas del alcance (las ocho de SICS más Panamá), actualizado al 2026-12-04: una fila por jugador con totales, valores por 90 y porcentajes, de los que se reconstruyen los totales. Ninguno de los dos trae coordenadas: no se pueden calcular métricas por zona. |
 
 > **Sin JSON de SICS**, los criterios que se miden con esas 28 métricas quedan sin
 > dato para todos y su peso se reparte (ver paso 9, sección 10.2).

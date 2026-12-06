@@ -6,11 +6,9 @@ requires-python = ">=3.12"
 dependencies = [
     "pandas",
     "pyarrow",
-    "duckdb",
     "pyyaml",
     "openpyxl",
     "scikit-learn>=1.9.1",
-    "beautifulsoup4>=4.15.0",
 ]
 
 [dependency-groups]

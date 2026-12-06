@@ -1,7 +1,7 @@
 """Lectura de data/processed/ y del catálogo para el dashboard (§5.13).
 
 Sin Streamlit: se puede probar y reutilizar. El dashboard no recalcula scores:
-lee lo que escribió el pipeline (o la demo) y solo filtra, ordena y une.
+lee lo que escribió el pipeline y solo filtra, ordena y une.
 """
 import json
 import os
@@ -15,7 +15,7 @@ from uc_scout.rutas import PROCESSED
 from uc_scout.scoring.motor import _yaml as _leer_yaml
 from uc_scout.scoring.motor import perfil_defecto, vectores_grupo, vectores_puesto
 
-# Carpeta de scores: data/processed/, o la que diga UC_SCOUT_PROCESSED (tests, demo aparte)
+# Carpeta de scores: data/processed/, o la que diga UC_SCOUT_PROCESSED (tests)
 CARPETA = Path(os.environ.get('UC_SCOUT_PROCESSED', PROCESSED))
 PROVEEDORES = {'sics': 'SICS', 'wyscout': 'Wyscout'}
 ESTADOS = {'medido': 'Medido', 'sin_dato': 'Sin dato en este jugador',
@@ -39,6 +39,36 @@ class Datos:
     partidos: pd.DataFrame | None = None
 
 
+# Pesos de liga de la pestaña Configuración del dashboard (2026-12-06). Archivo local,
+# fuera de git y de config/: sobrevive a recargar la página y a reiniciar el
+# dashboard, y no toca los pesos oficiales ni la huella de config/. Guarda los dos
+# juegos, con todas las ligas:
+#   {"pesos_club": {liga: peso}, "pesos_actualizados": {liga: peso}}
+# `pesos_club` es copia de config/pesos_contexto.yaml, que sigue mandando: se
+# reescribe con lo que diga ese archivo cada vez que se guarda.
+def _archivo_pesos(carpeta: Path) -> Path:
+    return carpeta / 'pesos_liga_dashboard.json'
+
+
+def pesos_liga_guardados(carpeta: Path = CARPETA) -> dict[str, float]:
+    """Los pesos actualizados guardados, o {} si no hay archivo o está roto."""
+    f = _archivo_pesos(carpeta)
+    if not f.exists():
+        return {}
+    try:
+        datos = json.loads(f.read_text(encoding='utf-8'))
+        return {k: float(v) for k, v in datos.get('pesos_actualizados', {}).items()}
+    except (ValueError, AttributeError, TypeError):
+        return {}          # archivo roto: se ignora y vuelven los del club
+
+
+def guardar_pesos_liga(club: dict[str, float], actualizados: dict[str, float],
+                       carpeta: Path = CARPETA) -> None:
+    _archivo_pesos(carpeta).write_text(
+        json.dumps({'pesos_club': club, 'pesos_actualizados': actualizados}, ensure_ascii=False, indent=2),
+        encoding='utf-8')
+
+
 def manifiesto(carpeta: Path = CARPETA) -> dict:
     p = carpeta / 'manifiesto.json'
     return json.loads(p.read_text(encoding='utf-8')) if p.exists() else {}
@@ -60,20 +90,6 @@ def cargar(proveedor: str, carpeta: Path = CARPETA) -> Datos:
                  leer('jugadores'), leer('temporada'), pp)
 
 
-MERCADO = ['valor_eur', 'valor_fecha', 'contrato_hasta', 'cedido_por', 'agente', 'club',
-           'fecha_nacimiento', 'pie', 'altura_cm', 'nacionalidad', 'tm_id', 'metodo']
-
-
-def mercado(carpeta: Path = CARPETA) -> pd.DataFrame:
-    """Transfermarkt (uc_scout.mercado): una fila por proveedor × jugador."""
-    p = carpeta / 'mercado.parquet'
-    if not p.exists():
-        return pd.DataFrame(columns=['proveedor', 'jugador'] + MERCADO)
-    m = pd.read_parquet(p)
-    m['jugador'] = m.jugador.astype(str)
-    return m.reindex(columns=['proveedor', 'jugador'] + MERCADO)
-
-
 @cache
 def mercado_wyscout_por_sics(carpeta: Path = CARPETA) -> pd.DataFrame:
     """Valor, contrato y pie del export de liga de Wyscout, indexados por el id de
@@ -87,8 +103,8 @@ def mercado_wyscout_por_sics(carpeta: Path = CARPETA) -> pd.DataFrame:
         return pd.DataFrame(columns=cols)
     m = maestra(carpeta)
     m = m[m.sics_id.notna() & m.metodo.isin(['auto', 'manual'])]
-    # Un jugador de SICS puede enlazar con su fila del export por plantel (sin datos de
-    # mercado) y con la del export de liga: se queda la que más datos trae.
+    # Si un jugador de SICS enlaza con dos filas de Wyscout, se queda la que más datos
+    # de mercado trae.
     x = m.merge(j.drop_duplicates('jugador_id'), left_on='jugador_wyscout', right_on='jugador_id')
     x = x.assign(_n=x[cols].notna().sum(axis=1)).sort_values('_n', ascending=False, kind='stable')
     out = x.drop_duplicates('sics_id').set_index('sics_id')[cols]
@@ -102,20 +118,13 @@ def maestra(carpeta: Path = CARPETA) -> pd.DataFrame:
 
 def en_los_otros(proveedor: str, jugador: str, m: pd.DataFrame) -> list[str]:
     """Ids del mismo jugador en el otro proveedor, por la tabla maestra (§4.6).
-    Solo enlaces resueltos: un `conflicto` no se enlaza. Un jugador de SICS puede
-    tener dos ids de Wyscout (export por plantel y export de liga): van primero los
-    del export de liga, que son los que tienen la temporada en curso."""
+    Solo enlaces resueltos: un `conflicto` no se enlaza."""
     ok = m[m.sics_id.notna()]
     if proveedor == 'sics':
         r = ok[ok.sics_id == jugador].jugador_wyscout.astype(str)
-        return sorted(r, key=lambda x: not x.startswith('liga:'))
+        return sorted(r)
     else:
         return list(ok[ok.jugador_wyscout == jugador].sics_id.astype(str))
-
-
-def en_el_otro(proveedor: str, jugador: str, m: pd.DataFrame) -> str | None:
-    r = en_los_otros(proveedor, jugador, m)
-    return r[0] if r else None
 
 
 def lado_a_lado(a: Datos, ja: str, b: Datos, jb: str, temporada: str) -> pd.DataFrame:
@@ -193,8 +202,7 @@ def pesos_originales(puesto: str, perfil: str) -> pd.Series:
     return pd.concat(vs, axis=1).mean(axis=1)
 
 
-def ranking(d: Datos, liga: str, temporada: str, puesto: str, perfil: str,
-            mer: pd.DataFrame | None = None) -> pd.DataFrame:
+def ranking(d: Datos, liga: str, temporada: str, puesto: str, perfil: str) -> pd.DataFrame:
     p = d.perfiles[(d.perfiles.liga == liga) & (d.perfiles.temporada == temporada)
                    & (d.perfiles.puesto == puesto) & (d.perfiles.perfil == perfil)]
     t = d.temporada[['jugador', 'liga', 'temporada', 'minutos', 'partidos']]
@@ -208,17 +216,6 @@ def ranking(d: Datos, liga: str, temporada: str, puesto: str, perfil: str,
     for c in ('valor_eur', 'contrato_hasta', 'pie', 'edad'):
         if c not in r:
             r[c] = pd.NaT if c == 'contrato_hasta' else pd.NA
-    if mer is not None and len(mer):
-        m = mer[mer.proveedor == d.proveedor].drop(columns='proveedor').add_prefix('tm_')
-        r = r.merge(m, left_on='jugador', right_on='tm_jugador', how='left').drop(columns='tm_jugador')
-        # Transfermarkt, si lo hay, manda; si no, lo que trae el export de Wyscout.
-        r['valor_eur'] = r.tm_valor_eur.combine_first(r.valor_eur)
-        r['contrato_hasta'] = pd.to_datetime(r.tm_contrato_hasta, errors='coerce').combine_first(
-            pd.to_datetime(r.contrato_hasta, errors='coerce'))
-        r['cedido_por'] = r.tm_cedido_por
-        r['pie'] = r.pie.fillna(r.tm_pie)
-        nac = pd.to_datetime(r.tm_fecha_nacimiento, errors='coerce').dt.year
-        r['anio_nacimiento'] = (r.anio_nacimiento if 'anio_nacimiento' in r else nac).fillna(nac)
     r['valor_eur'] = pd.to_numeric(r.valor_eur, errors='coerce')
     r['contrato_hasta'] = pd.to_datetime(r.contrato_hasta, errors='coerce')
     if 'anio_nacimiento' in r:   # SICS: año de nacimiento; Wyscout: la edad del export
@@ -230,23 +227,52 @@ def ranking(d: Datos, liga: str, temporada: str, puesto: str, perfil: str,
 
 
 def ranking_entre_ligas(d: Datos, temporada: str, puesto: str, perfil: str,
-                        mer: pd.DataFrame | None = None) -> tuple[pd.DataFrame, list[str]]:
+                        cfg: dict | None = None) -> tuple[pd.DataFrame, list[str]]:
     """Ranking de un puesto juntando ligas, por score ajustado (§5.4). Solo entran
-    las ligas con factor; las demás se devuelven aparte, con el motivo."""
+    las ligas con factor; las demás se devuelven aparte, con el motivo.
+
+    `cfg`: pesos_contexto con otros factores de liga (la pestaña Configuración del
+    dashboard); por defecto, los del club en config/pesos_contexto.yaml."""
     from uc_scout.scoring import contexto
     p = d.perfiles[(d.perfiles.temporada == temporada) & (d.perfiles.puesto == puesto)]
-    partes = [ranking(d, l, temporada, puesto, perfil, mer) for l in sorted(p.liga.unique())]
+    partes = [ranking(d, l, temporada, puesto, perfil) for l in sorted(p.liga.unique())]
     if not partes:
         return pd.DataFrame(), []
     r = pd.concat(partes, ignore_index=True).drop(columns='posicion')
     j = d.jugadores.drop_duplicates('jugador_id').set_index('jugador_id')
     eq = j.equipo if 'equipo' in j else None
     la = j.liga_actual if 'liga_actual' in j else None     # ascendidos/descendidos (Wyscout de liga)
-    r = contexto.ajustar(r, d.proveedor, eq, ligas_actuales=la)
-    fuera = contexto.ligas_sin_factor(p, d.proveedor)
+    r = contexto.ajustar(r, d.proveedor, eq, cfg=cfg, ligas_actuales=la)
+    fuera = contexto.ligas_sin_factor(p, d.proveedor, cfg=cfg)
     r = r[r.puntos_ajustados.notna()].sort_values('puntos_ajustados', ascending=False).reset_index(drop=True)
     r.insert(0, 'posicion', r.index + 1)
     return r, fuera
+
+
+def pesos_grupo(d: Datos, liga: str | None, temporada: str, puesto: str, perfil: str) -> pd.DataFrame:
+    """Cómo se reparte el vector del club en un grupo (§5.18): peso del club, peso
+    aplicado y, si no cuenta, por qué. Con `liga=None` (varias ligas), solo el
+    reparto de lo que el proveedor no mide; lo que falta en cada liga varía."""
+    per = _yaml('perfiles.yaml')['perfiles']
+    vs = vectores_puesto(puesto, per, medibles(d.proveedor))
+    hueco = set()
+    if liga is not None:
+        c = d.criterios[(d.criterios.liga == liga) & (d.criterios.temporada == temporada)
+                        & (d.criterios.puesto == puesto)]
+        con = set(c[c.estado == 'medido'].criterio_id)
+        hueco = set(c[c.estado != 'no_mide'].criterio_id) - con
+        vs = vectores_grupo(vs, con)
+    w = vs[perfil][0]
+    orig = pesos_originales(puesto, perfil)
+    cat = catalogo()['criterios']
+    med = medibles(d.proveedor)
+    filas = []
+    for cid in catalogo()['orden'][puesto]:
+        motivo = ('El proveedor no lo mide' if cid not in med else
+                  'Sin dato en esta liga' if cid in hueco else '')
+        filas.append({'criterio': cat[cid]['nombre'], 'peso_club': float(orig.get(cid, 0)),
+                      'peso_aplicado': float(w.get(cid, 0)) if not motivo else 0.0, 'motivo': motivo})
+    return pd.DataFrame(filas).sort_values(['peso_aplicado', 'peso_club'], ascending=False).reset_index(drop=True)
 
 
 def ficha_criterios(d: Datos, jugador: str, liga: str, temporada: str, perfil: str) -> pd.DataFrame:
